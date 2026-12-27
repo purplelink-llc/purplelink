@@ -202,7 +202,7 @@ test("checkout prices a bundle from the chosen parts, names the discount and the
   assert.equal(p.get("line_items[0][quantity]"), "1");
   assert.equal(p.get("metadata[product]"), "bundle-2");
   assert.equal(p.get("metadata[apps]"), "moderntex,outbound-veil");
-  assert.match(p.get("line_items[0][price_data][product_data][name]"), /^Purplelink Mac Suite bundle, 20% off: ModernTex and Outbound Veil$/);
+  assert.match(p.get("line_items[0][price_data][product_data][name]"), /^Purplelink Mac Suite bundle, 20% off: ModernTex and Penpause$/);
   assert.match(p.get("success_url"), /\/suite\/success\/\?session_id=/);
   assert.equal(p.get("mode"), "payment");
 });
@@ -334,7 +334,7 @@ test("purchase-license returns a bundle's keys and its parts, and the Suite's ke
   session = { id: SID, payment_status: "paid", metadata: { product: "app-suite" } };
   body = await (await ask()).json();
   assert.equal(body.parts, undefined);
-  assert.equal(body.keys.length, 6, "ModernTex, Outbound Veil, Legroom, Née, Lenses and ModernPaper");
+  assert.equal(body.keys.length, 6, "ModernTex, Penpause, Legroom, Née, Lenses and ModernPaper");
   session = bundle("bundle-2", "moderntex,legroom,keyfeel");
   assert.equal((await ask()).status, 403, "a bundle with a bad parts list is refused");
 });
@@ -365,7 +365,7 @@ test("the email for a bundle carries only the chosen parts' keys and says what t
   assert.match(mail.text, /lifetime Vitae key/);
   assert.match(mail.text, /MTX1-/);
   assert.match(mail.text, /KFL1-/);
-  assert.doesNotMatch(mail.text, /Outbound Veil|Legroom|Tapefolio|TFL1|OV1-|LG1-/);
+  assert.doesNotMatch(mail.text, /Penpause|Legroom|Tapefolio|TFL1|OV1-|LG1-/);
   assert.doesNotMatch(mail.text, /—|–/);
   // A duplicate delivery of the same event sends nothing more.
   calls = [];
@@ -377,8 +377,8 @@ test("a bundle of two apps with no signed key still gets its page link", async (
   const event = { id: "evt_b2", type: "checkout.session.completed", data: { object: bundle("bundle-2", "outbound-veil,legroom") } };
   await webhook(signed(event));
   const mail = sentMail();
-  assert.match(mail.text, /Your bundle: Outbound Veil and Legroom\./);
-  assert.match(mail.text, /the Outbound Veil and Legroom downloads/);
+  assert.match(mail.text, /Your bundle: Penpause and Legroom\./);
+  assert.match(mail.text, /the Penpause and Legroom downloads/);
   // Key prefixes must start a token: a random Legroom key can contain "MTX1" mid-string.
   assert.doesNotMatch(mail.text, /Vitae|\bMTX1-|\bKFL1-|Keyfeel|ModernTex/);
 });

@@ -6,6 +6,8 @@
 # RF_DAILY_STATE overrides the state folder (test batches); RF_NO_POST stops after the edit.
 # Captures with --odds need the RubbleFront checkout at RF_WORKTREE (trailer_runner.gd with --odds).
 set -euo pipefail
+# 2026-12-23 stopped before its first line with nothing in the log; name the step next time.
+trap 'echo "run_day failed at line $LINENO (exit $?)"' ERR
 
 DRY=""
 DAY="$(date +%F)"
@@ -23,6 +25,14 @@ VIDEO="$(cd "$HERE/.." && pwd)"
 STATE="${RF_DAILY_STATE:-$HOME/.purplelink/rubblefront-daily}"
 OUT="$STATE/$DAY"
 [ -f "$STATE/PAUSE" ] && { echo "paused: $STATE/PAUSE"; exit 0; }
+
+# Dev log days (Tuesday, Saturday): post the next finished episode from the shelf (shelf.py) in the same slot.
+# No episode, or not a dev log day: carry on with the battle clip.
+if python3 "$HERE/shelf.py" take --day "$DAY" --out "$OUT"; then
+  [ -n "${RF_NO_POST:-}" ] && { echo "RF_NO_POST set: post step skipped"; exit 0; }
+  python3 "$HERE/post_daily.py" "$OUT" $DRY
+  exit 0
+fi
 
 # Own detached worktree at origin/main: the main checkout has no Godot import cache, so its
 # class_name scripts do not resolve. Refresh and re-import (seconds when cached) before each capture.
@@ -50,8 +60,11 @@ PICK="$(dfield pick)"; PICK="${PICK:-0}"
 ACCENT="$(dfield accent)"; ACCENT="${ACCENT:-ruins}"
 BED="$(dfield bed)"
 DESIGN="$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))))' "$OUT/design.json" 2>/dev/null || echo '{}')"
-GEN_SCENE=""
-[ "$(dfield mode)" = "gen" ] && GEN_SCENE="$(dfield scene)"
+GEN_SCENE=""; GEN_OFF=0
+if [ "$(dfield mode)" = "gen" ]; then
+  GEN_SCENE="$(dfield scene)"
+  GEN_OFF=$(( $(dfield seed) - SEED ))   # the picker may choose a later dice seed for the battle
+fi
 
 # Fallback: the weekday rotation over the staged scenes (Mon..Sun), up to three seeds.
 SCENES=(a c d f g1 g3 d)   # aimed-shot scenes only (b overwatch, e strike never pass the gate)
@@ -64,7 +77,7 @@ BEDS=(battle_high_drive battle_mid_drive battle_desert_high_drive battle_desert_
 # Attempts as "scene:seed-offset". A miss is a real roll, but the format needs a landed shot
 # (make_clip exits 3), so staged scenes get three seeds.
 ATTEMPTS=()
-[ -n "$GEN_SCENE" ] && ATTEMPTS+=("$GEN_SCENE:0")
+[ -n "$GEN_SCENE" ] && ATTEMPTS+=("$GEN_SCENE:$GEN_OFF")
 [ -n "$STAGED_SCENE" ] && [ -z "$GEN_SCENE" ] && ATTEMPTS+=("$STAGED_SCENE:0" "$STAGED_SCENE:1000" "$STAGED_SCENE:2000")
 ATTEMPTS+=("$FALLBACK:0" "$FALLBACK:1000" "$FALLBACK:2000")
 rc=3

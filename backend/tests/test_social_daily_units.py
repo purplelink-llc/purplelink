@@ -718,6 +718,8 @@ def test_mastodon_tags_are_at_most_two_camelcase_from_the_fixed_list():
     lens = cand.Candidate(id="release:lenscrib:1.0.0", kind="release", url="https://purplelink.llc/lenscrib/")
     assert comp.mastodon_tags(lens, {"title": "Lenscrib 1.0.0", "notes": "Keywords for stock photos on your Mac."}) \
         == ["StockPhotography", "macOS"]
+    pen = cand.Candidate(id="release:penpause:1.0.0", kind="release", url="https://purplelink.llc/penpause/")
+    assert comp.mastodon_tags(pen, {"title": "Penpause 1.0.0", "notes": ""}) == ["Privacy"]
     none = cand.Candidate(id="tool:y", kind="tool", url="https://purplelink.llc/tools/y/")
     assert comp.mastodon_tags(none, {"title": "Word counter", "description": "Counts words."}) == []
     allowed = set(comp.MASTODON_APP_TAGS.values()) | {t for _, t in comp.MASTODON_TOPIC_TAGS}
@@ -759,7 +761,7 @@ def test_llms_apps_takes_only_paid_one_time_apps_with_a_root_page():
 def test_the_real_llms_txt_yields_every_paid_app():
     from socialpost import paths
     slugs = {a["slug"] for a in cand.llms_apps((paths.repo_root() / "site" / "llms.txt").read_text(encoding="utf-8"))}
-    assert {"moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "panely", "summonly", "nee", "lenses",
+    assert {"moderntex", "penpause", "legroom", "keyfeel", "tapefolio", "panely", "summonly", "nee", "lenses",
             "modernpaper", "lenscrib"} <= slugs
     assert not slugs & {"vitae", "batterymeter", "buddy", "suite", "binnacle"}
 

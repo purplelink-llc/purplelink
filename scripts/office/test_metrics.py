@@ -1,5 +1,6 @@
 """Tests for metrics.py (the offline accounting report) and the fresh-session experiment in office.py."""
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -7,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import metrics  # noqa: E402
+import office  # noqa: E402
 import test_office as T  # noqa: E402
 
 NOW = 1_800_000_000.0
@@ -137,6 +139,120 @@ class LogFieldTests(T.Base):
         self.assertEqual([e["kind"] for e in self.log() if e["ev"] == "done"][-1], "waiting")
 
 
+class ScorecardTests(unittest.TestCase):
+    def test_this_week_beside_the_one_before(self):
+        day = 86400
+        e = [ev("start", "a", origin="self"), ev("start", "a", dt=-3 * day), ev("start", "a", dt=-10 * day),
+             ev("result", "a", run_cost=3.0, kind="delivered"), ev("result", "a", run_cost=1.0, kind="waiting"),
+             ev("done", "a", kind="delivered"), ev("done", "a", dt=1, kind="delivered"),
+             ev("manager-review", None, job="1", state="push"), ev("manager-review", None, job="2", state="rejected"),
+             ev("manager-review", None, job="3", state="blocked"), ev("manager-precheck", None, job="4"),
+             ev("manager-pr", None, job="1", state="blocked", why="merge conflict with main"),
+             ev("manager-pr", None, job="1", state="merged", why=""), ev("manager-pr", None, job="1", state="merged", why=""),
+             ev("manager-pr", None, job="9", state="merged", why="was blocked", by="reread"),
+             ev("result", "a", dt=-8 * day, run_cost=5.0, kind="waiting")]
+        c = metrics.scorecard(e, now=NOW)
+        n, b = c["now"], c["before"]
+        self.assertEqual((n["runs"], n["usage"], n["delivered"], n["merged"], n["usage_per_delivered"], n["nothing_new_pct"]),
+                         (2, 4.0, 2, 1, 2.0, 25))
+        self.assertEqual((n["reviews"], n["rejected"], n["returned_unreviewed"], n["conflicts"], n["conflicts_merged"], n["self_starts"]),
+                         (2, 1, 1, 1, 1, 1))
+        self.assertAlmostEqual(n["longest_quiet_h"], 96, delta=0.5)
+        self.assertEqual((b["nothing_new_pct"], b["usage_per_delivered"]), (100, None))
+        card = metrics.render_card(c)
+        self.assertIn("| PRs merged | 1 | 0 |", card)
+        self.assertIn("| Usage per delivered task | 2 | - |", card)
+        metrics.render_card(metrics.scorecard([], now=NOW))        # an empty log still renders
+
+
+class SessionSizeTests(T.Base):
+    WAIT = "Publish it once the audit closes"
+
+    def setUp(self):
+        super().setUp()
+        self.w = self.o.workers["alpha"]
+        self.addCleanup(os.environ.pop, "FAKE_CTX", None)
+        self.addCleanup(os.environ.pop, "FAKE_WAIT_REPLY", None)
+
+    def run_task(self, text, ctx=None):
+        os.environ["FAKE_CTX"] = str(ctx or 1000)
+        n = self.w.runs
+        self.o.assign("alpha", text)
+        self.assertTrue(T.wait(lambda: self.w.runs > n and not self.w.running and not self.w.inbox))
+        return self.w.session_id
+
+    def check(self, reply):
+        """Run a waiting item's check the way the scheduler does."""
+        os.environ["FAKE_WAIT_REPLY"], os.environ["FAKE_CTX"] = reply, "2000"
+        it = {"id": "w1", "text": self.WAIT, "src": "backlog", "t": 1, "wait": 1}
+        n = self.w.runs
+        with self.o.lock:
+            self.o._start(self.w, office.WAIT_CHECK.format(cond="the audit closes", task=self.WAIT), "backlog", it)
+        self.assertTrue(T.wait(lambda: self.w.runs > n and not self.w.running))
+
+    def test_a_session_past_the_cap_ends_at_the_next_new_task(self):
+        sid = self.run_task("SAY[Built the red door.]SAY", 149999)
+        self.assertEqual(self.w.ctx, 149999)                       # the subagent's own context did not count
+        self.assertEqual(self.run_task("two", 150000), sid)        # under the cap at its start: resumed
+        self.assertEqual(self.run_task("Message from Ben (CEO): and the blue one?", 150000), sid)
+        new = self.run_task("three")
+        self.assertNotEqual(new, sid)
+        self.assertEqual(self.w.ctx, 1000)
+        think = " ".join(str(e.get("text")) for e in self.w.events)
+        self.assertIn("This is a new session", think)
+        self.assertEqual(self.run_task("four"), new)
+
+    def test_a_session_whose_transcript_is_gone_starts_again_with_a_handoff(self):
+        sid = self.run_task("SAY[Built the red door.]SAY")
+        os.environ["FAKE_LOST_SESSION"] = sid
+        self.addCleanup(os.environ.pop, "FAKE_LOST_SESSION", None)
+        done = len(self.o.done)
+        self.o.assign("alpha", "SAY[Painted it.]SAY")
+        self.assertTrue(T.wait(lambda: (self.w.last_result or {}).get("text") == "Painted it." and not self.w.running))
+        self.assertNotEqual(self.w.session_id, sid)
+        self.assertEqual(len(self.o.done), done + 1)               # no failed task on the page
+        self.assertIn("Built the red door.", str([e for e in self.w.events][-6:]))
+        self.assertFalse(self.w.lost)
+        self.assertIsNone(self.o.signed_out)
+
+    def test_the_handoff_is_short_and_dated(self):
+        for i in range(5):
+            self.run_task(f"SAY[result {i} {'x' * 2500}]SAY")
+        h = self.o._handoff("alpha")
+        self.assertLess(len(h), 4500)
+        self.assertNotIn("result 1 ", h)
+        self.assertIn("result 4 ", h)
+        self.assertRegex(h, r"- 20\d\d-\d\d-\d\d \d\d:\d\d: ")
+
+    def test_zero_switches_both_off(self):
+        self.o.cfg.update(session_max_tokens=0, wait_side_tokens=0)
+        sid = self.run_task("one", 900000)
+        self.assertEqual(self.run_task("two", 900000), sid)
+        self.check("WAITING: the audit")
+        self.assertEqual(self.w.session_id, sid)
+
+    def test_a_wait_check_leaves_the_long_session_alone(self):
+        sid = self.run_task("one", 100000)
+        self.check("WAITING: the audit")
+        self.assertEqual((self.w.session_id, self.w.ctx, self.w.side), (sid, 100000, None))
+        starts = [json.loads(x) for x in Path(self.o.log_path).read_text().splitlines() if '"ev": "start"' in x]
+        self.assertEqual((starts[-1]["side"], starts[-1]["ctx"], starts[-1]["session"]), (True, 100000, None))
+        st = json.loads(self.o._state_path().read_text())["workers"]["alpha"]
+        self.assertEqual((st["session_id"], st["ctx"]), (sid, 100000))
+
+    def test_a_met_condition_keeps_the_session_that_did_the_work(self):
+        sid = self.run_task("one", 100000)
+        self.check("The audit closed.\nNEEDS BEN: publish now?")
+        self.assertNotEqual(self.w.session_id, sid)                # his answer must reach the session that asked
+        self.assertTrue(self.w.waiting_ben)
+        self.assertIsNone(self.w.side)
+
+    def test_a_short_session_is_resumed_for_its_wait_check(self):
+        sid = self.run_task("one", 20000)
+        self.check("WAITING: the audit")
+        self.assertEqual(self.w.session_id, sid)
+
+
 class FreshSessionTests(T.Base):
     def setUp(self):
         super().setUp()
@@ -182,7 +298,7 @@ class FreshSessionTests(T.Base):
                      "The office allowed Edit. Carry on",
                      "This backlog item waits on a condition: c. First check only. Task: t",
                      'Follow-up from Ben on your task "x" (your result: "y"): do z',
-                     "Ben says done: he ran the commands"):
+                     "Ben says done: he ran the commands", "Message from Ben (CEO): yes, the second one"):
             w = self.run_task("seed")
             sid = w.session_id
             w = self.run_task(text)

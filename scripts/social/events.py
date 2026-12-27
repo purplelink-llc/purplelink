@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Product pages whose releases are announced. The slug is also the short-link name (/bs/<slug> and so on).
 PRODUCTS = {
     "moderntex": "/moderntex/",
-    "outbound-veil": "/outbound-veil/",
+    "outbound-veil": "/penpause/",
     "legroom": "/legroom/",
     "keyfeel": "/keyfeel/",
     "tapefolio": "/tapefolio/",

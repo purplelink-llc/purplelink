@@ -46,6 +46,11 @@ Another interface language later: add it to `_UI_CODES` in `site-tests/common.py
 
 ## Local-currency checkout (Stripe Adaptive Pricing)
 
+**Mainland China (2026-12-25):** ModernTex sells through Stripe Managed Payments, whose restricted customer countries include
+China (https://docs.stripe.com/payments/managed-payments/eligibility). The zh-CN page therefore says purchases from mainland
+China are not supported and names no yuan price. Hong Kong and Taiwan are not on the restricted list. No test purchase from
+China was made. If Stripe lifts the restriction, restore the sentence.
+
 Adaptive Pricing is on for the Stripe account (2026-10-29). Stripe shows the buyer the price converted into a local
 currency chosen from the buyer's location, and the buyer can switch back to USD. The base price stays USD; ModernTex is
 19.99. Stripe's exchange rate includes a conversion fee of 2 to 4 percent, paid by the buyer. Payment methods are card

@@ -1,27 +1,68 @@
 /* /buddy/ page. External file so the strict CSP permits it. */
 
-.buddy-hero-window .frame-soft { max-width: 640px; margin-inline: auto; }
-.buddy-hero-window img { display: block; width: 100%; height: auto; }
-
-.buddy-list { max-width: 64ch; padding-left: 1.4em; margin-top: 14px; list-style: disc; }
-.buddy-list li { margin-top: 10px; line-height: 1.65; }
-.buddy-list code { overflow-wrap: anywhere; }
-
-.buddy-shot { margin: 28px 0 0; max-width: 760px; }
-.buddy-shot .frame-soft { max-width: 100%; }
-.buddy-shot img { display: block; width: 100%; height: auto; }
-.buddy-shot figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
-
-.buddy-section .specs-more { max-width: 64ch; }
-
-.buddy-notice {
-  max-width: 64ch;
-  margin-top: 18px;
-  padding: 16px 20px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: color-mix(in oklch, var(--purple) 6%, var(--bg));
-  line-height: 1.6;
+/* Hero: the headline is a sentence, so the icon sits beside the name and the picture gets the wider column. */
+.bd-hero { padding-top: clamp(20px, 3vw, 40px); gap: clamp(28px, 4vw, 56px); }
+.bd-hero .app-hero-copy { max-width: 620px; }
+.bd-icon { width: 44px; height: 44px; border-radius: 10px; }
+.bd-brand { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; color: var(--ink); }
+.bd-headline { font-size: clamp(2.1rem, 3.7vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+.bd-hero .app-hero-tagline { margin-bottom: 24px; }
+.bd-hero .buy-assurance { margin-top: 12px; max-width: 56ch; }
+.bd-hero-window { margin: 0; min-width: 0; }
+.bd-hero-window figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); max-width: 60ch; }
+/* The shared .app-hero-window rules expect an icon column before the text. This hero has no such column. */
+.app-hero.bd-hero:has(.bd-hero-window) { grid-template-columns: minmax(0, 1fr); }
+.app-hero.bd-hero:has(.bd-hero-window) .bd-hero-window { grid-column: auto; max-width: 820px; }
+.bd-hero .bd-hero-window .frame-soft { transform: none; }
+@media (min-width: 1000px) {
+  .app-hero.bd-hero:has(.bd-hero-window) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; }
+  .app-hero.bd-hero:has(.bd-hero-window) .bd-hero-window { max-width: none; }
+}
+/* On phones the picture comes right after the buttons. The figure holds no link or field. */
+@media (max-width: 720px) {
+  .app-hero.bd-hero:has(.bd-hero-window) { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .bd-hero .app-hero-copy { display: contents; }
+  .bd-hero .bd-hero-window { order: 1; margin: 24px 0; }
+  .bd-hero .buy-bundle, .bd-hero .hero-fine { order: 2; }
 }
 
-.buddy-actions { margin-top: 20px; }
+.bd-section { padding: clamp(48px, 7vw, 88px) clamp(24px, 6vw, 80px); border-bottom: 1px solid var(--line); }
+.bd-section h2 { font-family: var(--font-display); font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 24px; text-wrap: balance; }
+.bd-lede { margin: 0; max-width: 68ch; }
+.bd-lede + .bd-lede { margin-top: 16px; }
+
+/* Three notch states, side by side. */
+.bd-states { list-style: none; margin: 0 0 32px; padding: 0; display: grid; gap: 32px clamp(24px, 3vw, 40px); max-width: 1160px; }
+@media (min-width: 760px) { .bd-states { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bd-state img { display: block; width: 100%; max-width: 360px; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+.bd-state h3 { margin: 16px 0 6px; font-size: 1.15rem; }
+.bd-state p { margin: 0; color: var(--muted); max-width: 42ch; }
+
+.bd-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(40px, 5vw, 64px); max-width: 1160px; }
+.bd-use { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.bd-use > * { min-width: 0; }
+.bd-use h3 { margin: 0 0 8px; font-size: 1.25rem; }
+.bd-use p { margin: 0; color: var(--muted); max-width: 52ch; }
+.bd-use p + p { margin-top: 12px; }
+@media (max-width: 760px) { .bd-use { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+.bd-shot { margin: 0; display: grid; gap: 10px; }
+.bd-shot img { display: block; width: 100%; max-width: 600px; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.bd-shot figcaption { color: var(--muted); font-size: 0.85rem; max-width: 60ch; }
+
+.bd-steps { max-width: 64ch; padding-left: 1.4em; margin: 0; }
+.bd-steps li + li { margin-top: 10px; }
+
+.bd-facts { margin: 0; max-width: 1000px; display: grid; gap: 28px clamp(28px, 4vw, 56px); }
+@media (min-width: 700px) { .bd-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bd-facts dt { font-weight: 700; color: var(--ink); }
+.bd-facts dd { margin: 6px 0 0; color: var(--muted); }
+
+/* Folded reference: the long tables open on demand. */
+.bd-reference { border-block: 1px solid var(--line); max-width: 1000px; margin-top: 32px; }
+.bd-reference summary { cursor: pointer; font-weight: 700; padding-block: 12px; color: var(--ink); }
+.bd-reference summary:hover { color: var(--purple); }
+
+.bd-lede + .bd-reference, .bd-lede + .bd-facts { margin-top: 28px; }
+.bd-reference .bd-list { margin: 4px 0 20px; padding-left: 1.2em; max-width: 72ch; }
+.bd-reference .bd-list li + li { margin-top: 12px; }
+.bd-list code, .bd-steps code, .bd-facts code, .bd-lede code { overflow-wrap: anywhere; }

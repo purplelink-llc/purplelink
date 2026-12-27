@@ -4,10 +4,11 @@
     python3 pick_design.py --day YYYY-MM-DD --days N --seed S --out DIR/design.json [--state DIR]
 
 Three days in four use a generated battle (trailer scene x<N>, built from a seeded plan: biome,
-weather, shape, units, cover). The game's dice are deterministic per seed, so the trailer probe
+weather, shape, units, cover). The game's dice are deterministic per seed, so cover_probe.gd
 resolves every candidate first and only a variant whose steps all run and land at least one hit
-is chosen. It also avoids yesterday's biome and shape (ledger: STATE/designs.json). The fourth
-day uses a hand-staged scene. Format, hook pick and music bed rotate by day.
+is chosen. Since 2026-12-25 the pick leads with cover breaking: first a miss that still brings the
+wall down, then any shot that does (see story()). Within that it avoids yesterday's biome and
+shape (ledger: STATE/designs.json). The fourth day uses a hand-staged scene. Format, hook pick and music bed rotate by day.
 
 Positions are staged; every hit chance and result is the game's own roll.
 Prints the design JSON; exits 0 even when the probe fails (then mode is "staged").
@@ -30,11 +31,13 @@ STAGED = ["a", "c", "d", "f", "g1", "g3"]
 FORMATS = ["strip", "bigodds", "tall", "tally"]
 WINDOW = 40          # generated variants probed per day; day N probes N*40+1 .. N*40+40 (never reused)
 LEVELS = ["mid", "high"]
+SEED_STEPS = 8       # dice seeds tried per day (SEED, SEED+1000, ...): one seed deals every variant the same few rolls
+PROBE = Path(__file__).resolve().parent / "cover_probe.gd"
 
 
-def probe(worktree: Path, seed: int, vfrom: int, vto: int) -> list[dict]:
-    cmd = [GODOT, "--headless", "--path", str(worktree / "game"), "-s", "res://tools/trailer_probe.gd",
-           "--", "--what=gen", f"--from={seed}", f"--to={seed}", f"--vfrom={vfrom}", f"--vto={vto}"]
+def probe(worktree: Path, seeds: list[int], vfrom: int, vto: int) -> list[dict]:
+    cmd = [GODOT, "--headless", "--path", str(worktree / "game"), "-s", str(PROBE),
+           "--", "--seeds=" + ",".join(map(str, seeds)), f"--vfrom={vfrom}", f"--vto={vto}"]
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     except subprocess.TimeoutExpired:
@@ -47,6 +50,27 @@ def probe(worktree: Path, seed: int, vfrom: int, vto: int) -> list[dict]:
             except json.JSONDecodeError:
                 pass
     return out
+
+
+def story(c: dict) -> int:
+    """How well a resolved battle shows cover breaking. 3: a miss brings the wall down and a later shot
+    at the same enemy lands. 2: a miss brings it down. 1: a hit does. 0: every wall stands."""
+    best = 0
+    for i, s in enumerate(c["shots"]):
+        if s.get("broke") and not s["hit"]:
+            best = max(best, 3 if any(n["hit"] and n["foe"] == s["foe"] for n in c["shots"][i + 1:]) else 2)
+        elif s.get("broke"):
+            best = max(best, 1)
+    return best
+
+
+def choose(cands: list[dict], prev: dict) -> dict | None:
+    """The best story wins; among equals, one that differs from yesterday's biome and shape."""
+    ok = [c for c in cands if c.get("ok")]
+    if not ok:
+        return None
+    return max(ok, key=lambda c: (story(c), c["plan"]["biome"] != prev.get("biome"),
+                                  c["plan"]["shape"] != prev.get("shape")))
 
 
 def bed_for(family: str, days: int) -> str:
@@ -78,15 +102,14 @@ def main() -> int:
     design = {"day": a.day, "seed": a.seed, "format": FORMATS[(d + d // 4) % len(FORMATS)],
               "pick": d, "mode": "staged"}
     if d % 4 != 3:
-        cands = probe(a.worktree, a.seed, d * WINDOW + 1, d * WINDOW + WINDOW)
-        ok = [c for c in cands if c.get("ok")]
-        fresh = [c for c in ok if c["plan"]["biome"] != prev.get("biome")
-                 and c["plan"]["shape"] != prev.get("shape")]
-        pick = (fresh or ok or [None])[0]
-        design["probed"] = {"window": [d * WINDOW + 1, d * WINDOW + WINDOW], "n": len(cands), "ok": len(ok)}
+        cands = probe(a.worktree, [a.seed + 1000 * k for k in range(SEED_STEPS)],
+                      d * WINDOW + 1, d * WINDOW + WINDOW)
+        pick = choose(cands, prev)
+        design["probed"] = {"window": [d * WINDOW + 1, d * WINDOW + WINDOW], "n": len(cands),
+                            "ok": sum(bool(c.get("ok")) for c in cands)}
         if pick:
             P = pick["plan"]
-            design.update(mode="gen", scene=f"x{pick['v']}", biome=P["biome"], weather=P["weather"],
+            design.update(mode="gen", seed=pick["seed"], story=story(pick), scene=f"x{pick['v']}", biome=P["biome"], weather=P["weather"],
                           shape=P["shape"], west=P["west"], shots=pick["shots"],
                           accent=P["biome"],
                           bed=bed_for({"snow": "snow_", "desert": "desert_"}.get(P["biome"], ""), d))

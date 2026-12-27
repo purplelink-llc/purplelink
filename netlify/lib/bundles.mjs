@@ -18,7 +18,7 @@
  */
 export const BUNDLE_PARTS = [
   { slug: "moderntex",     label: "ModernTex" },
-  { slug: "outbound-veil", label: "Outbound Veil" },
+  { slug: "outbound-veil", label: "Penpause" },
   { slug: "legroom",       label: "Legroom" },
   { slug: "keyfeel",       label: "Keyfeel" },
   { slug: "tapefolio",     label: "Tapefolio" },

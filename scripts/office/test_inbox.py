@@ -228,6 +228,6 @@ class InboxRuleTests(InboxBase):
     def test_page_wiring(self):
         js = (HERE / "web" / "office.js").read_text()
         for needle in ('"Decisions"', '"Missing inputs"', '"Outward drafts"', '"History"', "Inbox.approveGate", "keys.spent()",
-                       "Inbox.bulkAllowed", "Inbox.enterAccepts", "rev: item.q.rev", "if (e.repeat) return", "Inbox.isOutward(item)) return draftRow"):
+                       "Inbox.bulkAllowed", "Inbox.enterAccepts", "rev: item.q.rev", "if (PermQ.held(e.key, e.repeat))", "Inbox.isOutward(item)) return draftRow"):
             self.assertIn(needle, js)
         self.assertIn('noopener noreferrer" }, v.openLabel', js)

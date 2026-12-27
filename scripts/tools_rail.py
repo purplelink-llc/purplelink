@@ -94,7 +94,7 @@ APPS = {
     "tapefolio": ("Tapefolio", "/tapefolio/", "/assets/tapefolio-icon-128.webp",
                   "Transcribes interviews on your Mac, with speaker labels. Nothing is uploaded.",
                   "$29.99 once, after a free 7-day trial."),
-    "outbound-veil": ("Outbound Veil", "/outbound-veil/", "/assets/outbound-veil-icon.webp",
+    "outbound-veil": ("Penpause", "/penpause/", "/assets/outbound-veil-icon.webp",
                       "Checks what you type for personal information before you send it.",
                       "$29.99 once, after a free 7-day trial."),
     "vitae": ("Vitae", "/vitae/", "/assets/vitae-icon.webp",

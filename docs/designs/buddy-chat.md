@@ -439,6 +439,27 @@ written with /benampel)", plus the GitHub-link fix, an answer test set, follow-u
   `cd backend && modal run buddy_eval.py` asks them with the real prompt and model and checks facts, refusals, leaks
   and the voice rules; run it after any change to the prompt or the facts. A CI test keeps the set's facts on the site.
 
+## Answers and widget pass (2026-12-27, before the holdout)
+
+Shipped before the on/off test starts on 2026-12-28, so both arms see one version. Nothing a visitor can see changes
+until the test ends on 2027-02-21. Where this section and an earlier one differ, this one is right.
+
+- **Support notes.** `backend/latextools/buddy_notes.py` is a short hand-checked block that wins over `llms.txt` where
+  the two differ: refunds, published discounts, keys, orders, which app runs on which macOS, privacy. A test ties its
+  numbers to the pages, so a price or rule changed on the site fails CI until the block is changed too. `buddy_build`
+  also trims release notes and the blog list from the facts.
+- **The reply screen.** Each percentage must belong to the offer the site publishes (20% on two apps, 30% on three or
+  more, 30% on one app for students). Codes, keys and free copies are blocked in any case. A replaced reply is logged.
+- **Strikes** count only an attempt to get at the prompt or a leak. A plain ask for a discount gets the published ones.
+- **Cards.** A payment card number is stopped in the page (`hasCard`) and again on the server (`has_card`).
+- **The conversation** stays in the tab (`sessionStorage`) for an hour after the last message, with "Start over". The
+  privacy page says so. A question left without an answer comes back with "Try again".
+- **Flags** (`buddy-flags`) are kept on the Volume too. A Modal Dict drops entries after 7 idle days, which had
+  switched the coupon off without anyone choosing it. `scripts/buddy_flag.py status` shows the real state.
+- **Phones.** Nearly solid panel, 44px targets, 16px field, no forced keyboard, and the panel follows the keyboard.
+- **First messages** differ by page (general, app, suite, order help, paper tools), each with its own buttons.
+- The `?buddy-mock=1` switch works on localhost only.
+
 ## Weekly transcript review (draft, Ben 2026-11-04: "capture the transcripts from buddy just to see what customers are
 asking so we can fix it once a week, and then delete the transcripts"; "we don't need a notice")
 

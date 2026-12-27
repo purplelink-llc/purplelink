@@ -41,10 +41,16 @@ class BuddyPage(unittest.TestCase):
     def test_json_ld(self):
         app = [d for d in self.nodes if d.get("@type") == "SoftwareApplication"][0]
         self.assertEqual(float(app["offers"]["price"]), 0)
-        self.assertEqual(app["softwareVersion"], "0.13.3")
+        self.assertEqual(app["softwareVersion"], "0.16.0")
         self.assertEqual(app["operatingSystem"], "macOS 14.0 or later")
         self.assertEqual(app["downloadUrl"], ZIP)
         self.assertIn("BreadcrumbList", {d.get("@type") for d in self.nodes})
+
+    def test_faq_data_matches_the_page(self):
+        faq = [d for d in self.nodes if d.get("@type") == "FAQPage"][0]
+        shown = re.findall(r'<summary>([^<]*)</summary>\s*<div class="faq-body">(.*?)</div>', self.text, re.S)
+        self.assertEqual([(q["name"], q["acceptedAnswer"]["text"]) for q in faq["mainEntity"]],
+                         [(text_of(q), text_of(a)) for q, a in shown])
 
     def test_download_and_source_links(self):
         downloads = re.findall(r'<a [^>]*href="%s"[^>]*>' % re.escape(ZIP), self.text)

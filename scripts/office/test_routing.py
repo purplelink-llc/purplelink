@@ -17,7 +17,7 @@ BRIEFS = {
     "scholar": ("Oskar", "Academic research", "You are Oskar. You write and review papers and grant text.\n"
                 "Draft only. Never send email or post anything."),
     "growth": ("Juno", "Growth and marketing", "You are Juno, growth and marketing: audiences, outreach, directories, "
-               "Outbound Veil marketing and launch plans. Draft only. Never post, send or spend."),
+               "Penpause marketing and launch plans. Draft only. Never post, send or spend."),
     "channels": ("Bo", "Channels and long-form", "You are Bo, the channels worker for YouTube and Instagram: titles, "
                  "thumbnails, descriptions and upload checklists for videos. Draft and fix on a branch; never upload, "
                  "post or change channel settings."),
@@ -115,14 +115,14 @@ class ValidationTests(unittest.TestCase):
 
     def test_resolve_owner_precedence(self):
         reg = registry()
-        text = "Plan Outbound Veil marketing outreach and find audiences"
+        text = "Plan Penpause marketing outreach and find audiences"
         # Ben's explicit pick wins when eligible, and errors when not
         self.assertEqual(R.resolve_owner(reg, text, pick="docs")["owner"], "docs")
         bad = R.resolve_owner(reg, "Upload the video to YouTube", pick="channels")
         self.assertIsNone(bad["owner"])
         self.assertIn("never list", bad["error"])
         # the project owner beats the recipient
-        projects = {"veil": {"id": "veil", "name": "Outbound Veil", "members": ["growth", "docs"], "owner": "docs"}}
+        projects = {"veil": {"id": "veil", "name": "Penpause", "members": ["growth", "docs"], "owner": "docs"}}
         r = R.resolve_owner(reg, text, recipient="growth", projects=projects)
         self.assertEqual((r["owner"], r["by"]), ("docs", "project"))
         # the named recipient, if able
@@ -198,8 +198,8 @@ class OfficeRoutingTests(T.Base):
             self.route({"assignments": [], "none": "a level designer"})
 
     def test_oskar_veil_proposal_resolves_to_juno_and_is_not_auto_approved(self):
-        self.finish("scholar", "ok\\nPROPOSE: Outbound Veil outreach :: Find audiences and directories for Outbound "
-                               "Veil marketing outreach")
+        self.finish("scholar", "ok\\nPROPOSE: Penpause outreach :: Find audiences and directories for "
+                               "Penpause marketing outreach")
         p = self.o.snapshot()["proposals"][0]
         self.assertEqual((p["from_role"], p["owner"]), ("scholar", "growth"))     # not Oskar, though he proposed it
         self.assertTrue(p["owner_why"])
@@ -211,7 +211,7 @@ class OfficeRoutingTests(T.Base):
         self.assertEqual(self.o.proposals[-1]["role"], "growth")
         w = self.o.workers["growth"]
         self.assertTrue(T.wait(lambda: w.runs and not w.running))
-        self.assertIn("Outbound Veil", w.last_result["task"])
+        self.assertIn("Penpause", w.last_result["task"])
         self.assertTrue(any(e.get("phase") == "approve" and e["owner"] == "growth" for e in self.events("proposal-owner")))
 
     def test_proposal_with_no_owner_asks_ben_to_pick_and_cannot_bypass_validation(self):

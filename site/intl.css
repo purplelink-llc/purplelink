@@ -37,6 +37,10 @@
 :lang(ja) *, :lang(zh-Hans) * {
   letter-spacing: normal;
 }
+/* The product name is Latin: with normal tracking it broke mid-word ("ModernTe / x") between 1081 and 1280 px. */
+:lang(ja) .app-hero-name, :lang(zh-Hans) .app-hero-name {
+  letter-spacing: -0.03em;
+}
 :lang(ja) em, :lang(ja) i, :lang(zh-Hans) em, :lang(zh-Hans) i {
   font-style: normal;
   font-weight: 600;

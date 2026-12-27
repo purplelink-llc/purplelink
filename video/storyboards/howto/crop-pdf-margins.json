@@ -1,0 +1,99 @@
+{
+ "id": "howto-crop-pdf-margins",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Crop PDF margins on Mac when odd and even pages don't match",
+ "short_title": "Why one crop cuts off text in a two-sided PDF",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forum.keyboardmaestro.com/t/is-it-possible-to-write-a-macro-to-cut-out-the-white-margins-of-a-pdf-document/6230",
+  "https://discuss.logseq.com/t/pdf-custom-viewport-mode-and-adaptive-dpi/2068"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "osascript -l JavaScript \"$HOWTO_REPO/video/howto/fixtures/modernpaper/crop-pdf-margins/margins.js\" \"$HOWTO_REPO/video/howto/fixtures/modernpaper/crop-pdf-margins/harbour handbook.pdf\"",
+    "output": "page 1: left margin 1.5 in, right margin 0.5 in\npage 2: left margin 0.5 in, right margin 1.5 in\npage 1's crop on page 2: cuts off 1.0 in of text"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/preview/crop-or-rotate-a-pdf-prvw11567/mac"
+  ],
+  "notes": "Run 2026-12-25 on macOS 27.2.1 with Preview 11.0. Run 1 runs margins.js (committed beside the fixture) on the invented harbour handbook.pdf (reportlab, four pages, mirrored inner margins, empty author) through PDFKit: it measures the text's left and right edge on pages 1 and 2, then how far page 2's text starts to the left of a rectangle drawn around page 1's text. It is geometry, not a recording of Preview. Free fix: Apple's Preview guide (macOS 27, read 2026-12-25) gives the crop steps for one page: show the Markup toolbar, click the selection button, select the part to keep, click Crop. Not settled, so not claimed: whether Preview 11 can crop every page at once. Preview's strings hold 'Do you want to crop only the current page or the entire document?', vendor guides disagree, and the Mac was locked so Preview could not be tried. The video says only that a crop is one rectangle, what happens if the same one is used on every page, and that pages with other margins need another. Demand: the Keyboard Maestro thread (200) is a person who wants the white margins of a PDF cut out 'without the fixed margin constraints of cropping'; the Logseq request (200) names a different margin for odd and even pages in PDFs made for printing. Ask Different 14738 (7,528 views) and 144635 (3,948 views, odd and even pages with different margins on a Mac) are the same problem, read through the Stack Exchange API; the pages answer 403 to the gate's link check, so they are not in sources. The topic bank's Apple Community thread 1138894 redirects to the support home page and is dropped. ModernPaper: the live page (Version 1.3.1, read 2026-12-25) says 'Crop pages or trim white margins, delete blank pages, rotate odd, even or landscape pages at once' and 'The trial is the complete app for seven days'. Pictures: the Mac was locked, so the window could not be captured (screencapture found no image). pages.jpg is the real ModernPaper 1.1.0 window capture on the live page (site/assets/modernpaper-screens/pages-1920.webp) of the invented sample paper, cropped to 1800x1012 from the top. No cropped result is shown, because no launch option runs Remove white margins."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF margins",
+   "title": "One crop won't fit all",
+   "sub": "Two-sided PDFs swap their margins.",
+   "narration": "Use the same crop on every page of a two-sided PDF, and half the pages can lose the start of every line."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ osascript -l JavaScript margins.js 'harbour handbook.pdf'",
+    "page 1: left margin 1.5 in, right margin 0.5 in",
+    "page 2: left margin 0.5 in, right margin 1.5 in",
+    "page 1's crop on page 2: cuts off 1.0 in of text"
+   ],
+   "narration": "This handbook was made to be printed on both sides. Page one has its wide margin on the left. Page two has it on the right. Use page one's crop on page two, and it cuts off an inch of text."
+  },
+  {
+   "type": "cause",
+   "text": "A crop is one rectangle. Pages made for binding have a wide inner margin that changes sides on every page.",
+   "narration": "A crop is one rectangle. Pages made for binding keep a wide margin on the inside, so the text moves left, then right, then left again. A rectangle that is tight on one page is wrong on the next."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Preview",
+   "lines": [
+    "Open the PDF and show the Markup toolbar",
+    "Drag a rectangle around the text on the page",
+    "Click Crop in the Markup toolbar"
+   ],
+   "ui": "Draw a new rectangle for pages with different margins.",
+   "narration": "Preview can crop for free. Open the PDF and show the Markup toolbar. Drag a rectangle around the text you want to keep, then click Crop. When a page has different margins, draw a new rectangle for it."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Crop pages or trim white margins, on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/crop-pdf-margins/pages.jpg",
+   "narration": "If you would rather not draw rectangles, ModernPaper is a PDF reader for the Mac that can crop pages or trim white margins, with no account. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Text cut?",
+   "before": "cuts off 1.0 in of text",
+   "after": "Drag a rectangle"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "One crop,\nlost text",
+   "lines": [
+    "page 1's crop on page 2: cuts off 1.0 in of text"
+   ],
+   "hl": "page 1's crop on page 2: cuts off 1.0 in of text"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Trim white margins from a PDF",
+   "img": "video/assets/howto/modernpaper/crop-pdf-margins/pages.jpg",
+   "zoom": 1.3,
+   "pos": "50% 20%"
+  }
+ }
+}

@@ -1,0 +1,104 @@
+{
+ "id": "howto-rotate-only-landscape-pages",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Rotate only the landscape pages in a PDF on Mac (Preview, free)",
+ "short_title": "Turn only the sideways pages in a PDF on Mac",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://community.adobe.com/questions-9/mixed-page-orientation-1236608",
+  "https://blogs.mtu.edu/gradschool/2010/07/21/how-to-rotate-landscape-pages-in-a-pdf-file/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "osascript -l JavaScript \"$HOWTO_REPO/video/howto/fixtures/modernpaper/rotate-only-landscape-pages/pages.js\" \"$HOWTO_REPO/video/howto/fixtures/modernpaper/rotate-only-landscape-pages/lighthouse survey.pdf\"",
+    "output": "8 pages, landscape: 3, 4, 7"
+   },
+   {
+    "cmd": "plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -c -i 'landscape' | sed 's/^/Landscape strings: /'",
+    "output": "Landscape strings: 0"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/preview/crop-or-rotate-a-pdf-prvw11567/mac"
+  ],
+  "notes": "Run 2026-12-26 on macOS 27.2.1 with Preview 11.0. Run 1 runs pages.js (committed beside the fixture) on the invented lighthouse survey.pdf (reportlab, eight pages, empty author; pages 3, 4 and 7 are landscape pages whose text runs down the page) through PDFKit and lists the pages wider than tall as shown. Run 2 reads Preview's own English strings: none contains 'landscape'. None of Preview's 55 .loctable files does either (searched 2026-12-26), which is the basis for saying Preview has no command that picks pages by shape. Free fix: Apple's Preview guide (read 2026-12-26), 'Rotate several pages at once: Choose View > Thumbnails or View > Contact Sheet, select the pages to rotate, then click [Rotate] to rotate the pages to the left', Option for the right. The steps were not run in Preview here, so no after state is shown. Demand: the Adobe Community thread 'Mixed Page Orientation' (200, read 2026-12-26) has Mac users with a PDF of mixed portrait and landscape pages, one after two hours of trying; Michigan Tech's graduate school post (200, read 2026-12-26) asks for thesis pages in portrait and shows how to rotate only the landscape ones, in Acrobat. The topic bank's two Apple Community threads now redirect to the support home page, so they are dropped. MacRumors threads answer 403 to scripts and are not cited. ModernPaper: the live page (Version 1.3.2, read 2026-12-26) says 'rotate odd, even or landscape pages at once' and 'The trial is the complete app for seven days'. Pictures: the Mac was locked, so the window of the ModernPaper 1.3.0 copy could not be captured (screencapture could not create an image). pages.jpg is the real ModernPaper 1.1.0 window capture on the live page (site/assets/modernpaper-screens/pages-1920.webp) of the invented sample paper, cropped to 1800x1012 from the top. No rotated result is shown, because no launch option runs Rotate Pages on landscape pages only."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF pages",
+   "title": "Only some pages are sideways",
+   "sub": "Turn those and leave the rest alone.",
+   "narration": "Some pages in your PDF are sideways, and the rest are fine. Here is how to turn only those."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ osascript -l JavaScript pages.js 'lighthouse survey.pdf'",
+    "8 pages, landscape: 3, 4, 7",
+    "$ plutil -extract en json -o - Localizable.loctable | grep -c -i 'landscape'",
+    "Landscape strings: 0"
+   ],
+   "narration": "This survey has eight pages. Three, four and seven are landscape. Search Preview's own menu words for landscape, and there are none."
+  },
+  {
+   "type": "cause",
+   "text": "Preview can rotate several pages at once, but it cannot pick them by shape. You choose the pages yourself.",
+   "narration": "Preview can rotate several pages at once. What it cannot do is pick them by shape, so you find the landscape pages and select them yourself."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Preview",
+   "lines": [
+    "Choose View > Thumbnails",
+    "Command-click each sideways page",
+    "Click Rotate in the toolbar",
+    "Choose File > Save"
+   ],
+   "ui": "Hold Option while you click Rotate to turn them right.",
+   "narration": "In Preview, open the View menu and choose Thumbnails. Hold Command and click each sideways page. Then click Rotate, and only those pages turn left. Hold Option as you click to turn them right. When they look correct, save the file."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Rotate odd, even or landscape pages at once, on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/rotate-only-landscape-pages/pages.jpg",
+   "narration": "ModernPaper can pick them for you. In a long file, it rotates all the landscape pages at once, or just the odd or even ones. It is a PDF reader that runs on your Mac, with no account. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Sideways?",
+   "before": "8 pages, landscape: 3, 4, 7",
+   "after": "Click Rotate in the toolbar"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Turn only\nthese pages",
+   "lines": [
+    "8 pages, landscape: 3, 4, 7"
+   ],
+   "hl": "8 pages, landscape: 3, 4, 7"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Rotate only the landscape pages",
+   "img": "video/assets/howto/modernpaper/rotate-only-landscape-pages/pages.jpg",
+   "zoom": 1.3,
+   "pos": "50% 20%"
+  }
+ }
+}

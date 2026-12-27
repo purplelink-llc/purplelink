@@ -18,7 +18,7 @@ export const MAX_SUGGESTIONS = 2;
 export const PAGES = Object.freeze({
   "moderntex": "/moderntex/",
   "modernpaper": "/modernpaper/",
-  "outbound-veil": "/outbound-veil/",
+  "outbound-veil": "/penpause/",
   "legroom": "/legroom/",
   "keyfeel": "/keyfeel/",
   "tapefolio": "/tapefolio/",

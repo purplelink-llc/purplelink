@@ -202,6 +202,12 @@
           "position": 26,
           "name": "Option clash for package",
           "url": "https://purplelink.llc/latex-errors/option-clash/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 27,
+          "name": "Double subscript",
+          "url": "https://purplelink.llc/latex-errors/double-subscript/"
         }
       ]
     },
@@ -345,12 +351,13 @@ and I'll forget about whatever was undefined.</code></pre>
           <li><a href="/latex-errors/hyperref-token-not-allowed/">Token not allowed in a PDF string</a>: A heading or title holds math, a citation or a footnote that cannot go into a PDF bookmark, so hyperref leaves it out. It is a warning, and the PDF is still written.</li>
           <li><a href="/latex-errors/unknown-graphics-extension/">Unknown graphics extension</a>: \includegraphics met a file name whose ending pdfLaTeX does not read. A wrong path can cause it too, which makes the message misleading.</li>
           <li><a href="/latex-errors/option-clash/">Option clash for package</a>: TeX loaded a package a second time with options the first load did not have, and could not apply them. The message points at \begin{document}, not at the line that caused it.</li>
+          <li><a href="/latex-errors/double-subscript/">Double subscript</a>: One symbol was given two subscripts, as in x_i_j, and TeX cannot tell how to nest them. Adding braces fixes it. A macro that already ends in a subscript is a common hidden cause.</li>
         </ul>
 
         <h2>Where your editor shows the log</h2>
         <p>Every editor keeps the full log somewhere, and most also show a summary with one entry per message.</p>
         <ul>
-          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Typeset &rsaquo; Next Issue</strong> (&#8984;') steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
           <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
           <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line.</li>
           <li><strong>A terminal</strong>: the same text is printed as TeX runs, and the complete log is in the <code>.log</code> file next to your source.</li>
@@ -418,7 +425,7 @@ and I'll forget about whatever was undefined.</code></pre>
           <p class="footer-head">Products</p>
           <ul>
             <li><a href="/moderntex/">ModernTex</a></li>
-            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
             <li><a href="/vitae/">Vitae</a></li>
             <li><a href="/legroom/">Legroom</a></li>
             <li><a href="/keyfeel/">Keyfeel</a></li>

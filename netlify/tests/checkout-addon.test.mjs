@@ -239,7 +239,7 @@ test("the webhook reads the paid line items and emails both keys and the add-on 
   const mail = sentMail();
   assert.match(mail.text, /MTX1-/);
   assert.match(mail.text, /OV1-/);
-  assert.match(mail.text, /Outbound Veil, added at checkout/);
+  assert.match(mail.text, /Penpause, added at checkout/);
   assert.doesNotMatch(mail.text, /—|–/);
 });
 

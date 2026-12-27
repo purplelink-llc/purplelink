@@ -8,6 +8,7 @@ facts ship as a module.
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -15,12 +16,32 @@ LLMS = REPO / "site" / "llms.txt"
 FACTS_PY = Path(__file__).with_name("buddy_facts.py")
 
 
+_STATUS = re.compile(r"^- \*\*Status:\*\* ")
+_DROP = re.compile(r"^- \*\*New in \d")
+STATUS_CHARS = 420
+
+
+def trim(text: str) -> str:
+    """What the model reads: llms.txt without old release histories. A Status line keeps its first sentences (the
+    current version and what is new in it) up to STATUS_CHARS; "New in 1.2.0" lines and the blog list go. They were
+    about a sixth of the text, and old version notes were being quoted as news."""
+    out = []
+    for line in text.split("## Blog", 1)[0].splitlines():
+        if _DROP.match(line):
+            continue
+        if _STATUS.match(line) and len(line) > STATUS_CHARS:
+            cut = max(line.rfind(". ", 0, STATUS_CHARS), line.rfind("; ", 0, STATUS_CHARS))
+            line = (line[:cut] if cut > 60 else line[:STATUS_CHARS].rsplit(" ", 1)[0]) + "."
+        out.append(line)
+    return "\n".join(out).strip() + "\n"
+
+
 def facts_source(text: str) -> str:
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     return (
         '"""Generated from site/llms.txt by latextools/buddy_build.py at deploy and test time. Not in git."""\n'
         f"SOURCE_SHA256 = {digest!r}\n"
-        f"FACTS = {text!r}\n"
+        f"FACTS = {trim(text)!r}\n"
     )
 
 
