@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Double subscript: What It Means and How to Fix It | Purplelink</title>
+    <meta name="description" content="What the LaTeX error &quot;Double subscript&quot; means: a real log excerpt, three causes (x_i_j written without braces, a macro that already has a subscript, two conditions under a sum) and the fixes.">
+    <link rel="canonical" href="https://purplelink.llc/latex-errors/double-subscript/">
+    <meta property="og:title" content="Double subscript: what it means and how to fix it">
+    <meta property="og:description" content="What the LaTeX error &quot;Double subscript&quot; means: a real log excerpt, three causes (x_i_j written without braces, a macro that already has a subscript, two conditions under a sum) and the fixes.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/latex-errors/double-subscript/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Double subscript: what it means and how to fix it">
+    <meta name="twitter:description" content="What the LaTeX error &quot;Double subscript&quot; means: a real log excerpt, three causes (x_i_j written without braces, a macro that already has a subscript, two conditions under a sum) and the fixes.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta name="twitter:image:alt" content="Double subscript: what it means and how to fix it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Double subscript: what it means and how to fix it",
+      "description": "What the LaTeX error \"Double subscript\" means: a real log excerpt, three causes (x_i_j written without braces, a macro that already has a subscript, two conditions under a sum) and the fixes.",
+      "url": "https://purplelink.llc/latex-errors/double-subscript/",
+      "mainEntityOfPage": "https://purplelink.llc/latex-errors/double-subscript/",
+      "inLanguage": "en",
+      "author": {
+        "@type": "Person",
+        "@id": "https://purplelink.llc/about/#person",
+        "name": "Benjamin M. Ampel",
+        "url": "https://purplelink.llc/about/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://purplelink.llc/assets/purplelink-logo.png"
+        }
+      },
+      "datePublished": "2026-12-27",
+      "dateModified": "2026-12-27",
+      "image": "https://purplelink.llc/assets/og/latex-errors.png"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I write a subscript on a subscript?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Put the inner pair in braces: x_{i_j}. TeX then sets j below i. If you meant two indices on the same level, write x_{i,j}."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does the error name a line with only one underscore?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The line probably uses a macro that already contains a subscript. With \\newcommand{\\xt}{x_t}, writing \\xt_i expands to x_t_i."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I still get a PDF?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. In each run for this page that gave the error, TeX wrote a PDF. Fix the error and compile again so the math prints as you meant."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LaTeX errors",
+          "item": "https://purplelink.llc/latex-errors/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Double subscript",
+          "item": "https://purplelink.llc/latex-errors/double-subscript/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/latex-errors/">← All LaTeX errors</a>
+      <div class="post-hero">
+        <h1 class="post-title">Double subscript</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-27">December 27, 2026</time></p>
+        <p class="post-lede">One symbol was given two subscripts, and TeX cannot tell how to nest them. In most cases, adding braces fixes the error.</p>
+      </div>
+
+      <article class="post-body">
+        <h2>What it means</h2>
+        <p>In math mode, <code>_</code> makes the next character or braced group a subscript (the small text set below the line). TeX stops with this error when one symbol gets a second <code>_</code>, because <code>x_i_j</code> could mean j below i, or i and j side by side. In each run behind this page that gave the error, TeX went on and wrote a PDF.</p>
+
+        <h2>The log line</h2>
+        <p>The following small file triggers the error:</p>
+        <pre><code>\documentclass{article}
+\begin{document}
+The value is $x_i_j$ here.
+\end{document}</code></pre>
+        <p>Compiled with pdfLaTeX (TeX Live 2026), the <code>.log</code> file reports:</p>
+        <pre><code>! Double subscript.
+l.3 The value is $x_i_
+                      j$ here.
+I treat `x_1_2&#x27; essentially like `x_1{}_2&#x27;.</code></pre>
+        <p>The first line is the error. The <code>l.3</code> line breaks right after the second <code>_</code>, which is the one TeX could not accept. The last line is TeX's help text: it reads the input as if an empty group, <code>{}</code>, stood between the two subscripts. Run with <code>--file-line-error</code> and the first line starts with the file and line in place of the <code>!</code>.</p>
+
+        <h2>Why it happens</h2>
+        <p>Each cause below was compiled and checked: the Before code gives the error, and the After code compiles without it.</p>
+        <h3>1. Two subscripts where you meant one</h3>
+        <p>First, decide which meaning you want. <code>x_{i_j}</code> puts j below i. <code>x_{i,j}</code> puts both indices on the same level.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>$x_i_j$</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>$x_{i_j}$   % j below i
+$x_{i,j}$   % two indices</code></pre>
+        <p>Spaces do not help, and <code>$x_ i _ j$</code> gives the same error. A prime or a superscript between the two does not help either, as <code>$x'_i_j$</code> and <code>$x_i^2_j$</code> both fail. The same slip happens under an operator such as <code>\max</code>, where the braces belong around the whole limit:</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\[ \max_x_{i} f(x) \]</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\[ \max_{x_i} f(x) \]</code></pre>
+        <h3>2. A macro that already has a subscript</h3>
+        <p>A shorthand such as <code>\newcommand{\xt}{x_t}</code> ends in a subscript. Writing <code>\xt_i</code> later expands to <code>x_t_i</code>. The line TeX names shows only one underscore, which makes this cause hard to see.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\newcommand{\xt}{x_t}
+$\xt_i$</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\newcommand{\xt}[1]{x_{t,#1}}
+$\xt{i}$</code></pre>
+        <p>The After code gives the macro an argument, so both indices go into one subscript. If you cannot change the definition, <code>{\xt}_i</code> also compiles, because the braces make the subscript apply to the group.</p>
+        <h3>3. Two conditions under a sum</h3>
+        <p>Each <code>_</code> starts a new subscript. Therefore, a second condition written this way fails. Put both conditions in one <code>\substack</code>, which needs the <code>amsmath</code> package.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\[ \sum_{i&lt;n}_{j&lt;m} a \]</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\usepackage{amsmath}   % in the preamble
+\[ \sum_{\substack{i&lt;n\\ j&lt;m}} a \]</code></pre>
+        <h3>What did not cause it</h3>
+        <p><code>$x_i^2$</code>, <code>$x^2_i$</code> and <code>$x'_i$</code> compiled with no error, since one subscript and one superscript can share a symbol. <code>$x_i{}_j$</code> also compiled. A long name such as <code>$first_order_term$</code> gave no error, because its underscores are not back to back, but only the single letter after each <code>_</code> is lowered. Write it as <code>$\mathit{first\_order\_term}$</code>. An underscore in ordinary text gives a different error, <a href="/latex-errors/missing-dollar-inserted/">Missing $ inserted</a>.</p>
+
+        <h2>How to find the line</h2>
+        <p>Read the <code>l.</code> line of the error. TeX breaks it just after the second subscript mark. Look to the left of the break. If you see only one <code>_</code>, look up the definition of the command before it.</p>
+        <p>Multi-line environments from <code>amsmath</code> are different. An <code>align</code> block with one double subscript on its first row gave this, twice:</p>
+        <pre><code>! Double subscript.
+&lt;argument&gt;  y &amp;= x_i_
+                     j \\ z &amp;= w_k
+l.7 \end{align}</code></pre>
+        <p>The line number belongs to <code>\end{align}</code> instead of the row with the mistake. To find that row, search the block for the text shown on the <code>&lt;argument&gt;</code> line. Fixing that one row cleared both messages.</p>
+        <p>What each editor shows:</p>
+        <ul>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
+          <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line. TeXShop's default pdfLaTeX command includes <code>--file-line-error</code>, so the same error starts with the file and line in place of the <code>!</code>.</li>
+        </ul>
+
+        <h2>Related errors</h2>
+        <ul>
+          <li><a href="/latex-errors/missing-dollar-inserted/">Missing $ inserted</a>: when <code>_</code> or <code>^</code> appears outside math mode.</li>
+          <li><a href="/latex-errors/missing-brace-inserted/">Missing { inserted</a>: when a <code>_</code> or <code>^</code> has nothing to apply to.</li>
+          <li><a href="/latex-errors/undefined-control-sequence/">Undefined control sequence</a>: when a command such as <code>\substack</code> is used without the package that defines it.</li>
+        </ul>
+      </article>
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>How do I write a subscript on a subscript?</summary><div class="faq-body">Put the inner pair in braces: x_{i_j}. TeX then sets j below i. If you meant two indices on the same level, write x_{i,j}.</div></details>
+        <details><summary>Why does the error name a line with only one underscore?</summary><div class="faq-body">The line probably uses a macro that already contains a subscript. With \newcommand{\xt}{x_t}, writing \xt_i expands to x_t_i.</div></details>
+        <details><summary>Do I still get a PDF?</summary><div class="faq-body">Yes. In each run for this page that gave the error, TeX wrote a PDF. Fix the error and compile again so the math prints as you meant.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="latex-errors:double-subscript:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/?from=latex-errors" data-track="guide_mtx_click" data-track-meta="latex-errors:double-subscript:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="More on LaTeX errors">
+        <h2>More on LaTeX errors</h2>
+        <ul>
+          <li><a href="/latex-errors/">All LaTeX error messages</a></li>
+          <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/contact/">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
