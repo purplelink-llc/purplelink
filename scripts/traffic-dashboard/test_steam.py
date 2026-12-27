@@ -13,8 +13,8 @@ HEAD = ("sep=,\nSteam Sales data for Example: {lo} - {hi}\n\n"
 LO, HI = "2026-12-25", "2026-12-31"
 
 
-def row(day, units=1, back=0, gross=5.39, ret=0.0, tax=0.40, net=4.99, game="RubbleFront"):
-    return (f'{day},-1,Direct Package Sale,1967740,"{game}",Steam,"{game}",Mac,US,"Korea, Republic of",Asia,'
+def row(day, units=1, back=0, gross=5.39, ret=0.0, tax=0.40, net=4.99, game="RubbleFront", kind="Steam"):
+    return (f'{day},-1,Direct Package Sale,1967740,"{game}",{kind},"{game}",Mac,US,"Korea, Republic of",Asia,'
             f'{units},{-back},{units - back},4.99,4.99,USD,{gross:.4f},{-ret:.4f},{-tax:.4f},{net:.4f},""\n')
 
 
@@ -32,12 +32,20 @@ def test_rows_of_one_day_are_added_before_rounding():
     assert d["units"] == 3 and d["keptCents"] == 1048   # 14.97 x 0.7 = 10.479; three rounded sales would be 1047
 
 
+def test_a_free_key_is_not_a_copy_sold():
+    key = row(LO, gross=0, tax=0, net=0, kind="Retail")
+    days = rs.parse_report(report(row(LO), key, key, row(HI, gross=0, tax=0, net=0, kind="Retail")), LO, HI)["RubbleFront"]
+    assert (days[LO]["units"], days[LO]["keys"], days[LO]["keptCents"]) == (1, 2, 349)
+    assert (days[HI]["units"], days[HI]["keys"], days[HI]["keptCents"]) == (0, 1, 0)
+
+
 def test_a_return_on_a_later_day_is_negative_that_day():
     d = rs.parse_report(report(row("2026-12-27", 0, 1, 0, 5.39, 0, -4.99)), LO, HI)["RubbleFront"]["2026-12-27"]
     assert (d["units"], d["returned"], d["keptCents"]) == (0, 1, -349)
 
 
 @pytest.mark.parametrize("text", ["<html>Sign in</html>", "", report(row("2026-12-24")), report(row(LO, game="Other")),
+                                  report(row(LO, kind="Mystery")),
                                   report(row(LO)).replace("VAT/Tax (USD)", "Tax"),
                                   report(row(LO)).replace(f"{LO} - {HI}", f"{LO} - {LO}")])
 def test_bad_reports_are_refused(text):
