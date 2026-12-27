@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "site/guides/mac-keyboard-sound-apps-compared/index.html"
 CSV_OUT = ROOT / "site/guides/mac-keyboard-sound-apps-compared/mac-keyboard-sound-apps.csv"
 CHECKED = "2026-12-19"
+KEYFEEL_CHECKED = "2026-12-27"  # our row is re-read from the product page when it changes
 NS = "Not stated"
 
 FIELDS = [
@@ -52,10 +53,10 @@ APPS = [
         "distribution": ("Direct download", KF),
         "open_source": ("No", KF),
         "offline": ("Stated: works offline", KF),
-        "permission": ("Input Monitoring", KF),
+        "permission": ("Input Monitoring; Accessibility optional", KF),
         "macos": ("13 or later", KF),
-        "last_update": ("2026-12-09 (1.11.0)", KF),
-        "sound_packs": ("No total published", KF),
+        "last_update": ("2026-12-26 (1.13.0)", KF),
+        "sound_packs": ("31 built-in sounds", KF),
     }),
     ("Klack", "n-klack", {
         "price": ("$4.99 (App Store)", KLACK_AS),
@@ -137,14 +138,14 @@ def csv_text():
     for app, _n, data in APPS:
         for key, label in FIELDS:
             v, url = data[key]
-            w.writerow([app, label, v, url, CHECKED])
+            w.writerow([app, label, v, url, KEYFEEL_CHECKED if app == "Keyfeel (ours)" else CHECKED])
     return out.getvalue()
 
 
 def table_html():
     ind = " " * 8
     rows = [ind + '<table class="compare-table">',
-            ind + "  <caption>What each developer publishes, read on December 19, 2026. Sources for every cell are in the CSV below.</caption>",
+            ind + "  <caption>What each developer publishes, read on December 19, 2026 (Keyfeel on December 27). Sources for every cell are in the CSV below.</caption>",
             ind + "  <thead>", ind + "    <tr>", ind + '      <th scope="col">App</th>']
     rows += [ind + '      <th scope="col">%s</th>' % html.escape(l) for _k, l in FIELDS]
     rows += [ind + "    </tr>", ind + "  </thead>", ind + "  <tbody>"]
