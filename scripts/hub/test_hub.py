@@ -39,7 +39,7 @@ put("repo/site/llms.txt", """## Products — available now
 
 ### Widget (macOS)
 - **Pricing:** Free 7-day trial, then $9.99 once.
-- **Status:** Shipping, version 1.2.0 (October 2026). Version 1.1.0 added things.
+- **Status:** Shipping, version 1.2.0 (October 2026). 1.1.1 updates the Sparkle updater to 2.11.1. Version 1.1.0 added things.
 - **Trial and purchase:** https://purplelink.llc/widget/
 
 ### Gadget Pro (macOS)
@@ -274,7 +274,7 @@ def test_results_and_followups():
     import datetime as dt
     run("import")
     con = db()
-    # llms.txt: newest version on the status line; a free app with a paid add-on has no price to check
+    # llms.txt: newest version on the status line, never the Sparkle updater's; a free app with a paid add-on has no price to check
     w = con.execute("SELECT version, price FROM assets WHERE id = 'widget'").fetchone()
     assert (w["version"], w["price"]) == ("1.2.0", "9.99"), tuple(w)
     assert con.execute("SELECT price FROM assets WHERE id = 'gadget'").fetchone()[0] is None
