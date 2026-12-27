@@ -7,28 +7,34 @@
   python3 scripts/buddy_flag.py coupon on|off   # the 20% code (docs/designs/buddy-coupon.md); off by default, and
                                                 # on only after backend/setup_buddy_coupon.py made the coupon
 
-Needs the Modal CLI login (uvx --from modal ...). Writes the "flag:enabled" key in the buddy-chat Dict.
+Needs the Modal CLI login (uvx --from modal ...). Writes the "flag:" keys in the buddy-chat Dict and their durable copy on
+the volume, since a Dict entry expires after 7 days without use.
 """
 import sys
 import time
+from pathlib import Path
 
 import modal
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+from latextools.durable_dict import DurableDict  # noqa: E402
 
 
 def main() -> int:
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
     d = modal.Dict.from_name("buddy-chat", create_if_missing=True)
+    flags = DurableDict(d, modal.Volume.from_name("paper-review-durable"), "buddy-flags", key_prefix="flag:")
     if cmd in ("on", "off"):
-        d["flag:enabled"] = cmd == "on"
+        flags["flag:enabled"] = cmd == "on"
     elif cmd == "coupon" and len(sys.argv) > 2 and sys.argv[2] in ("on", "off"):
-        d["flag:coupon"] = sys.argv[2] == "on"
+        flags["flag:coupon"] = sys.argv[2] == "on"
     elif cmd != "status":
         print(__doc__)
         return 2
     t = time.gmtime()
     day = d.get(f"spend:day:{time.strftime('%Y-%m-%d', t)}", 0.0)
     month = d.get(f"spend:month:{time.strftime('%Y-%m', t)}", 0.0)
-    print(f"enabled={d.get('flag:enabled', True) is not False}  coupon={d.get('flag:coupon', False) is True}  "
+    print(f"enabled={flags.get('flag:enabled', True) is not False}  coupon={flags.get('flag:coupon', False) is True}  "
           f"spend today=${day:.4f}  this month=${month:.4f}")
     return 0
 

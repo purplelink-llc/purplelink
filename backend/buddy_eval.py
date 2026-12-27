@@ -1,6 +1,6 @@
-# Buddy chat answer check (docs/designs/buddy-chat.md, "Voice"): asks the 40 questions in tests/buddy_eval.json with
+# Buddy chat answer check (docs/designs/buddy-chat.md, "Voice"): asks the 50 questions in tests/buddy_eval.json with
 # the real system prompt and model, then checks each screened answer for its facts and for the voice rules.
-# Runs inside Modal so the buddy-web key stays there; about 40 short calls (a few cents).
+# Runs inside Modal so the buddy-web key stays there; about 50 short calls (a few cents).
 #
 # Usage (from backend/):  modal run buddy_eval.py
 import json

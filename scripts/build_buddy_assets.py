@@ -18,6 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITEMAP = ROOT / "site" / "sitemap.xml"
 LINKS_JSON = ROOT / "site" / "buddy-chat" / "links.json"
+# Pages Buddy sends people to that search engines should not list, so the sitemap leaves them out.
+EXTRA = {"/recover/", "/vitae/plus/recover/"}
 
 
 def write_facts() -> None:
@@ -32,7 +34,7 @@ def links_source() -> str:
     paths = {re.sub(r"^https://purplelink\.llc", "", u) or "/"
              for u in re.findall(r"<loc>\s*(https://purplelink\.llc[^<\s]*)\s*</loc>", xml)}
     paths = {p if p.endswith("/") else p + "/" for p in paths if "?" not in p and not p.endswith((".pdf", ".xml"))}
-    return json.dumps(sorted(paths), indent=0) + "\n"
+    return json.dumps(sorted(paths | EXTRA), indent=0) + "\n"
 
 
 def main() -> int:
