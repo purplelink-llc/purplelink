@@ -3317,6 +3317,9 @@ class Office:
             if ap.usage_limited(text, e.get("is_error") or e.get("subtype") != "success", e.get("num_turns")):
                 self._usage_stopped(w, proc, text)
                 return
+            if not w.swarm and ap.auth_failed(text, e.get("is_error") or e.get("subtype") != "success"):
+                self._auth_stopped(w, proc, text)
+                return
             if w.ask_fixing:
                 self._ask_fixed(w, text, e)
                 return
@@ -3418,6 +3421,25 @@ class Office:
     def _usage_stopped(self, w, proc, text):
         """A run the plan refused: put its task back, hold the worker (held_why "usage") and stop the office until
         the account is switched or the plan resets."""
+        self._put_back(w, "usage", "out of plan usage", text)
+        self.log(ev="usage-limited", role=w.role["id"], text=ap.clip(text, 200))
+        self._plan_refused(f"{w.role['name']}'s run hit the plan limit", text)
+        self._close_stdin(proc)
+
+    def _auth_stopped(self, w, proc, text):
+        """A run that failed because the CLI's sign-in is gone: put its task back, hold the worker (held_why
+        "signed-out", lifted when the sign-in works again) and stop the office. Before 2026-12-27 each such run was
+        filed as a finished task, so its backlog item was lost."""
+        if w.task and not w.ask_fixing:
+            self.lin.refund(w.root, w.budget)
+        self._put_back(w, "signed-out", "signed out", text)
+        self.log(ev="auth-failed", role=w.role["id"], text=ap.clip(text, 200))
+        threading.Thread(target=self.enter_signed_out, args=(f"{w.role['name']}'s run could not sign in",),
+                         daemon=True).start()
+        self._close_stdin(proc)
+
+    def _put_back(self, w, why, label, text):
+        """Return a refused run's task to where it came from and hold the worker."""
         rid = w.role["id"]
         if w.task and not w.ask_fixing:      # a task already reported, or a fan-out's prompt, does not run again
             if w.from_inbox:
@@ -3425,11 +3447,12 @@ class Office:
             elif w.item:
                 self._requeue(rid, w.item)
         w.task, w.origin, w.item, w.ask_fixing = None, None, None, False
-        w.held, w.held_why = True, "usage"
-        w.pose, w.label = "idle", "out of plan usage"
-        self._push_event(rid, {"kind": "error", "text": "out of plan usage: " + ap.clip(text, 200)})
-        self.log(ev="usage-limited", role=rid, text=ap.clip(text, 200))
-        self._plan_refused(f"{w.role['name']}'s run hit the plan limit", text)
+        w.held, w.held_why = True, why
+        w.pose, w.label = "idle", label
+        self._push_event(rid, {"kind": "error", "text": f"{label}: " + ap.clip(text, 200)})
+
+    @staticmethod
+    def _close_stdin(proc):
         try:
             proc.stdin.close()
         except OSError:

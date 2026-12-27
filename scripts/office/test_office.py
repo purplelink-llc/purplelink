@@ -129,6 +129,11 @@ for line in sys.stdin:
              "result": os.environ.get("FAKE_LIMIT_TEXT", "Claude AI usage limit reached|1797300000"),
              "usage": {"output_tokens": 0}})
         continue
+    if os.environ.get("FAKE_SIGNED_OUT") and os.path.exists(os.environ["FAKE_SIGNED_OUT"]):   # the sign-in expired
+        out({"type": "result", "subtype": "success", "is_error": True, "session_id": sid, "num_turns": 1,
+             "result": "Failed to authenticate: OAuth session expired and could not be refreshed",
+             "usage": {"output_tokens": 0}})
+        continue
     denials = []
     if msg.startswith("DENYME"):
         reply = "blocked on two commands"
@@ -4525,6 +4530,54 @@ class QuietMoreTests(Base):
         u = o.out_of_usage
         self.assertEqual(u["kind"], "session")
         self.assertTrue(time.time() < u["resets_at"] <= time.time() + 6 * 3600 + 5)    # never a day or a week away
+
+    def test_a_run_that_cannot_sign_in_goes_back_on_the_list_and_runs_after_the_sign_in(self):
+        o, flag = self.o, TMP / "signed-out-flag"
+        flag.write_text("")
+        self.addCleanup(flag.unlink, missing_ok=True)
+        os.environ["FAKE_SIGNED_OUT"] = str(flag)
+        self.addCleanup(os.environ.pop, "FAKE_SIGNED_OUT", None)
+        a, b = o.workers["alpha"], o.workers["beta"]
+        item = o.backlog_add("alpha", "Check the deadline page")
+        o.schedule()
+        self.assertTrue(wait(lambda: o.signed_out and a.held and not a.running))     # one failure is enough
+        self.assertEqual([x["id"] for x in o.backlog("alpha")], [item["id"]])          # the same item, not a copy
+        self.assertEqual(a.held_why, "signed-out")
+        self.assertEqual(list(o.done), [])                                                   # nothing is filed as finished
+        o.assign("beta", "Ben's own message")                                          # Ben's messages wait too
+        o.schedule()
+        time.sleep(0.4)
+        self.assertEqual((a.runs, b.runs), (1, 0))                                     # no restart loop
+        flag.unlink()
+        o.clear_signed_out()
+        self.assertFalse(a.held)
+        self.assertTrue(wait(lambda: a.last_result and a.last_result["ok"] and not a.running))
+        self.assertIn("Check the deadline page", a.last_result["task"])
+        self.assertTrue(wait(lambda: b.last_result and b.last_result["ok"] and not b.running))
+        self.assertEqual(o.backlog("alpha"), [])
+
+    def test_a_message_from_ben_survives_a_failed_sign_in(self):
+        o, flag = self.o, TMP / "signed-out-flag2"
+        flag.write_text("")
+        self.addCleanup(flag.unlink, missing_ok=True)
+        os.environ["FAKE_SIGNED_OUT"] = str(flag)
+        self.addCleanup(os.environ.pop, "FAKE_SIGNED_OUT", None)
+        w = o.workers["alpha"]
+        o.assign("alpha", "Fix the footer")
+        self.assertTrue(wait(lambda: o.signed_out and w.held and not w.running))
+        self.assertEqual(list(w.inbox), ["Fix the footer"])
+        self.assertEqual(list(o.done), [])
+
+    def test_only_the_clis_own_sign_in_error_counts(self):
+        for text, err, want in (
+                ("Failed to authenticate: OAuth session expired and could not be refreshed", True, True),
+                ("Failed to authenticate. API Error: 401 authentication_error", True, True),
+                ("Not logged in \u00b7 Please run /login", True, True),
+                ("Failed to authenticate: OAuth session expired and could not be refreshed", False, False),
+                ("The customer's app says: Failed to authenticate", True, False),
+                ("I checked the login page. It returned 401.", True, False),
+                ("", True, False), (None, True, False)):
+            self.assertEqual(ap.auth_failed(text, err), want, (text, err))
 
     def test_dated_items_ignore_wakes_and_parked_items_leave_room(self):
         o = self.o
