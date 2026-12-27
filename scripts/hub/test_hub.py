@@ -208,6 +208,61 @@ def test_send_to_mac_trial_keys():
     assert hub.trial_total(t) == 6
 
 
+def test_renamed_product_keeps_its_history():
+    # Placements, clicks and orders made under a product's old name count for its current id.
+    saved, items = (hub.RENAMED, hub.OLD_NAMES), {
+        "q-20261020-ren1": "Reviewer one\"|A pitch, https://purplelink.llc/legacy-thing/|",          # only the old address
+        "q-20261020-ren2": "Reviewer two\"|A pitch for Legacy Thing.|",                              # only the old name
+        "q-20261020-ren3": "Reviewer three\"|A pitch.|assets: legacy-thing\n",                       # only the old id
+    }
+    paths = []
+    tables = {t: f"SELECT * FROM {t} ORDER BY 1, 2" for t in ("placements", "placement_assets", "channel_stats")}
+    rows = lambda: {t: [tuple(r) for r in db().execute(q)] for t, q in tables.items()}
+    try:
+        run("import")
+        plain = rows()
+        hub.RENAMED, hub.OLD_NAMES = {"legacy-thing": "widget"}, {"widget": ["legacy thing"]}
+        run("import")
+        assert rows() == plain                                # nothing old in the sources: the same rows as before
+        for qid, spec_ in items.items():
+            target, ask, extra = spec_.split("|")
+            rel = f"queue/done/{qid}.md"
+            put(rel, f'---\nid: {qid}\ncreated: 2026-10-20T08:00:00-04:00\nkind: email\ntarget: "{target}\n{extra}status: done\n---\n\n'
+                     f"## Ask\n{ask}\n\n## Result\nsent (2026-10-20T19:31-04:00)\n")
+            paths.append(tmp / rel)
+        run("import")
+        for qid in items:
+            assert assets_of(db(), f"queue:{qid}") == ["widget"], qid
+        hub.RENAMED, hub.OLD_NAMES = {}, {}
+        run("import")
+        for qid in items:                                     # without the alias all three lose the product
+            assert "widget" not in assets_of(db(), f"queue:{qid}"), qid
+    finally:
+        hub.RENAMED, hub.OLD_NAMES = saved
+        for p in paths:
+            p.unlink()
+        run("import")
+
+
+def test_renamed_product_funnel_adds_up_once():
+    old = {"trial": {"outbound-veil": 2, "penpause": 3, "outbound-veil-not-mac": 4, "penpause-not-mac": 1, "widget": 5},
+           "checkout": {"outbound-veil": 1}, "pageviews": 12,
+           "pageviewsByPath": {"/outbound-veil/": 7, "/penpause/": 2, "/outbound-veil/faq/": 1, "/widget/": 2}}
+    fun = {"asOf": "2026-10-23", "windows": {"45": {"reddit": json.loads(json.dumps(old))}},
+           "content": {"45": {"some-post": json.loads(json.dumps(old))}}}
+    for _ in range(2):                                        # a second pass changes nothing
+        fun = hub.rename_funnel(fun)
+        for v in (fun["windows"]["45"]["reddit"], fun["content"]["45"]["some-post"]):
+            assert v["trial"] == {"penpause": 5, "penpause-not-mac": 5, "widget": 5}
+            assert v["checkout"] == {"penpause": 1} and v["pageviews"] == 12
+            assert v["pageviewsByPath"] == {"/penpause/": 9, "/penpause/faq/": 1, "/widget/": 2}
+    assert hub.trial_count(fun["windows"]["45"]["reddit"]["trial"], "penpause") == 5
+    assert hub.current_id("outbound-veil-s2m") == "penpause-s2m" and hub.current_id("widget") == "widget"
+    same = {"asOf": "x", "windows": {"45": json.loads(json.dumps(FUNNEL))}}
+    assert hub.rename_funnel(json.loads(json.dumps(same))) == same
+    assert hub.rename_funnel({}) == {}
+
+
 def test_sources_untouched():
     snap = lambda: {p: p.read_bytes() for p in tmp.rglob("*") if p.is_file() and "hub" not in p.parts}
     before = snap()
@@ -1064,6 +1119,8 @@ if __name__ == "__main__":
     test_doctor_notices_a_campaign_that_stopped_serving()
     test_doctor_flags_campaigns_with_no_spend_or_no_trials()
     test_doctor_notices_missing_reddit_attribution_fields()
+    test_renamed_product_keeps_its_history()
+    test_renamed_product_funnel_adds_up_once()
     test_sources_untouched()
     test_results_and_followups()
     test_follow_up_rules()
