@@ -30,7 +30,7 @@
           "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
           "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-08-20",
-          "dateModified": "2026-12-18",
+          "dateModified": "2026-12-27",
           "mainEntityOfPage": "https://purplelink.llc/guides/build-bibtex-from-dois/"
         },
         {
@@ -75,7 +75,7 @@
       <div class="post-hero">
         <p class="post-date">August 20, 2026</p>
         <h1 class="post-title">How to Build a BibTeX File from DOIs and arXiv IDs</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-08-20">August 20, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-08-20">August 20, 2026</time>, updated <time datetime="2026-12-27">December 27, 2026</time></p>
         <p class="post-lede">Researchers collecting references for a LaTeX paper use BibTeX Builder to convert a list of DOIs and arXiv IDs into a ready-to-use .bib file in under a minute.</p>
       </div>
       <div class="post-body">
@@ -91,10 +91,10 @@
             <p>Go to <a href="https://purplelink.llc/tools/bib-builder/">purplelink.llc/tools/bib-builder/</a> and paste your list into the input field. The tool accepts DOIs starting with "10.", doi.org URLs, arXiv IDs, and arxiv.org/abs/ URLs. Up to 50 entries per request.</p>
           </li>
           <li>
-            <p>Click "Build .bib file". Each entry is fetched live: DOIs from CrossRef, arXiv IDs from the arXiv API. The output shows formatted BibTeX entries and a separate list of any IDs that failed to resolve.</p>
+            <p>Click "Build .bib". Each entry is fetched live: DOIs from CrossRef, arXiv IDs from the arXiv API. The page shows a table that marks each ID as found or not found, with a button to download the entries it found.</p>
           </li>
           <li>
-            <p>Check the failed-lookups list. A failed entry usually means a typo in the ID or a DOI that is not yet registered in CrossRef. Open each one in your browser to verify, then add the entry by hand or correct and re-run it.</p>
+            <p>Check the rows marked not found. A failed lookup usually means a typo in the ID or a DOI that is not yet registered in CrossRef. Open each one in your browser to verify, then add the entry by hand or correct and re-run it.</p>
           </li>
           <li>
             <p>Click "Download .bib" to save the file. Open it in a text editor and spot-check a few entries: author name formatting, title capitalization, and year. CrossRef data is generally accurate but occasionally has inconsistent title casing or missing page numbers on newer articles.</p>
@@ -103,7 +103,7 @@
             <p>Move the .bib file into your LaTeX project directory. Reference it in your preamble with <code>\bibliography{yourfile}</code> if you are using BibTeX, or <code>\addbibresource{yourfile.bib}</code> if you are using biblatex. Compile as normal.</p>
           </li>
           <li>
-            <p>Before submitting, run the .bib file through the <a href="https://purplelink.llc/tools/bib-validator/">BibTeX Validator</a> to catch malformed entries, duplicate citation keys, and missing required fields. To check the finished PDF as well, including whether the cited sources support your claims, use <a href="/tools/paper-review/">Paper Review</a> ($14 to $39, no account).</p>
+            <p>Before submitting, run the .bib file through the <a href="https://purplelink.llc/tools/bib-validator/">BibTeX Validator</a> to catch malformed entries, duplicate citation keys, and missing required fields. To check the finished PDF as well, including whether the abstracts of the cited papers support your key claims, use <a href="/tools/paper-review/">Paper Review</a> ($14 to $39, no account).</p>
           </li>
         </ol>
 
@@ -113,7 +113,7 @@
 
         <p>For arXiv IDs, the tool queries the arXiv Atom API, parses the response, and formats an @misc entry with <code>eprint</code>, <code>archivePrefix</code>, and <code>primaryClass</code> fields. That format is what most LaTeX journals and style files expect for preprints.</p>
 
-        <p>Citation keys are generated from the first author's surname and the publication year. You can rename them in the .bib file; just update your <code>\cite{}</code> commands to match. Nothing is uploaded to Purplelink's servers after the response is sent.</p>
+        <p>DOI entries keep the citation key CrossRef returns, usually a surname and year. arXiv entries get a key built from the ID, such as <code>arxiv2301_12345</code>. You can rename either in the .bib file; just update your <code>\cite{}</code> commands to match. Your list goes to Purplelink's server, which looks up each ID and does not keep what you paste.</p>
 
         <h2>When Google Scholar's BibTeX link fails</h2>
 
@@ -133,7 +133,7 @@
 
         <h2>Q&amp;A</h2>
 
-        <h3>A DOI I know exists is showing up in the failed list.</h3>
+        <h3>A DOI I know exists is marked as not found.</h3>
         <p>Paste the DOI directly into your browser with the doi.org prefix (e.g. doi.org/10.1234/example) to confirm it resolves. If CrossRef redirects to the paper, the DOI is valid and the issue may be a trailing space or punctuation character in your list.</p>
 
         <h3>Why does Google Scholar's BibTeX link give a 403 error?</h3>
