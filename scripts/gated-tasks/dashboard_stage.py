@@ -14,8 +14,8 @@ launchd lacked it on 11-06 and 11-07, so the dashboard went stale while the jobs
 
 Since 2026-12-14 the publish tool sends only files the publishing session has read in full, so stage also runs
 dashboard_shard.shard (trimmed data, one small file per dataset under data/s/, listed in data/index.json; no all.json)
-and prep prints a publish plan: data batches of at most 200 KB for Sonnet readers, then one final batch with the page
-code and the data/ paths to remove. record saves path -> sha256 of the published build in published-files.json, which
+and prep prints a publish plan: data batches of at most 200 KB for Sonnet readers, page code under the same cap and under spare
+names (dashboard_shard.slot_code), then one small final batch (index.html) that switches the page over. record saves path -> sha256 of the published build in published-files.json, which
 the next plan compares against, so a publish sends only what changed.
 
 Exit codes: 0 ok, 1 error, 3 nothing staged (prep), 4 export lock held (prep), 5 copy did not match the staged build.
@@ -50,6 +50,10 @@ LAST = X / "last-published.html"
 DATASETS = X / "page/datasets.json"
 BUILD = X / "page-fused-work/build_fused.sh"   # fused company page since the 2026-12-07 cutover (runs page/build_page.sh inside)
 FUSED_SUMMARY = X / "export_fused_summary.py"
+CUBES = X / "export_cubes.py"   # Explore view (layout v3, 2026-12-17); reads revenue_net and sales
+TRENDS = X / "export_trends.py"          # 2026-12-19 sweep round 2: What changed strip, sparklines, anomaly marks
+ANALYTICS2 = X / "export_analytics2.py"  # 2026-12-19 sweep round 2: forecast fan, cohorts, attribution, experiments
+REVENUE_NET = X / "export_revenue_net.py"   # page sparkline + cash line read data/revenue_net.json; nothing rewrote it after Dec 8 (fixed 2026-12-17)
 BIBLE_FACTS = Path.home() / ".purplelink/bible/build_facts.py"
 SLOTS = (5, 11, 15, 19)        # desktop task dashboard-live-publish, US Eastern, cron 0 5,11,15,19 (hourly 2026-11-26 to 12-07)
 STALE_HOURS = 30
@@ -159,7 +163,9 @@ def cmd_stage(args):
         return 1
     # Inputs of the fused page, regenerated before every build (both are fast, read-only on their sources). A failure
     # keeps the previous file, which the page shows with its own "as of" age, so it warns and does not stop the stage.
-    for script in (BIBLE_FACTS, FUSED_SUMMARY):
+    for script in (BIBLE_FACTS, REVENUE_NET, CUBES, FUSED_SUMMARY, TRENDS, ANALYTICS2):
+        if not script.exists():
+            continue
         pr = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True, timeout=120)
         if pr.returncode != 0:
             print(f"stage: {script.name} exited {pr.returncode}; keeping the previous file: {pr.stderr[-200:]}", file=sys.stderr)
@@ -182,6 +188,8 @@ def cmd_stage(args):
         print(f"stage: shard step failed: {e}", file=sys.stderr)
         return 1
     print(f"stage: {st['datasets']} datasets in {st['files']} data files", file=sys.stderr)
+    for p, n in dashboard_shard.oversize(NEW):
+        print(f"stage: {p} is {n // 1000} KB; split it before it outgrows one publish reader", file=sys.stderr)
     if not held and not take_lock(600):
         print("stage: export lock still held after 10 minutes", file=sys.stderr)
         return 1
@@ -235,6 +243,8 @@ def cmd_prep(args):
     # The plan: only files whose sha differs from the last fully published build (published-files.json), in data
     # batches of at most 200 KB, then the final batch (page code, index, summaries, and data/ paths to remove).
     state = read_json(PUBLISHED_FILES, {}) or {}
+    # Changed code goes out under its spare name, so the live page is untouched until index.html is published last.
+    dashboard_shard.slot_code(dest, state, LAST.read_text(encoding="utf-8") if LAST.is_file() else "")
     print(json.dumps({"buildId": pend["buildId"], "builtAt": pend.get("builtAt"), "root": str(dest),
                       "file_path": str(dest / "index.html"), "plan": dashboard_shard.plan(dest, state)}))
     return 0
@@ -302,6 +312,8 @@ def cmd_watchdog(_args):
         last = dt.datetime.fromtimestamp(PUBLISHED.stat().st_mtime, tz) if PUBLISHED.exists() else None
     if last is None or (t - last).total_seconds() > STALE_HOURS * 3600:
         problems.append("no dashboard publish since " + (f"{last:%m-%d %H:%M}" if last else "ever"))
+    if LIVE.is_dir():
+        problems += [f"{p} is {n // 1000} KB; split it before it outgrows one publish reader" for p, n in dashboard_shard.oversize(LIVE)]
     if problems:
         print("; ".join(problems))
         return 1
