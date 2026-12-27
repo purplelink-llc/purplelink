@@ -1008,6 +1008,16 @@ def usage_limited(text, is_error=False, turns=None):
     return bool(USAGE_LIMIT.search(head)) and (bool(is_error) or (turns or 0) <= 1)
 
 
+# The CLI's own wording when its sign-in is gone. Anchored to the start of a failed result, so a worker's report about
+# someone else's sign-in never trips it.
+AUTH_FAILED = re.compile(r"\W*(?:failed to authenticate|not logged in|oauth (?:session|token)\b.{0,30}\bexpired|"
+                         r"invalid api key|api error: 401\b)", re.I)
+
+
+def auth_failed(text, is_error=False):
+    return bool(is_error) and bool(AUTH_FAILED.match(str(text or "")[:200]))
+
+
 def usage_reset(text):
     """-> (epoch or None, text or None) from "...limit reached|1765000000" or "... resets 3pm (America/New_York)"."""
     s = str(text or "")
