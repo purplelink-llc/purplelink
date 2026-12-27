@@ -718,6 +718,8 @@ def test_mastodon_tags_are_at_most_two_camelcase_from_the_fixed_list():
     lens = cand.Candidate(id="release:lenscrib:1.0.0", kind="release", url="https://purplelink.llc/lenscrib/")
     assert comp.mastodon_tags(lens, {"title": "Lenscrib 1.0.0", "notes": "Keywords for stock photos on your Mac."}) \
         == ["StockPhotography", "macOS"]
+    pen = cand.Candidate(id="release:penpause:1.0.0", kind="release", url="https://purplelink.llc/penpause/")
+    assert comp.mastodon_tags(pen, {"title": "Penpause 1.0.0", "notes": ""}) == ["Privacy"]
     none = cand.Candidate(id="tool:y", kind="tool", url="https://purplelink.llc/tools/y/")
     assert comp.mastodon_tags(none, {"title": "Word counter", "description": "Counts words."}) == []
     allowed = set(comp.MASTODON_APP_TAGS.values()) | {t for _, t in comp.MASTODON_TOPIC_TAGS}

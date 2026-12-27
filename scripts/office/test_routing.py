@@ -198,8 +198,8 @@ class OfficeRoutingTests(T.Base):
             self.route({"assignments": [], "none": "a level designer"})
 
     def test_oskar_veil_proposal_resolves_to_juno_and_is_not_auto_approved(self):
-        self.finish("scholar", "ok\\nPROPOSE: Penpause outreach :: Find audiences and directories for Outbound "
-                               "Veil marketing outreach")
+        self.finish("scholar", "ok\\nPROPOSE: Penpause outreach :: Find audiences and directories for "
+                               "Penpause marketing outreach")
         p = self.o.snapshot()["proposals"][0]
         self.assertEqual((p["from_role"], p["owner"]), ("scholar", "growth"))     # not Oskar, though he proposed it
         self.assertTrue(p["owner_why"])

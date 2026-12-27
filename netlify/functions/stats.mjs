@@ -125,7 +125,7 @@ const zeroed = (keys) => Object.fromEntries(keys.map((k) => [k, 0]));
 // anything else, how many viewed a product page later that day, and which one. Built from the daily-salted visitor
 // hash already on every record, so a journey never spans two days and nothing new is stored.
 export const PRODUCT_PAGES = ["moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "lenscrib", "lenses", "nee", "modernpaper", "panely", "summonly", "suite", "vitae", "batterymeter"];
-// Penpause was Penpause until its rename. Its page moved to /penpause/; its count keeps the old key.
+// Penpause was Outbound Veil until its rename. Its page moved to /penpause/; its count keeps the old key.
 const PAGE_KEYS = { penpause: "outbound-veil" };
 const PRODUCT_RE = new RegExp(`^/(${[...PRODUCT_PAGES, ...Object.keys(PAGE_KEYS)].join("|")})/`);
 export const entryKind = (path) => (/^\/guides\//.test(path) ? "guide" : /^\/tools\//.test(path) ? "tool" : PRODUCT_RE.test(path) ? "product" : "other");
@@ -549,7 +549,7 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
       // trial_download, so the ModernTex trial funnel above keeps counting only ModernTex.
       p.totals.ovTrialDownloads++; p.row.ovTrialDownloads++;
     } else if (rec.type === "lg_trial_download") {
-      // Legroom trial DMG downloads. Its own event type for the same reason as Penpause'p.
+      // Legroom trial DMG downloads. Its own event type for the same reason as Penpause's.
       p.totals.lgTrialDownloads++; p.row.lgTrialDownloads++;
     } else if (rec.type === "kf_trial_download") {
       // Keyfeel trial DMG downloads. Its own event type, for the same reason.
