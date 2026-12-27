@@ -1,8 +1,14 @@
-# Outbound Veil: paid macOS app, live status
+# Penpause (formerly Outbound Veil): paid macOS app, live status
+
+**Renamed 2026-12-26.** Version 1.10.0 (build 103) is the first Penpause release. The page is https://purplelink.llc/penpause/, and
+`/outbound-veil/*` redirects there for good (301, query string kept), so old receipts and installed copies still work. Stripe's product
+names changed on 2026-12-27; the product and price ids did not. These keep the old name because installed copies and buyers depend on
+them: bundle id, `~/Library/Application Support/OutboundVeil`, Keychain service, `OV1` keys, product key `outbound-veil`, feed URL and
+header, Blobs stores, `OutboundVeil-x.y.z.dmg`, env names, the repo. "Outbound Veil" below is the same app.
 
 Live since 2026-10-04 (release 1.0.0, build 41). 1.1.0 (build 45, one download with a license key, 2026-10-07) is staged and not published at the time of writing: see "One download, one key" below and `unified-licensing-2026-10.md`. Tour video: https://youtu.be/EWlyzL88-uo. Purchase chain tested end to end with a one-use 100%-off promotion code.
 
-Outbound Veil is sold on purplelink.llc/outbound-veil as a one-time purchase, all updates included forever (including future major versions; Ben, 2026-10-04), with a
+Outbound Veil is sold on purplelink.llc/penpause as a one-time purchase, all updates included forever (including future major versions; Ben, 2026-10-04), with a
 7-day trial from first launch (one download for everyone, from 1.1.0; the 1.0.x line had a separate trial build). It is a menu-bar app that checks the focused text field, in any app, for personal
 information before the user sends it. Source: the `OutboundVeil` repo (`/Volumes/Extreme SSD/OutboundVeil`,
 private). Design: that repo's `docs/superpowers/specs/2026-10-03-outbound-veil-design.md`.
@@ -12,10 +18,11 @@ private). Design: that repo's `docs/superpowers/specs/2026-10-03-outbound-veil-d
 | Item | Value |
 |---|---|
 | Product | `prod_VNOyQCox4pCwN3` (account `acct_1TnewbJkzNxf3fKq`, created 2026-10-04) |
+| Product, current account | `prod_Va7jLjz5SkOY8C`, named Penpause; the 25%-off add-on is `prod_Va7ktYdx5nuGhW`. New checkouts use this account; the row above is the old one |
 | Price | $29.99 USD one-time (.99 pricing decision 2026-10-07; was $29, decided 2026-10-03). `price_1UMeAEJkzNxf3fKqTmF7jfE2` was created at $29 and a Stripe Price amount cannot be edited: create a $29.99 Price on the product, set `STRIPE_PRICE_OUTBOUND_VEIL` to it and redeploy, before or with the site deploy that shows $29.99 |
 | Env var | `STRIPE_PRICE_OUTBOUND_VEIL` (production context, set 2026-10-04); `OUTBOUND_VEIL_UPDATE_TOKEN` (production, secret, write-only; local copy at `~/.config/purplelink/outbound-veil-update-token`, which the build reads) |
 | Product key | `outbound-veil` in `netlify/functions/checkout.mjs` |
-| Success page | `/outbound-veil/success/?session_id=cs_...` |
+| Success page | `/penpause/success/?session_id=cs_...` |
 
 ## Delivery
 
