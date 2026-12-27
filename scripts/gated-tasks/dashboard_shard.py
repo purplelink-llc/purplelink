@@ -15,6 +15,8 @@ data/all.json (2.8 MB, 181 datasets) changes every night, so no single run could
                  batches of at most BATCH_BYTES each, then batches of changed page code and summary files under the
                  same cap (a bigger file goes alone), then one small final batch (data/index.json and index.html).
                  The final batch switches the page over, so it goes last.
+    slot_code ROOT STATE LIVE_INDEX (called by prep)
+                 give every changed js/css file its spare name, so nothing the live page loads is overwritten.
 
 Nothing here deletes outside ROOT, and in ROOT only data/all.json and data/<dataset>.json.
 """
@@ -29,6 +31,7 @@ LINE_MAX = 1500          # characters per line in every file this writes
 BATCH_BYTES = 200_000    # one reader reads at most this much in full
 MONTH_SPLIT_MIN = 12_000 # a dated series smaller than this stays one file
 PART_MAX = 150_000       # an undated list bigger than this is cut into consecutive parts (order kept)
+FILE_WARN = 400_000      # a single file cannot be split over readers; see oversize()
 FINAL_FILES = ("data/index.json", "index.html")   # published last: together they switch the page to the new build
 ID_RE = re.compile(r"^[a-z0-9_]+$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}")
@@ -207,6 +210,47 @@ def build_files(root):
     root = Path(root)
     return {p.relative_to(root).as_posix(): sha(p) for p in sorted(root.rglob("*"))
             if p.is_file() and not any(part.startswith(".") for part in p.relative_to(root).parts)}
+
+
+def oversize(root):
+    """[(path, bytes)] of files that are growing towards what one reader can hold, largest first. Measured on
+    2026-12-27: a reader's context is about 55K tokens plus 0.7 per byte, so 270 KB took 204K and 2.0 MB could not
+    fit in 1M. The warning comes at 400 KB (about 335K tokens), long before a file stops being publishable."""
+    root = Path(root)
+    big = [(p.relative_to(root).as_posix(), p.stat().st_size) for p in root.rglob("*") if p.is_file()]
+    return sorted((x for x in big if x[1] > FILE_WARN), key=lambda x: -x[1])
+
+
+CODE_REF = re.compile(r'(?<=["\'])((?:js/)?[\w\-]+)(\.b)?(\.(?:js|css))(?=[?"\'])')
+
+
+def slot_code(root, state, live_index):
+    """Two names per code file (js/05.js and js/05.b.js). A file that changed is renamed in ROOT to the name the live
+    page does not load, and ROOT/index.html is pointed at it; an unchanged file keeps its live name. Code can then go
+    out over many batches, and a run can stop half way, while the live page keeps loading its own old files until
+    index.html (final batch) switches everything at once. At most two copies of a file ever exist on the artifact.
+    state: {path: sha256} of the last recorded publish; live_index: the text of its index.html ("" when unknown)."""
+    root = Path(root)
+    idx = root / "index.html"
+    live = {m[1] + m[3]: m[0] for m in CODE_REF.finditer(live_index)}
+    moved = {}
+
+    def pick(m):
+        base = m[1] + m[3]
+        spare = m[1] + ".b" + m[3]
+        if m[2] or not (root / base).is_file() and base not in moved:
+            return m[0]                                    # not one of ours (or already a spare name)
+        if base not in moved:
+            cur = live.get(base)
+            keep = cur and state.get(cur) == sha(root / base)
+            name = cur if keep else (spare if cur == base else base)
+            if name != base:
+                (root / base).rename(root / name)
+            moved[base] = name
+        return moved[base]
+
+    idx.write_text(CODE_REF.sub(pick, idx.read_text(encoding="utf-8")), encoding="utf-8")
+    return moved
 
 
 def plan(root, state):

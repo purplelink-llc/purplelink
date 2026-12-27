@@ -34,7 +34,12 @@ console went stale while the jobs logged "done". Publishing is back in two deskt
   trims (`analysis_causal`, `pt_series`, `sg_videos`, `social_posts`), one short-lined file per dataset under
   `data/s/` (long dated series one file per month), listed in `data/index.json`; `all.json` is gone. `prep` prints a
   plan against `published-files.json` (what was last published): data batches of at most 200 KB, each read in full
-  and published by one Sonnet reader, then a final batch with the page code, which switches the page over.
+  and published by one Sonnet reader, then page code under the same cap, then a final batch with `index.html`,
+  which switches the page over.
+- Since 2026-12-27 a changed js/css file is published under its spare name (`js/05.js` and `js/05.b.js` take turns,
+  `dashboard_shard.slot_code`, called by `prep`). The live page keeps loading its own old files until `index.html` goes
+  out last, so a publish that stops half way changes nothing for a visitor. `stage` and the watchdog name any single
+  file over 400 KB: a file cannot be shared between readers, so it must be split before it outgrows one.
 - `cost-console-refresh` (04:55, disabled, last published 2026-11-17) published `~/.purplelink/cost-console/index.html` built at 05:25 and wrote
   `published-at`; the 05:25 job notifies when that is more than 30 hours old.
   It ran at 04:42 until 2026-12-26, while the 04:40 transcript archive was still moving files out from under it.

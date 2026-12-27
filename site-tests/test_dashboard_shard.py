@@ -97,3 +97,54 @@ def test_plan_caps_page_code_batches_and_keeps_the_switch_files_last(tmp_path):
     assert all(x["bytes"] <= ds.BATCH_BYTES or len(x["files"]) == 1 for x in p["dataBatches"])
     sent = [f for x in p["dataBatches"] for f in x["files"]] + p["final"]["files"]
     assert sorted(sent) == sorted(ds.build_files(root))   # every changed file exactly once
+
+
+def _page(root, code):
+    """A build with one stylesheet and scripts; code: {name: text}."""
+    (root / "js").mkdir(parents=True)
+    for name, text in code.items():
+        (root / name).write_text(text)
+    tags = [f'<link rel="stylesheet" href="{n}?v=1">' if n.endswith(".css") else f'<script src="{n}?v=1"></script>' for n in code]
+    (root / "index.html").write_text('<script src="https://cdn.example/d3.min.js"></script>' + "".join(tags))
+    return root
+
+
+def _loads(site):
+    """What a visitor's page runs: the content of every file the served index.html names, in order."""
+    return [site[m[0]] for m in ds.CODE_REF.finditer(site["index.html"])]
+
+
+def _files(root):
+    return {p.relative_to(root).as_posix(): p.read_text() for p in root.rglob("*") if p.is_file()}
+
+
+def test_changed_code_never_overwrites_a_file_the_live_page_loads(tmp_path):
+    site, state, live, most = {}, {}, "", 0
+    v = {"app.css": "css1", "js/01.js": "one1", "js/02.js": "two1"}
+    edits = [{}, {"js/02.js": "two2"}, {}, {"js/02.js": "two3", "app.css": "css2"}, {"js/02.js": "two2"}, {"js/01.js": "one2", "js/02.js": "two4"}]
+    for k, edit in enumerate(edits):
+        v = {**v, **edit}
+        for crash in (True, False):     # first a run that stops before the final batch, then one that finishes
+            root = _page(tmp_path / f"{k}{crash}", v)
+            ds.slot_code(root, state, live)
+            p = ds.plan(root, state)
+            before = _loads(site) if "index.html" in site else None
+            files = _files(root)
+            assert p["final"]["files"] == ["index.html"]
+            sent = [f for b in p["dataBatches"] for f in b["files"]]
+            assert len(sent) == (len(edit) if k else 3)          # only what changed is sent
+            for f in sent:
+                site[f] = files[f]
+                assert before is None or _loads(site) == before  # visitors still get the old page, whole
+            if not crash:
+                site["index.html"] = files["index.html"]
+                assert _loads(site) == list(v.values())          # and then the new one, whole
+                state, live = ds.build_files(root), files["index.html"]
+        most = max(most, len(site))
+    assert most <= 1 + 2 * len(v)                                # never more than two copies of a file
+    assert "https://cdn.example/d3.min.js" in site["index.html"]
+
+
+def test_oversize_names_only_files_that_outgrow_a_reader(tmp_path):
+    root = _page(tmp_path / "a", {"js/ok.js": "x" * 270_000, "js/big.js": "x" * 450_000})
+    assert ds.oversize(root) == [("js/big.js", 450_000)]
