@@ -103,21 +103,21 @@ export const PRODUCTS = {
     }),
   },
   "outbound-veil": {
-    name: "Outbound Veil",
+    name: "Penpause",
     email: (link) => ({
-      subject: "Outbound Veil: the download link for your Mac",
+      subject: "Penpause: the download link for your Mac",
       text:
-        `You asked for this on the Outbound Veil page. Open this email on your Mac and use the link below to download the free trial:\n${link("/outbound-veil/", "buy")}\n\n` +
+        `You asked for this on the Penpause page. Open this email on your Mac and use the link below to download the free trial:\n${link("/penpause/", "buy")}\n\n` +
         `The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. After that, keeping it is $29.99 once, and it is refunded if you email within 14 days of purchase.\n\n` +
-        `Outbound Veil needs macOS 14 or later, on Apple silicon or Intel.\n\n` +
-        `The first ten minutes, from install to first use:\n${link("/outbound-veil/start/")}\n\n` +
+        `Penpause needs macOS 14 or later, on Apple silicon or Intel.\n\n` +
+        `The first ten minutes, from install to first use:\n${link("/penpause/start/")}\n\n` +
         `Questions: reply to this email and I will answer.\n\nBenjamin Ampel`,
       html:
-        `<p>You asked for this on the Outbound Veil page. Open this email on your Mac and use the link below to download the free trial.</p>` +
-        `<p><a href="${link("/outbound-veil/", "buy")}">Download the Outbound Veil trial</a></p>` +
+        `<p>You asked for this on the Penpause page. Open this email on your Mac and use the link below to download the free trial.</p>` +
+        `<p><a href="${link("/penpause/", "buy")}">Download the Penpause trial</a></p>` +
         `<p>The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. After that, keeping it is $29.99 once, and it is refunded if you email within 14 days of purchase.</p>` +
-        `<p>Outbound Veil needs macOS 14 or later, on Apple silicon or Intel.</p>` +
-        `<p><a href="${link("/outbound-veil/start/")}">The first ten minutes</a>, from install to first use.</p>` +
+        `<p>Penpause needs macOS 14 or later, on Apple silicon or Intel.</p>` +
+        `<p><a href="${link("/penpause/start/")}">The first ten minutes</a>, from install to first use.</p>` +
         `<p>Questions: reply to this email and I will answer.</p><p>Benjamin Ampel</p>`,
     }),
   },

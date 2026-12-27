@@ -8,7 +8,7 @@ pytest collects them too.
     python3 -m unittest discover -s site-tests -t site-tests -v   # no dependencies
 
 One module per item: `test_m1_*` (latex-errors and templates link the editors guide), `test_m2_*` (ModernTex seats),
-`test_m5_*` (noindex and the sitemap), `test_m6_*` (Outbound Veil proof line), `test_guides_m6_m8` (the two new guides),
+`test_m5_*` (noindex and the sitemap), `test_m6_*` (Penpause proof line), `test_guides_m6_m8` (the two new guides),
 `test_w8_*`, `test_social_cards`, `test_digest_links`, `test_photography_text`, `test_asset_fingerprints`,
 `test_facts_consistency`, `test_intl_moderntex` (hreflang across the six ModernTex pages, no Google on /zh-cn/, sitemap alternates).
 

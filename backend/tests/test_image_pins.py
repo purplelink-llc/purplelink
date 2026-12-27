@@ -37,3 +37,15 @@ def test_requirements_dev_matches_app_image():
         if name in app and name in dev:
             assert app[name] == dev[name], f"{name}: app.py {app[name]} vs requirements-dev.txt {dev[name]}"
     assert all(n in dev for n in ["bibtexparser", "pdfplumber", "pdf2image", "pypdf", "feedparser"])
+
+
+def test_mcp_images_pin_every_package_they_install():
+    for name in ["citation_mcp_app.py", "compile_mcp_app.py"]:
+        text = (BACKEND / name).read_text()
+        installs = re.findall(r"\.pip_install\((.*?)\n    \)", text, re.S)
+        assert len(installs) == text.count(".pip_install(") == 1, name
+        packages = re.findall(r'^\s*"([^"]+)",', installs[0], re.M)
+        assert len(packages) > 20, name
+        assert all(re.fullmatch(r"[A-Za-z0-9_.\-]+==[\w.]+", p) for p in packages), name
+        # The full set, not only the direct ones: these arrive through mcp and httpx.
+        assert {"starlette", "python-multipart", "certifi", "anyio", "uvicorn", "pydantic"} <= {p.split("==")[0] for p in packages}, name

@@ -16,6 +16,9 @@
  * engagedTime (never in the default response). Without the filter the response says how many records
  * it left out, in `excludedHosts`. Events from the YouTube link scanner (see youtubeScannerVids) and the LinkedIn link
  * checker (see linkedinCheckerVids) are left out of every count and tallied by event type in `excludedScanner`.
+ * `quietByDay` counts, per UTC day, the visitors with one page view, no source and no action (see quietVisits), grouped by
+ * country, system and site section. They stay in every total; the dashboard compares each group with its usual level to
+ * estimate automated visits that pass BOT_RE.
  *
  * GET ...stats?section=signals&weeks=8 returns only the count-only answers signal.mjs stores (why-not and
  * trial-download poll), per ISO week, newest first. No analytics records are read for it.
@@ -45,7 +48,7 @@ import { createHash } from "node:crypto";
 import { ownerToken, safeEqual } from "../lib/auth.mjs";
 import { readSignals, recentWeeks, isoWeek } from "../lib/signals.mjs";
 import { TOOL_SLUGS, COUNT_FIELDS, emptyCounts, readToolCounts } from "../lib/tool-counts.mjs";
-import { APP_SLUGS_ALL, readEventsV2, LATE_ARRIVAL_DAYS } from "../lib/app-events.mjs";
+import { APP_SLUGS_ALL, GLOBEPIN_EVENTS, readEventsV2, LATE_ARRIVAL_DAYS } from "../lib/app-events.mjs";
 import { STORE as BX_STORE, readBehaviour, reportPages, GRID_COLS, GRID_ROWS, TTFC_BUCKETS } from "../lib/behaviour.mjs";
 import { journeyReport } from "../lib/journeys.mjs";
 
@@ -122,12 +125,14 @@ const zeroed = (keys) => Object.fromEntries(keys.map((k) => [k, 0]));
 // anything else, how many viewed a product page later that day, and which one. Built from the daily-salted visitor
 // hash already on every record, so a journey never spans two days and nothing new is stored.
 export const PRODUCT_PAGES = ["moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "lenscrib", "lenses", "nee", "modernpaper", "panely", "summonly", "suite", "vitae", "batterymeter"];
-const PRODUCT_RE = new RegExp(`^/(${PRODUCT_PAGES.join("|")})/`);
+// Penpause was Outbound Veil until its rename. Its page moved to /penpause/; its count keeps the old key.
+const PAGE_KEYS = { penpause: "outbound-veil" };
+const PRODUCT_RE = new RegExp(`^/(${[...PRODUCT_PAGES, ...Object.keys(PAGE_KEYS)].join("|")})/`);
 export const entryKind = (path) => (/^\/guides\//.test(path) ? "guide" : /^\/tools\//.test(path) ? "tool" : PRODUCT_RE.test(path) ? "product" : "other");
-export const productOf = (path) => { const m = PRODUCT_RE.exec(path || ""); return m ? m[1] : ""; };
+export const productOf = (path) => { const m = PRODUCT_RE.exec(path || ""); return m ? PAGE_KEYS[m[1]] || m[1] : ""; };
 // The ten paid Mac-app pages where the Buddy chat holdout is read (docs/designs/buddy-chat.md, "Conversion pass",
 // section 3): the page itself, localized or not, and not its success or buy subpages.
-const CHAT_APP_PAGE_RE = /^\/(?:(?:de|fr|ja|pt-br|zh-cn)\/)?(?:moderntex|outbound-veil|legroom|keyfeel|tapefolio|panely|summonly|lenscrib|lenses|nee|modernpaper|suite)\/?$/;
+const CHAT_APP_PAGE_RE = /^\/(?:(?:de|fr|ja|pt-br|zh-cn)\/)?(?:moderntex|penpause|outbound-veil|legroom|keyfeel|tapefolio|panely|summonly|lenscrib|lenses|nee|modernpaper|suite)\/?$/;
 export const isChatAppPage = (path) => CHAT_APP_PAGE_RE.test(path || "");
 // Pages the Scholar Belt Chrome extension opens by itself on install and uninstall (mostly Windows Chrome). They stay
 // in pageviews; extensionPageviews lets a reader take them back out of site traffic, per day.
@@ -144,7 +149,7 @@ export const isExtensionPage = (path) => EXTENSION_PAGE_RE.test(path || "");
 export const APP_EVENT_FIELDS = { app_first_launch: "appFirstLaunches", app_trial_screen: "appTrialScreen" };
 // Every app count, per app and event ("<app>:<event>", e.g. "modernpaper:app_first_launch"), in the appEvents count map
 // and per UTC day in appEventsByDay. appFirstLaunches and appTrialScreen above stay ModernTex-only, as they were.
-export const APP_COUNT_EVENTS = ["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click", "app_active_day"];
+export const APP_COUNT_EVENTS = ["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click", "app_active_day", ...GLOBEPIN_EVENTS];
 export const APP_COUNT_META_RE = /^([a-z-]{1,24}):[A-Za-z0-9.-]{1,24}$/;
 export const APP_SELFTEST_META = "moderntex:0.0.0";
 export const APP_LANDING_RE = /^\/moderntex\/(?:buy\/)?$/;
@@ -378,6 +383,30 @@ export function etDate(ts) {
   return ET_FORMAT.format(new Date(ts));
 }
 
+// Quiet visits: one page view, no referrer, link tag or first-touch label, and nothing done on the page. One such visit
+// proves nothing, but a crowd of them does: from 2026-12-22 about 150 a day came from two countries that normally send a
+// handful, through browsers that pass BOT_RE. This only counts them, per "country|system|section". How many are more than usual
+// is judged against earlier days by the dashboard (traffic_crowd.py), where a normal level can be learned.
+const QUIET_EVENTS = ["pageview", "chat_shown", "promo_view"];   // what a page sends by itself
+/** One day's quiet visitors, { "SG|windows|guides": 12 }. The extension's own pages and excluded visitors are left out. */
+export function quietVisits(records, skip = new Set()) {
+  const byVid = new Map();
+  for (const rec of records) {
+    if (!rec || !rec.vid || rec.synthetic || skip.has(rec.vid) || rec.host === "app" || EXTERNAL_HOSTS.includes(normalizeHost(rec.host))) continue;
+    const v = byVid.get(rec.vid) || byVid.set(rec.vid, { cc: "", os: "", section: "", views: 0, quiet: true }).get(rec.vid);
+    if (!v.cc && /^[A-Z]{2}$/.test(rec.cc || "")) v.cc = rec.cc;
+    if (!v.os && rec.os) v.os = String(rec.os).replace(/[^a-z]/gi, "").slice(0, 12);
+    if (rec.type === "pageview") {
+      v.views++;
+      v.section = v.section || (/^\/([a-z0-9-]{1,40})(?:\/|$)/.exec(String(rec.path || "")) || [])[1] || "home";
+    }
+    if (!QUIET_EVENTS.includes(rec.type) || rec.refHost || rec.utm || rec.fc || (rec.ft && rec.ft !== "direct") || isExtensionPage(rec.path)) v.quiet = false;
+  }
+  const out = {};
+  for (const v of byVid.values()) if (v.quiet && v.views === 1) bump(out, `${v.cc || "??"}|${v.os || "none"}|${v.section}`);
+  return out;
+}
+
 export function dayPartial(day, records, hostFilter, opts = {}) {
   const p = {
     day, row: newDayRow(hostFilter), totals: newTotals(hostFilter), journeys: null,
@@ -516,11 +545,11 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
       // measure is trial_download -> checkout_click -> a paid session.
       p.totals.trialDownloads++; p.row.trialDownloads++;
     } else if (rec.type === "ov_trial_download") {
-      // Outbound Veil trial DMG downloads (2026-10-04). A separate event type, not a second meta on
+      // Penpause trial DMG downloads (2026-10-04). A separate event type, not a second meta on
       // trial_download, so the ModernTex trial funnel above keeps counting only ModernTex.
       p.totals.ovTrialDownloads++; p.row.ovTrialDownloads++;
     } else if (rec.type === "lg_trial_download") {
-      // Legroom trial DMG downloads. Its own event type for the same reason as Outbound Veil'p.
+      // Legroom trial DMG downloads. Its own event type for the same reason as Penpause's.
       p.totals.lgTrialDownloads++; p.row.lgTrialDownloads++;
     } else if (rec.type === "kf_trial_download") {
       // Keyfeel trial DMG downloads. Its own event type, for the same reason.
@@ -592,7 +621,7 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   }
   p.row.uniques = uniques.size;
   if (opts.part) { p.vids = [...uniques]; return p; }
-  if (!hostFilter) p.journeys = journeysOf(visits);
+  if (!hostFilter) { p.journeys = journeysOf(visits); p.quiet = quietVisits(records, new Set([...scanner, ...checker])); }
   // The same day split by US Eastern date (2026-12-06): this UTC day's events fall on two ET dates, and the handler adds
   // the matching pieces of neighbouring UTC days. Each piece keeps its visitor ids so ET uniques are a union, not a sum.
   // Records without a time (none since track.mjs stamped ts) are counted in etNoTime instead of guessed.
@@ -627,7 +656,7 @@ function mergePartial(s, p, hostFilter) {
     for (const v of e.vids || []) acc.vids.add(v);
   }
   s.etNoTime += p.etNoTime || 0;
-  if (!hostFilter) s.journeysByDay[p.day] = p.journeys;
+  if (!hostFilter) { s.journeysByDay[p.day] = p.journeys; s.quietByDay[p.day] = p.quiet || {}; }
   for (const [k, v] of Object.entries(p.totals)) s.totals[k] += v;
   for (const m of COUNT_MAPS) addCounts(s[m], p[m]);
   for (const [ch, v] of Object.entries(p.funnelByChannel)) {
@@ -657,9 +686,9 @@ const READS_PER_DAY = 32;       // blob reads in flight per day: at most 96 in a
 // top-level function or constant named in dayPartial's source is listed here.
 export const FINGERPRINT_PARTS = () => [
   dayPartial, etDate, JSON.stringify(ET_FORMAT.resolvedOptions()), newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, appTrialSource, normalizeHost,
-  foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed, youtubeScannerVids, linkedinTagDay, linkedinCheckerVids,
-  JSON.stringify({ SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, LINKEDIN_CHECKER_EVENTS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_COUNT_EVENTS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
-  ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, APP_COUNT_META_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
+  foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed, youtubeScannerVids, linkedinTagDay, linkedinCheckerVids, quietVisits,
+  JSON.stringify({ QUIET_EVENTS, SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, LINKEDIN_CHECKER_EVENTS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_COUNT_EVENTS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
+  ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, JSON.stringify(PAGE_KEYS), APP_COUNT_META_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
   GAME_PATH_RE.source, sectionOf,
 ].map(String).join("\n");
 let fingerprint = "";
@@ -826,7 +855,7 @@ export default async function handler(request) {
     byDay: {},
     funnelByChannel: {},
     funnelByContent: {},
-    journeysByDay: {}, appEventsByDay: {},
+    journeysByDay: {}, quietByDay: {}, appEventsByDay: {},
     etAcc: {},
     etNoTime: 0,
     geo: { countries: {}, unknown: 0 },
@@ -885,6 +914,7 @@ export default async function handler(request) {
     ...(errs.days || errs.records ? { readErrors: errs } : {}),
     ...(hostFilter ? { host: hostFilter } : { excludedHosts: s.excludedHosts }),
     excludedScanner: s.excludedScanner,
+    ...(hostFilter ? {} : { quietByDay: Object.fromEntries(Object.entries(s.quietByDay).sort()) }),
     totals: s.totals,
     ...(hostFilter ? {
       byCountry: {

@@ -1,4 +1,4 @@
-// Outbound Veil delivery: buyer door (paid session of outbound-veil or app-suite), public trial with a daily
+// Penpause delivery: buyer door (paid session of outbound-veil or app-suite), public trial with a daily
 // cap, and the token-gated update channel. Stripe and Netlify Blobs are stubbed.
 //
 // Run with: node --experimental-test-module-mocks --test netlify/tests/outbound-veil-download.test.mjs
@@ -55,13 +55,13 @@ const call = (query, headers = {}, method = "GET") =>
 
 // --- buyer door ---------------------------------------------------------------------
 
-test("a paid Outbound Veil session lists the newest paid DMG, never the trial build", async () => {
+test("a paid Penpause session lists the newest paid DMG, never the trial build", async () => {
   const res = await call(`session_id=${SESSION}`);
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.files.length, 1);
   assert.equal(body.files[0].key, "OutboundVeil-1.10.0.dmg");
-  assert.match(body.files[0].label, /Outbound Veil 1\.10\.0 for macOS/);
+  assert.match(body.files[0].label, /Penpause 1\.10\.0 for macOS/);
   assert.ok(!body.files.some((f) => /Trial/.test(f.key)));
   assert.match(body.files[0].url, /outbound-veil-download\?session_id=cs_live_abcdefghij1234&file=OutboundVeil-1\.10\.0\.dmg/);
 });
@@ -90,7 +90,7 @@ test("a paid session for another product is refused", async () => {
   }
 });
 
-test("a paid Mac Suite session is accepted, so existing Suite buyers get Outbound Veil", async () => {
+test("a paid Mac Suite session is accepted, so existing Suite buyers get Penpause", async () => {
   session.metadata.product = "app-suite";
   const list = await call(`session_id=${SESSION}`);
   assert.equal(list.status, 200);
@@ -194,7 +194,7 @@ test("the feed and the update download refuse a wrong token, of any length", asy
   }
 });
 
-test("another product's channel header does not open the Outbound Veil channel", async () => {
+test("another product's channel header does not open the Penpause channel", async () => {
   assert.equal((await call("feed=1", { "x-legroom-channel": TOKEN })).status, 403);
 });
 

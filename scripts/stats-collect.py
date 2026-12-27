@@ -1074,6 +1074,15 @@ def launch_chrome(headless=True):
                 return "busy"            # someone else is driving it — leave it alone
             return "dead"
 
+    # A Chrome that holds the profile but never answers is hung: clear it first (at most a normal quit, then a force
+    # quit), instead of failing every sweep until someone notices (2026-12-24).
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from cdp_tab import may_launch, profile_in_use, stop_browsers
+    try:
+        may_launch()
+    except SystemExit as e:
+        raise RuntimeError(str(e)) from None
+
     state = probe()
     if state == "dead" and up():
         # One failure is not enough to justify killing a browser that may hold
@@ -1107,12 +1116,10 @@ def launch_chrome(headless=True):
         except Exception:
             pass
         # Genuinely a zombie: port open, no usable browser, revival failed.
-        subprocess.run(["pkill", "-f", f"remote-debugging-port={CDP_PORT}"],
-                       capture_output=True)
-        _t.sleep(6)
+        stop_browsers()
+        _t.sleep(2)
     # A Chrome stuck in the kernel survives the kill and keeps the port (2026-12-20). Look for the process: the
     # hung port sometimes accepts a connection and sometimes resets it, so up() cannot tell.
-    from cdp_tab import profile_in_use
     if profile_in_use():
         raise RuntimeError(f"the automation Chrome is hung and still holds port {CDP_PORT}. "
                            "Quit it; if it will not quit, restart the Mac.")

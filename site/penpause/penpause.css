@@ -1,0 +1,22 @@
+/* Penpause product page. The headline is a sentence, so the icon sits beside the name and the picture gets the wider column. */
+.pp-hero { grid-template-columns: minmax(0, 1fr); padding-top: clamp(20px, 3vw, 40px); gap: clamp(28px, 4vw, 56px); align-items: start; }
+.pp-hero .app-hero-copy { max-width: 620px; }
+.pp-icon { width: 44px; height: 44px; border-radius: 10px; }
+.pp-brand { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; color: var(--ink); }
+.pp-headline { font-size: clamp(2.1rem, 3.7vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+.pp-hero .app-hero-tagline { margin-bottom: 14px; }
+.pp-former { margin: 12px 0 0; font-size: 0.95rem; color: var(--muted); }
+.pp-hero .app-hero-actions { margin-top: 22px; }
+.pp-hero .buy-assurance { margin-top: 12px; }
+.pp-hero .tool-status { margin: 0; min-height: 0; }
+.pp-hero .tool-status:not(:empty) { margin-top: 12px; }
+.pp-hero-shot { margin: 0; min-width: 0; max-width: 820px; }
+.pp-hero-shot figcaption { margin-top: 12px; font-size: 0.85rem; color: var(--muted); max-width: 48ch; }
+@media (min-width: 1000px) {
+  .pp-hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .pp-hero-shot { max-width: none; margin-top: 56px; }
+}
+
+/* The privacy line needs air under the three cards. */
+[aria-labelledby="privacy-h"] > p { margin-top: 20px; }
+.specs-section .specs-more + h3 { margin-top: 28px; }

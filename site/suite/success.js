@@ -1,5 +1,5 @@
 // /suite/success/ — turn a paid Mac Suite (or custom bundle) session into its things; the Suite is ten: the ModernTex download,
-// the Outbound Veil download, the Legroom download, the Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and a lifetime Vitae key. Each is its own request, so one
+// the Penpause download, the Legroom download, the Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and a lifetime Vitae key. Each is its own request, so one
 // slow or failed part never hides the others. Everything is built with textContent or an
 // escaped attribute; nothing from a response is parsed as HTML.
 (function () {

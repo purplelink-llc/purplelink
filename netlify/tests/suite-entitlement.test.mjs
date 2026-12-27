@@ -1,4 +1,4 @@
-// A Mac Suite session unlocks the ModernTex, Outbound Veil, Legroom, Keyfeel and Tapefolio purchase downloads, and
+// A Mac Suite session unlocks the ModernTex, Penpause, Legroom, Keyfeel and Tapefolio purchase downloads, and
 // nothing else does. Stripe and Netlify Blobs are stubbed.
 //
 // Run with: node --experimental-test-module-mocks --test netlify/tests/suite-entitlement.test.mjs
@@ -45,7 +45,7 @@ const call = (fn, fnName, query) =>
 
 for (const [label, fn, fnName, file] of [
   ["ModernTex", mtx, "moderntex-download", "ModernTex-1.3.0.dmg"],
-  ["Outbound Veil", ov, "outbound-veil-download", "OutboundVeil-1.0.0.dmg"],
+  ["Penpause", ov, "outbound-veil-download", "OutboundVeil-1.0.0.dmg"],
   ["Legroom", lg, "legroom-download", "Legroom-1.0.0.dmg"],
   ["Keyfeel", kf, "keyfeel-download", "Keyfeel-1.0.0.dmg"],
   ["Tapefolio", tf, "tapefolio-download", "Tapefolio-1.0.0.dmg"],
@@ -59,7 +59,7 @@ for (const [label, fn, fnName, file] of [
   });
 
   test(`${label}: its own product session still works`, async () => {
-    session.metadata.product = { ModernTex: "moderntex", "Outbound Veil": "outbound-veil", Legroom: "legroom", Keyfeel: "keyfeel", Tapefolio: "tapefolio" }[label];
+    session.metadata.product = { ModernTex: "moderntex", "Penpause": "outbound-veil", Legroom: "legroom", Keyfeel: "keyfeel", Tapefolio: "tapefolio" }[label];
     assert.equal((await call(fn, fnName, "session_id=cs_live_abcdefghij1234")).status, 200);
   });
 

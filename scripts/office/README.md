@@ -357,7 +357,8 @@ Ben's rules of 2026-12-12. Work comes from four places; only the first ignores t
      (read from the app's `scheduled-tasks.json`);
    - a new post on the itch pages listed in the private config (only the post id and address go into the task;
      comment text is untrusted and never reaches a worker's prompt).
-4. **Self-start**: when a desk is free under the cap and nothing is waiting, one idle role with an empty backlog may
+4. **Self-start**: when a desk is free under the cap and no message waits for a worker that can run (one waiting for a
+   held worker does not count), one idle role with an empty backlog may
    pick its own task inside its brief (at most every 6 h per role, 10 min apart overall). Ideas outside the role end as
    `PROPOSE: title :: brief` lines and wait in the **Proposed** tray until Ben approves them on the page. Off switch:
    `touch ~/.purplelink/office/NO_SELF_START`, or `self_start: off` in a role file.
@@ -387,6 +388,32 @@ with `--match-head-commit` once there is at least one check and every check is g
 manager reviewed is pushed and merged: a PR whose head moved is blocked. PRs from forks are ignored everywhere. A failed check becomes a fix
 task for the worker; its next `BRANCH:` report sends the branch back through review. Each merge is its own Done-tray
 entry. A merged site change goes live at the next batched build (06:00 or 17:00 ET), possibly before Ben has seen it.
+
+Before a review, plain code looks for unfinished work (2026-12-26): a branch with uncommitted edits goes back to the worker
+once (a `commit:` item, no files touched), and a branch with no commits is blocked without a review. `BRANCH: none` makes no
+job. A stopped PR (blocked or rejected) is read again every 30 minutes: merged or closed by hand is recorded as such, and a PR
+whose conflict is gone goes back to normal polling.
+
+A PR that conflicts with main is repaired at most twice: the office merges `origin/main` into the branch in the worker's
+worktree (only when the worker is idle and nothing is uncommitted there). A clean merge goes to review; real conflicts are left
+in the files for the worker, who settles them and commits (a `conflict:` item). The new commit is reviewed again before it is
+pushed, and nothing is rebased or force-pushed.
+
+**Archived tasks (2026-12-26).** A task a worker added for itself (`NEXT`) that has sat for 14 days (`archive_days`; 0 turns
+it off) moves from its backlog to `backlog-archive.jsonl`. Tasks from Ben, co-workers and triggers never do, nor one that
+sleeps until a later date. The morning digest lists what moved; `python3 scripts/office/office.py restore ROLE ID` brings one
+back.
+
+**Goals for self-starts.** When `goals.md` exists in the office home, a self-start must serve one of the goals in it and name
+it. Ben writes that file; workers do not. With or without it, a self-start has to end in something that can be checked.
+
+**Quiet alarm (2026-12-26).** One push when nothing has run for 12 hours (`idle_alarm_h`; 0 turns it off), or for 3 hours
+while a task was ready, between 08:00 and 22:00. It names what is in the way: workers on hold with a message waiting, the
+usage gate, self-starts off, every task waiting. Once per quiet stretch; silent under a pause, a sign-out or spent usage.
+
+**Scorecard.** Monday's digest ends with the last 7 days beside the 7 before: tasks delivered, PRs merged, usage per
+delivered task, the share of usage spent on checks that found nothing, reviews and rejections, conflicts and how many merged,
+self-starts and the longest quiet stretch. Any time: `python3 scripts/office/metrics.py --scorecard [--days 7]`.
 
 **Morning digest.** At 08:00 (or at start-up if 08:00 has passed and today's is missing): what ran since the last
 digest, what waits on Ben, office PRs in flight, unowned events and plan usage. In the page's inbox panel, in
@@ -533,6 +560,20 @@ carried shows as `-`, not zero. It only reads.
 The `start`, `result` and `done` log lines gain `top` (false for a swarm member) and `kind` (delivered, waiting,
 blocked, needs_ben, failed, nothing or status, from `metrics.classify`). `start` also logs `fresh`.
 
+**Session size (2026-12-26).** Workers resumed one session for weeks, and a run in a session of several hundred thousand
+tokens cost about twice the same work in a young one. The office now reads each worker's context size from its model calls
+(`ctx` in `state.json` and on `start` lines).
+
+- At `session_max_tokens` (150000; 0 turns it off) the next new independent task starts a new session. It opens with a
+  hand-off written by plain code: the worker's last three results, dated and clipped, and a pointer to its notes. Everything
+  listed below as unfinished context still resumes, and so does any message from Ben.
+- Over `wait_side_tokens` (60000; 0 turns it off) a WAIT check runs in a short session of its own (`side` on the `start`
+  line). If the condition is still not met, the long session is back afterwards. If it is met, the work is done there and that
+  session becomes the worker's.
+
+- A session whose transcript is gone (week-old ones move to the archive drive) cannot be resumed. The task goes back and
+  starts a new session with the hand-off (`session-lost` in the log), instead of failing on every run.
+
 Opt-in experiment: `fresh_session_roles` in `autopilot.json` (default `[]`, so nothing changes). For a listed role a new
 independent task (backlog, self-start, trigger, proposal, Ben's new assignment) starts without `--resume`. Answers to
 the worker's own question, steering, permission reruns, WAIT checks, follow-ups, CI and stall fixes, tasks a restart cut
@@ -552,7 +593,10 @@ WAIT_CHECK prompt when it does run, and still ends `WAITING: <what is missing>` 
   re-check, never because another role finished.
 - `handoff` (names a role or worker: "the tester's handoff", "Mika answers"): wakes only when that role sends this
   role a handoff, ask or reply, or finishes a task whose result mentions the item's key words.
-- `file` (a path): wakes when the file's fingerprint (size and mtime) changes.
+- `file` (a path): wakes when the file's fingerprint (size and mtime) changes. A folder stands for the files directly in
+  it, except the office's own bookkeeping there (`backlog.md`, `notes.md`, dotfiles, `.tmp`, `.bak`).
+- After 5 checks in a row that found nothing, a changed file wakes an item at most once a day. Ben's message still
+  wakes it at once.
 - `unknown`: re-checked after 6 h, 24 h and 72 h, then parked (log `wait-park`, shown as parked on the page). Only
   Ben's message, a co-worker's handoff or an edit of the item's text wakes a parked item.
 
@@ -662,7 +706,7 @@ healthy. The seven illustrated floors are unchanged and one click away (`#hq`, `
 work; `#inbox`, `#dog=<role>` and `#perms` still open their sheet, over the Overview).
 
 - `overview.py` builds `state["overview"]` for `/api/state`. It is deterministic and makes no model calls: it only reads
-  the same snapshot the page already gets. It holds: Needs you (decisions, missing inputs, outward drafts grouped by
+  the same snapshot the page already gets. It holds: Needs you (decisions, missing inputs (one row per worker, oldest wait first), outward drafts grouped by
   channel, permissions), Running (busy of cap), idle reasons (paused, update drain, signed out, out of usage, a shared
   incident, a closed plan gate, cooldowns, a swarm holding desks, every backlog waiting, nothing queued; several can
   apply at once), Ready / Blocked / Held counts with the roles and tasks behind them, unhealthy workers (held, help

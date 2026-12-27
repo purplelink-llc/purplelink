@@ -3,8 +3,8 @@
  "app": "outbound-veil",
  "title": "AWS access key in a config you paste into ChatGPT on Mac (find and hide it with grep and sed)",
  "short_title": "Check a config for AWS keys before you paste it",
- "url": "purplelink.llc/outbound-veil",
- "page": "https://purplelink.llc/outbound-veil/",
+ "url": "purplelink.llc/penpause",
+ "page": "https://purplelink.llc/penpause/",
  "voice": "en-GB-SoniaNeural",
  "rate": "-4%",
  "sources": [
@@ -94,12 +94,12 @@
   },
   {
    "type": "app",
-   "name": "Outbound Veil",
+   "name": "Penpause",
    "line": "Checks the text field you are typing in for API keys, tokens and passwords, on your Mac.",
-   "url": "purplelink.llc/outbound-veil",
+   "url": "purplelink.llc/penpause",
    "img": "site/assets/outbound-veil-screens/redacted.webp",
    "icon": "site/assets/outbound-veil-icon.webp",
-   "narration": "Outbound Veil checks the text field you are typing in, on your Mac, for API keys, tokens and personal information, including in the ChatGPT prompt box in Chrome. Redact all swaps each finding for a placeholder. It will miss some things, so read before you send."
+   "narration": "Penpause checks the text field you are typing in, on your Mac, for API keys, tokens and personal information, including in the ChatGPT prompt box in Chrome. Redact all swaps each finding for a placeholder. It will miss some things, so read before you send."
   }
  ],
  "thumbs": {
@@ -121,7 +121,7 @@
   },
   "C": {
    "kind": "product",
-   "name": "Outbound Veil",
+   "name": "Penpause",
    "line": "Hide keys before you send",
    "img": "site/assets/outbound-veil-screens/redacted.webp",
    "icon": "site/assets/outbound-veil-icon.webp",

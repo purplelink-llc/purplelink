@@ -19,9 +19,52 @@ import modal
 
 app = modal.App("purplelink-latex-mcp")
 
+# Debian security fixes for packages that come with Modal's base image (libpng, expat, freetype, zlib, OpenSSL ...):
+# apt_install only fetches the packages it names. Modal caches a layer by its text, so change the date to refresh it.
+# It goes after pip_install: a layer placed before it would reinstall the Python packages, and loose pins would move.
+SYSTEM_PATCH_DATE = "2026-12-24"
+SYSTEM_PATCH = (
+    f"echo system packages as of {SYSTEM_PATCH_DATE}"
+    " && apt-get update -qq"
+    " && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq -o Dpkg::Options::=--force-confold"
+    " && rm -rf /var/lib/apt/lists/*"
+)
+
 web_image = (
     modal.Image.debian_slim(python_version="3.11")
-    .pip_install("mcp==1.30.0")
+    .pip_install(
+        "mcp==1.30.0",
+        # Everything those packages bring in, so a rebuild cannot move a version and a dependency scan sees them all.
+        "annotated-types==0.8.0",
+        "anyio==4.15.1",
+        "attrs==26.1.0",
+        "certifi==2026.11.20",
+        "cffi==2.1.1",
+        "click==8.5.0",
+        "cryptography==50.0.2",
+        "h11==0.16.0",
+        "httpcore==1.0.9",
+        "httpx==0.28.1",
+        "httpx-sse==0.4.3",
+        "idna==3.20",
+        "jsonschema==4.26.0",
+        "jsonschema-specifications==2025.9.1",
+        "pycparser==3.11",
+        "pydantic==2.14.1",
+        "pydantic-settings==2.16.0",
+        "pydantic_core==2.50.1",
+        "PyJWT==2.15.1",
+        "python-dotenv==1.2.4",
+        "python-multipart==0.0.35",
+        "referencing==0.37.0",
+        "rpds-py==2026.9.1",
+        "sse-starlette==3.5.0",
+        "starlette==1.11.2",
+        "typing-inspection==0.4.4",
+        "typing_extensions==4.16.0",
+        "uvicorn==0.54.0",
+    )
+    .run_commands(SYSTEM_PATCH)
     .add_local_python_source("latextools")
 )
 
@@ -38,6 +81,7 @@ tex_image = (
         "biber",
         "poppler-utils",
     )
+    .run_commands(SYSTEM_PATCH)
     # Same paranoid hardening as app.py's image, verified at build time (the build fails if it did not take).
     .add_local_file("texmf.cnf", "/etc/texmf/texmf.d/99-hardening.cnf", copy=True)
     .run_commands(
@@ -69,7 +113,9 @@ def _rate_check(ip: str) -> bool:
     return allowed
 
 
-@app.function(image=tex_image, timeout=90, cpu=1.0, memory=1024, max_containers=3, scaledown_window=30)
+# Modal bills the larger of what is reserved and what is used. This container spends most of its life waiting (cold
+# start, then the scaledown window), so the reservation is small; it is not a cap, and TeX still bursts above it.
+@app.function(image=tex_image, timeout=90, cpu=0.25, memory=512, max_containers=3, scaledown_window=30)
 def compile_tex(source: str, engine: str, bibliography: str | None) -> dict:
     from latextools import compile_job
 

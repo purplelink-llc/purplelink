@@ -1,7 +1,7 @@
 /* PII Checker core. Pure functions: no DOM, no network, no storage.
    The same file runs in the page, in a Web Worker and under node --test.
 
-   The pattern rules are ported from Outbound Veil (OutboundVeilCore/Heuristics.swift, Validators.swift,
+   The pattern rules are ported from Penpause (OutboundVeilCore/Heuristics.swift, Validators.swift,
    NoiseFilter.swift, ScanText.swift, Policy.swift, Redactor.swift, LabelNames.swift), which in turn ported
    them from Rampart's heuristics. The app also runs an on-device model for names, street addresses, phone
    numbers, passport, driver's license, tax and bank numbers. That model is not part of this file, so this
@@ -16,7 +16,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  // Label names are the raw values Outbound Veil uses in its placeholders (Types.swift).
+  // Label names are the raw values Penpause uses in its placeholders (Types.swift).
   var LABELS = ["SSN", "TAX_ID", "CREDIT_CARD", "IBAN", "EMAIL", "PHONE", "DATE_OF_BIRTH", "MEDICAL_RECORD_NUMBER", "IP_ADDRESS", "URL"];
 
   // Plain-language names, from LabelNames.swift. URL is shown with what makes it reportable (see isLowRiskURL).
@@ -173,7 +173,7 @@
 
   var IPV6 = "(?<![:.\\w])(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,7}:|(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,5}(?::[0-9A-Fa-f]{1,4}){1,2}|(?:[0-9A-Fa-f]{1,4}:){1,4}(?::[0-9A-Fa-f]{1,4}){1,3}|(?:[0-9A-Fa-f]{1,4}:){1,3}(?::[0-9A-Fa-f]{1,4}){1,4}|(?:[0-9A-Fa-f]{1,4}:){1,2}(?::[0-9A-Fa-f]{1,4}){1,5}|[0-9A-Fa-f]{1,4}:(?::[0-9A-Fa-f]{1,4}){1,6}|::(?:[0-9A-Fa-f]{1,4}:){0,6}[0-9A-Fa-f]{1,4})(?![:.\\w])";
 
-  // Phone numbers: written for this page. Outbound Veil finds them with its model, not a pattern. Two shapes only:
+  // Phone numbers: written for this page. Penpause finds them with its model, not a pattern. Two shapes only:
   // North American numbers with an area code (3-3-4 digits, the area code and exchange not starting with 0 or 1,
   // optional +1), and international numbers that start with + and have 8 to 15 digits. A bare run of 10 digits is
   // not reported, since order numbers and ISBN-10s look the same.

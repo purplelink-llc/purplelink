@@ -40,7 +40,7 @@ const FN_PATH = "/.netlify/functions/student-discount";
 // The apps the code works on, in the order /students/ lists them (the coupon's product list in
 // scripts/student_discount_coupon.mjs). Shown on the code page so the buyer goes straight to one.
 export const APPS = [
-  ["ModernPaper", "/modernpaper/", 4900], ["ModernTex", "/moderntex/", 1999], ["Outbound Veil", "/outbound-veil/", 2999], ["Tapefolio", "/tapefolio/", 2999],
+  ["ModernPaper", "/modernpaper/", 4900], ["ModernTex", "/moderntex/", 1999], ["Penpause", "/penpause/", 2999], ["Tapefolio", "/tapefolio/", 2999],
   ["Lenscrib", "/lenscrib/", 1999], ["Née", "/nee/", 1499], ["Legroom", "/legroom/", 999], ["Keyfeel", "/keyfeel/", 999],
   ["Panely", "/panely/", 999], ["Summonly", "/summonly/", 999], ["Lenses", "/lenses/", 499],
 ];

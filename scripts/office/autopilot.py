@@ -31,6 +31,9 @@ DEFAULTS = {
     "self_start_every_h": 6,       # per role
     "self_start_gap_min": 10,      # between any two self-starts
     "fresh_session_roles": [],     # opt-in: these roles start every NEW independent task on a fresh session
+    "session_max_tokens": 150000,  # a session whose context reached this starts the next NEW task afresh; 0 = never
+    "wait_side_tokens": 60000,     # over this context a WAIT check runs in a short session of its own; 0 = never
+    "archive_days": 14,            # a worker's own NEXT item this old leaves the backlog (restorable); 0 = never
     "next_max": 5,                 # NEXT: lines refill a role's own backlog up to this many items
     "daily_cap": 6,                # non-Ben tasks per role per day (backlog, trigger, self)
     "stall_grace_h": 3,
@@ -39,6 +42,7 @@ DEFAULTS = {
     "private_paths": ["Outreach/", "docs/growth-briefs/", "docs/organic-traffic/", "docs/photo-licensing/",
                       "site/search-index.json", "site/llms-full.txt", ".env", "credentials", ".claude/settings.local.json"],
     "digest_hour": 8,
+    "idle_alarm_h": 12,            # one push when nothing has run for this long (3 h when work was ready); 0 = off
     "ask_autoresolve_min": 20,     # a routine ask with a RECOMMEND is answered "go with it" after this many minutes
     "auto_perm": True,             # the office answers routine permission requests itself (Ben 2026-12-13)
     "worktree_dirs": ["/Volumes/Extreme SSD/_worktrees"],   # extra working dirs for every worker run (--add-dir)
@@ -199,6 +203,12 @@ def _clean(line):
 LINK = re.compile(r"^(ASK|HANDOFF)\s+([A-Za-z][A-Za-z0-9_-]{0,40})\s*:\s*(\S.*)$")
 
 
+def _named(value):
+    """The branch or worktree a report names; None for "none" and the like (it has nothing to review)."""
+    v = value.strip().strip("`").strip()
+    return None if re.match(r"(?:none|n/a|no branch|-+|)(?:$|[\s.,;(])", v, re.I) else v
+
+
 def markers(text):
     """BRANCH:, WORKTREE:, NEXT:, PROPOSE[...]:, ASK/HANDOFF <role>: and NOTHING TO DO lines from a worker's reply."""
     out = {"branch": None, "worktree": None, "proposals": [], "nothing": False, "links": [], "next": []}
@@ -209,9 +219,9 @@ def markers(text):
         if lk:
             out["links"].append({"kind": lk.group(1).lower(), "target": lk.group(2), "text": lk.group(3).strip()})
         elif up.startswith("BRANCH:"):
-            out["branch"] = s.split(":", 1)[1].strip().strip("`")
+            out["branch"] = _named(re.sub(r"\s+\([^()]*\)$", "", s.split(":", 1)[1].strip()))   # "x (no commits yet)" is x
         elif up.startswith("WORKTREE:"):
-            out["worktree"] = s.split(":", 1)[1].strip().strip("`")
+            out["worktree"] = _named(s.split(":", 1)[1])
         elif up.startswith("NOTHING TO DO"):
             out["nothing"] = True
         elif NEXT.match(s):
@@ -538,6 +548,15 @@ def static_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
     code, sha, _ = run([git, "rev-parse", "HEAD"], wt)
     info["head"] = sha if not code else ""
     return probs, info
+
+
+def unfinished_work(worktree, git="git"):
+    """What a worker left out of its branch: {"commits": ahead of origin/main or None, "files": tracked files with
+    uncommitted edits, plus new files when there is no commit at all}. No network; a git call that fails says nothing."""
+    code, n, _ = run([git, "rev-list", "--count", "origin/main..HEAD"], worktree, 10)
+    commits = int(n) if not code and n.isdigit() else None
+    code, out, _ = run([git, "status", "--porcelain", f"--untracked-files={'no' if commits else 'normal'}"], worktree, 10)
+    return {"commits": commits, "files": [] if code else [x[2:].strip() for x in out.splitlines() if x.strip()]}
 
 
 def prepush_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
@@ -987,6 +1006,16 @@ USAGE_LIMIT = re.compile(r"usage limit|limit reached|hit your (?:\w+ )?limit|out
 def usage_limited(text, is_error=False, turns=None):
     head = str(text or "")[:300]
     return bool(USAGE_LIMIT.search(head)) and (bool(is_error) or (turns or 0) <= 1)
+
+
+# The CLI's own wording when its sign-in is gone. Anchored to the start of a failed result, so a worker's report about
+# someone else's sign-in never trips it.
+AUTH_FAILED = re.compile(r"\W*(?:failed to authenticate|not logged in|oauth (?:session|token)\b.{0,30}\bexpired|"
+                         r"invalid api key|api error: 401\b)", re.I)
+
+
+def auth_failed(text, is_error=False):
+    return bool(is_error) and bool(AUTH_FAILED.match(str(text or "")[:200]))
 
 
 def usage_reset(text):

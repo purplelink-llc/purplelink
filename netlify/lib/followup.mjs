@@ -28,7 +28,7 @@ const DAY_S = 86400;
  */
 export const FOLLOWUP_PRODUCTS = {
   "moderntex-seats": "ModernTex",
-  "outbound-veil": "Outbound Veil",
+  "outbound-veil": "Penpause",
   legroom: "Legroom",
   keyfeel: "Keyfeel",
   tapefolio: "Tapefolio",

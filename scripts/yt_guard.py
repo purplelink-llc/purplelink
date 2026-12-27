@@ -257,6 +257,11 @@ def normalize_publish_at(value):
     return when.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
+# videos.update(part="status") resets these when they are left out (embeddable and publicStatsViewable to false), so
+# every status update must send them: https://developers.google.com/youtube/v3/docs/videos/update
+SHARING_DEFAULTS = {"embeddable": True, "publicStatsViewable": True, "license": "youtube"}
+
+
 def build_body(ch, kind, title, description="", tags=None, category=None, privacy="unlisted",
                publish_at=None, synthetic=None):
     title = (title or "").strip()
@@ -266,7 +271,7 @@ def build_body(ch, kind, title, description="", tags=None, category=None, privac
         raise UploadArgsError("description is over 5000 bytes")
     if privacy not in PRIVACY:
         raise UploadArgsError(f"privacy must be one of {', '.join(PRIVACY)}")
-    status = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False,
+    status = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False, **SHARING_DEFAULTS,
               "containsSyntheticMedia": (kind in SYNTHETIC_KINDS) if synthetic is None else bool(synthetic)}
     if publish_at:
         if privacy != "private":
@@ -365,6 +370,8 @@ def guarded_upload(channel_key, kind, path, title, description="", tags=None, ca
         if want != "private" and (item.get("status") or {}).get("privacyStatus") != want:
             # g. only now, on the verified channel, give it the requested visibility
             status = {k: v for k, v in body["status"].items() if k != "publishAt"}
+            # a video that was already up keeps its own embedding, stats and license settings
+            status.update({k: v for k, v in (item.get("status") or {}).items() if k in SHARING_DEFAULTS})
             _set_visibility(service, vid, dict(status, privacyStatus=want), sleep)
             item = verify_landed(service, vid, ch, channel_key, notify, sleep)
         thumb_ok = None

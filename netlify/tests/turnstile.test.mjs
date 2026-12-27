@@ -95,7 +95,7 @@ test("each form names the same action as the function it posts to", () => {
     ["site/newsletter.js", "newsletter-signup", "newsletter"], ["site/site.js", "checklist-signup", "checklist"],
     ["site/support-box.js", "support-message", "support"], ["site/send-to-mac.js", "send-to-mac", "send-to-mac"],
     ["site/students.js", "student-discount", "student"], ["site/recover/recover.js", "purchases-recover", "recover"],
-    ["site/outbound-veil/trial.js", "outbound-veil-reminder", "trial-reminder"],
+    ["site/penpause/trial.js", "outbound-veil-reminder", "trial-reminder"],
     ["site/vitae/plus/recover.js", "vitae-license", "vitae-recover"],
   ];
   for (const [page, fn, action] of pairs) {

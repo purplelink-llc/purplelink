@@ -56,7 +56,7 @@ class SendToMac(unittest.TestCase):
             # In the hero, after the buttons and the sentences that belong to them (trial-buy-path.test.mjs keeps the
             # Suite sentence directly under the buttons).
             self.assertLess(page.index('class="app-hero-actions"'), page.index("<!-- send-to-mac:start -->"), rel)
-            self.assertLess(page.index("<!-- send-to-mac:end -->"), page.index('class="app-hero-window'), rel)
+            self.assertLess(page.index("<!-- send-to-mac:end -->"), page.index("<figure"), rel)   # the hero picture
 
     def test_css_shows_the_block_only_under_the_class(self):
         css = read("site/styles.css")

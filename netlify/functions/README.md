@@ -222,7 +222,7 @@ Test: `node --test netlify/tests/delivery-health.test.mjs`
 
 ## `post-purchase-followup` and `followup-unsubscribe`
 
-Daily at 14:30 UTC, `post-purchase-followup` emails each buyer of Outbound Veil, Legroom, Keyfeel, Tapefolio, the Mac Suite or ModernTex seats once,
+Daily at 14:30 UTC, `post-purchase-followup` emails each buyer of Penpause, Legroom, Keyfeel, Tapefolio, the Mac Suite or ModernTex seats once,
 14 days after the order, with one question ("what do you use it for?") and no link. Single ModernTex copies are left out on purpose: they already get the
 backend's day-3 and day-21 emails, whose opt-outs the Netlify side cannot read (add `moderntex` to `FOLLOWUP_PRODUCTS` in `netlify/lib/followup.mjs` once it can).
 **Off until the Netlify env var `POST_PURCHASE_FOLLOWUP` is `on`**; while off the log line shows `would_send` counts and nothing is sent. To read the counts:

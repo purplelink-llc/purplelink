@@ -1,4 +1,4 @@
-// The Outbound Veil purchase email carries the download page link and the setup guide link,
+// The Penpause purchase email carries the download page link and the setup guide link,
 // and nobody else's email does. Stripe, Resend and Blobs are stubbed.
 //
 // Run with: node --experimental-test-module-mocks --test netlify/tests/outbound-veil-webhook.test.mjs
@@ -45,16 +45,16 @@ const completed = (product, id) => ({
 });
 const sentMail = () => JSON.parse(calls.find((c) => c.url.startsWith("https://api.resend.com/")).opts.body);
 
-test("an Outbound Veil order emails the download page and the setup guide", async () => {
+test("a Penpause order emails the download page and the setup guide", async () => {
   await handler(signed(completed("outbound-veil", "evt_ov")));
   const mail = sentMail();
-  assert.match(mail.text, /outbound-veil\/success\/\?session_id=cs_live_ov_abcdefghij12/);
-  assert.match(mail.text, /https:\/\/purplelink\.llc\/outbound-veil\/start\//);
+  assert.match(mail.text, /penpause\/success\/\?session_id=cs_live_ov_abcdefghij12/);
+  assert.match(mail.text, /https:\/\/purplelink\.llc\/penpause\/start\//);
   assert.match(mail.text, /Accessibility/);
-  assert.match(mail.html, /outbound-veil\/start\//);
+  assert.match(mail.html, /penpause\/start\//);
 });
 
-test("other products' emails do not mention the Outbound Veil setup guide", async () => {
+test("other products' emails do not mention the Penpause setup guide", async () => {
   await handler(signed(completed("moderntex", "evt_mtx")));
-  assert.doesNotMatch(sentMail().text, /outbound-veil\/start/);
+  assert.doesNotMatch(sentMail().text, /penpause\/start/);
 });

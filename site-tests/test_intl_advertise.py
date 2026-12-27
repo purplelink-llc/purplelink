@@ -30,7 +30,7 @@ CURRENCY_PHRASE = {
     "zh-Hans": r"所在地区的货币",
 }
 # Pages that sell through netlify/functions/checkout.mjs and must carry the English currency line near the buy button.
-ENGLISH_BUY_PAGES = ["/moderntex/", "/suite/", "/outbound-veil/", "/legroom/", "/keyfeel/", "/tapefolio/", "/panely/", "/summonly/"]
+ENGLISH_BUY_PAGES = ["/moderntex/", "/suite/", "/penpause/", "/legroom/", "/keyfeel/", "/tapefolio/", "/panely/", "/summonly/"]
 
 
 def catalog():
