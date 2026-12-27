@@ -8,9 +8,9 @@ from common import SITE, ORIGIN, EMOJI, page_of, canonical, jsonld_blocks, walk,
 URL = "/batterymeter/"
 # The appcast and zips are not in site/ any more: they live in the batterymeter-files Blobs store and are served by
 # netlify/functions/batterymeter-download.mjs (see netlify/tests/batterymeter-download.test.mjs). The facts of the
-# published 1.5.0 zip are pinned here so the page text still has to match them.
-ZIP_SHA256 = "93839358d000a4432a3e6b1f6cd0a6d1059f9518f77d0e77aac6ee2ccc5e25c6"
-ZIP_BYTES = 1894502
+# published 1.5.1 zip are pinned here so the page text still has to match them.
+ZIP_SHA256 = "8a4c848326e3c2836ad9d5a94c917b03920aea20a817ecc150c75e7428834a41"
+ZIP_BYTES = 1901723
 TOML = SITE.parent / "netlify.toml"
 
 
@@ -47,10 +47,10 @@ class BatteryMeterPage(unittest.TestCase):
         self.assertEqual(float(app["offers"]["price"]), 0)
         self.assertEqual(app["offers"]["priceCurrency"], "USD")
         self.assertEqual(app["applicationCategory"], "UtilitiesApplication")
-        self.assertEqual(app["softwareVersion"], "1.5.0")
+        self.assertEqual(app["softwareVersion"], "1.5.1")
         self.assertEqual(app["operatingSystem"], "macOS 13.0 or later")
         self.assertEqual(app["fileSize"], "%d bytes" % ZIP_BYTES)
-        self.assertEqual(app["downloadUrl"], ORIGIN + "/batterymeter/BatteryMeter-1.5.0.zip")
+        self.assertEqual(app["downloadUrl"], ORIGIN + "/batterymeter/BatteryMeter-1.5.1.zip")
         types = {d.get("@type") for d in self.nodes}
         self.assertIn("BreadcrumbList", types)
         self.assertIn("FAQPage", types)
@@ -74,7 +74,7 @@ class BatteryMeterPage(unittest.TestCase):
                              re.fullmatch(r"/batterymeter/BatteryMeter-[0-9.]+\.zip", h), h)
 
     def test_download_link_and_tracking(self):
-        links = re.findall(r'<a [^>]*href="/batterymeter/BatteryMeter-1\.5\.0\.zip"[^>]*>', self.text)
+        links = re.findall(r'<a [^>]*href="/batterymeter/BatteryMeter-1\.5\.1\.zip"[^>]*>', self.text)
         self.assertGreaterEqual(len(links), 2)
         for tag in links:
             self.assertIn('data-track="download"', tag)
@@ -171,7 +171,7 @@ class BatteryMeterPage(unittest.TestCase):
     def test_download_line_matches_zip(self):
         self.assertIn(ZIP_SHA256, self.text)
         self.assertIn("{:,} bytes".format(ZIP_BYTES), self.text)
-        self.assertIn("Version 1.5.0, released December 26, 2026", self.text)
+        self.assertIn("Version 1.5.1, released December 27, 2026", self.text)
         self.assertNotIn("404 KB", self.text)
         self.assertNotIn("464,618", self.text)
 
