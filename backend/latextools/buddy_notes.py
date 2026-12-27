@@ -44,7 +44,9 @@ License keys
   Vitae has its own page: https://purplelink.llc/vitae/plus/recover/.
 - A license is for one person. Two people need two licenses, a husband and wife included.
 - One key works on up to two of that person's own Macs for ModernTex, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née and
-  Lenscrib. How a key moves to a replacement Mac is not published. Do not say whether the old Mac must be deactivated: say to try the key, and to email Ben if the new Mac refuses it. For Penpause, Lenses, ModernPaper and Vitae the site gives no number: suggest emailing Ben first.
+  Lenscrib. How a key moves to a replacement Mac is not published. Asked about one, do
+  not open with "Yes" or say whether the old Mac must be deactivated: give the two-Mac rule, say to try the key on the new
+  Mac, and to email Ben if it is refused. For Penpause, Lenses, ModernPaper and Vitae the site gives no number: suggest emailing Ben first.
 - Penpause was called Outbound Veil up to version 1.9.3. Existing licenses still work.
 - The trial needs no account and no card: download the app and it runs in full for 7 days from the first launch. When it
   ends nothing is charged.
