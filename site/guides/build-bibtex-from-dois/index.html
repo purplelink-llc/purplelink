@@ -91,10 +91,10 @@
             <p>Go to <a href="https://purplelink.llc/tools/bib-builder/">purplelink.llc/tools/bib-builder/</a> and paste your list into the input field. The tool accepts DOIs starting with "10.", doi.org URLs, arXiv IDs, and arxiv.org/abs/ URLs. Up to 50 entries per request.</p>
           </li>
           <li>
-            <p>Click "Build .bib". Each entry is fetched live: DOIs from CrossRef, arXiv IDs from the arXiv API. The output shows formatted BibTeX entries and a separate list of any IDs that failed to resolve.</p>
+            <p>Click "Build .bib". Each entry is fetched live: DOIs from CrossRef, arXiv IDs from the arXiv API. The page shows a table that marks each ID as found or not found, with a button to download the entries it found.</p>
           </li>
           <li>
-            <p>Check the failed-lookups list. A failed entry usually means a typo in the ID or a DOI that is not yet registered in CrossRef. Open each one in your browser to verify, then add the entry by hand or correct and re-run it.</p>
+            <p>Check the rows marked not found. A failed lookup usually means a typo in the ID or a DOI that is not yet registered in CrossRef. Open each one in your browser to verify, then add the entry by hand or correct and re-run it.</p>
           </li>
           <li>
             <p>Click "Download .bib" to save the file. Open it in a text editor and spot-check a few entries: author name formatting, title capitalization, and year. CrossRef data is generally accurate but occasionally has inconsistent title casing or missing page numbers on newer articles.</p>
@@ -133,7 +133,7 @@
 
         <h2>Q&amp;A</h2>
 
-        <h3>A DOI I know exists is showing up in the failed list.</h3>
+        <h3>A DOI I know exists is marked as not found.</h3>
         <p>Paste the DOI directly into your browser with the doi.org prefix (e.g. doi.org/10.1234/example) to confirm it resolves. If CrossRef redirects to the paper, the DOI is valid and the issue may be a trailing space or punctuation character in your list.</p>
 
         <h3>Why does Google Scholar's BibTeX link give a 403 error?</h3>
