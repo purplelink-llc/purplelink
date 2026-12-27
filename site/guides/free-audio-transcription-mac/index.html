@@ -30,7 +30,7 @@
       "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-10-30",
-      "dateModified": "2026-10-30",
+      "dateModified": "2026-12-25",
       "image": "https://purplelink.llc/assets/og/tapefolio.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/free-audio-transcription-mac/"
     },
@@ -124,7 +124,7 @@
       <div class="post-hero">
         <p class="post-date">How-to</p>
         <h1 class="post-title">Free audio transcription on a Mac with no time limit</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-30">October 30, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-30">October 30, 2026</time>, updated <time datetime="2026-12-25">December 25, 2026</time></p>
         <p class="post-lede">Most free transcription sites stop at 10 or 30 minutes. Apps that run on your own Mac do not. This guide names the free ones, says where each limit is, and shows how to transcribe a Zoom recording that Zoom itself will not transcribe.</p>
       </div>
 
@@ -143,12 +143,15 @@
             <tbody>
               <tr><td class="u-cell"><strong>Buzz</strong></td><td class="u-cell">Free, MIT license</td><td class="u-cell">None stated</td><td class="u-cell">Stays on the Mac</td></tr>
               <tr><td class="u-cell"><strong>MacWhisper (free version)</strong></td><td class="u-cell">Free; Pro is a paid upgrade</td><td class="u-cell">None stated</td><td class="u-cell">Stays on the Mac unless you turn on a cloud model</td></tr>
+              <tr><td class="u-cell"><strong>noScribe</strong></td><td class="u-cell">Free, GPL-3.0 license</td><td class="u-cell">None stated</td><td class="u-cell">Stays on the Mac</td></tr>
+              <tr><td class="u-cell"><strong>aTrain</strong></td><td class="u-cell">Free, AGPL-3.0 license</td><td class="u-cell">None stated</td><td class="u-cell">Stays on the Mac</td></tr>
               <tr><td class="u-cell"><strong>Apple Voice Memos</strong></td><td class="u-cell">Free, built in</td><td class="u-cell">None stated, but the transcript is copy-only, with no timing or speakers</td><td class="u-cell">Apple's page does not say</td></tr>
               <tr><td class="u-cell"><strong>Otter (free Basic plan)</strong></td><td class="u-cell">Free</td><td class="u-cell">30 minutes a conversation, 300 minutes a month, 3 file imports in total</td><td class="u-cell">Otter's servers</td></tr>
             </tbody>
           </table>
         </div>
-        <p>Sources, read October 30, 2026: <a href="https://github.com/chidiwilliams/buzz" rel="noopener">Buzz on GitHub</a> (release 1.4.5, August 23, 2026), <a href="https://macwhisper.com" rel="noopener">macwhisper.com</a>, <a href="https://otter.ai/pricing" rel="noopener">otter.ai/pricing</a>. Voice Memos: see <a href="/guides/export-voice-memos-transcript-mac/">our Voice Memos guide</a>. I did not run Buzz or MacWhisper for this page.</p>
+        <p>Sources, read October 30, 2026: <a href="https://github.com/chidiwilliams/buzz" rel="noopener">Buzz on GitHub</a> (release 1.4.5, August 23, 2026), <a href="https://macwhisper.com" rel="noopener">macwhisper.com</a>, <a href="https://otter.ai/pricing" rel="noopener">otter.ai/pricing</a>. Voice Memos: see <a href="/guides/export-voice-memos-transcript-mac/">our Voice Memos guide</a>. noScribe and aTrain, read December 25, 2026: <a href="https://noscribe.de/en/" rel="noopener">noscribe.de</a>, <a href="https://github.com/kaixxx/noScribe" rel="noopener">noScribe on GitHub</a>, <a href="https://github.com/aTrainTranscription/aTrain/releases/tag/v1.5.0" rel="noopener">aTrain 1.5.0 release notes</a>, <a href="https://github.com/aTrainTranscription/aTrain" rel="noopener">aTrain README</a>, <a href="https://zenodo.org/records/25098857" rel="noopener">aTrain on Zenodo</a>. I did not run Buzz or MacWhisper for this page.</p>
+        <p>Two free apps are made for research interviews. noScribe labels speakers and has an editor where the text selection follows the audio. It needs Apple silicon and macOS 14 or later, and its developer says an hour of interview takes about one to three hours to transcribe. aTrain labels speakers and has an output format for NVivo, and its README says the output imports into MAXQDA and ATLAS.ti. Version 1.5.0 brought it back to the Mac in December 2026, for Apple silicon, as a signed and notarized disk image. I did not run either one for this page.</p>
 
         <h2 id="buzz">Buzz, step by step</h2>
         <ol>
@@ -176,7 +179,7 @@
         </ul>
 
         <h2 id="paid">When a free tool is not enough</h2>
-        <p>If you need speaker labels you can check against the audio, a review screen that plays each word, or names replaced with codes before you share a transcript, those are the jobs a paid app does. <a href="/tapefolio/">Tapefolio</a>, which I make, does them on the Mac: $29.99 once after a 7-day trial of the full app. It needs macOS 26 and Apple silicon, and opens audio and video files such as Zoom's .m4a and .mp4. It can transcribe other languages with Whisper large v3 turbo; we have measured accuracy in English only. The <a href="/guides/best-mac-apps-transcription-text-to-speech-ocr/">transcription apps comparison</a> covers the paid options.</p>
+        <p>Free apps can label speakers and play the audio beside the text: noScribe does both, though its own notes say it sometimes finds more speakers than there were, so check the labels against the recording. <a href="/tapefolio/">Tapefolio</a>, which I make, puts speaker labels, a review screen that plays each word, and replacing names with codes in one Mac app. It is $29.99 once after a 7-day trial of the full app. It needs macOS 26 and Apple silicon, and opens audio and video files such as Zoom's .m4a and .mp4. It can transcribe other languages with Whisper large v3 turbo; we have measured accuracy in English only. The <a href="/guides/best-mac-apps-transcription-text-to-speech-ocr/">transcription apps comparison</a> covers the paid options.</p>
 
         <h2 id="faq">Frequently asked</h2>
         <h3>Is there a free transcription app for Mac with no time limit?</h3>
