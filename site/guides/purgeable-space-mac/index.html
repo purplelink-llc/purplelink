@@ -35,7 +35,7 @@
       },
       "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-12-14",
-      "dateModified": "2026-12-14",
+      "dateModified": "2026-12-27",
       "image": "https://purplelink.llc/assets/og/cards/guides-purgeable-space-mac.jpg",
       "mainEntityOfPage": "https://purplelink.llc/guides/purgeable-space-mac/"
     },
@@ -103,7 +103,7 @@
       "name": "Does Legroom clear purgeable space?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. Legroom's page lists what it cleans: the folders and caches you choose, leftovers of apps you remove, large, old and duplicate files you select, and temporary files. Purgeable space is not on that list. It does show the space macOS says it can clear next to the free figure."
+        "text": "No. Legroom's page lists what it cleans: the folders and caches you choose, leftovers of apps you remove, large, old and duplicate files you select, and temporary files. Purgeable space is not on that list. Under Details in the menu-bar window, it does show how much more space macOS says it can make available."
       }
     }
   ]
@@ -137,7 +137,7 @@
       <div class="post-hero">
         <p class="post-date">How-to</p>
         <h1 class="post-title">Purgeable space on a Mac: what it is and whether you can delete it</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-14">December 14, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-14">December 14, 2026</time> · Updated <time datetime="2026-12-27">December 27, 2026</time></p>
         <p class="post-lede">Purgeable space is storage macOS can reclaim when it needs room. It shows up in some free-space figures and not in others, and you cannot clear it yourself. Here is what Apple says and what to do when the disk is nearly full.</p>
       </div>
 
@@ -171,10 +171,10 @@
         </ol>
 
         <h2>Where Legroom fits</h2>
-        <p>Legroom is a menu-bar app that shows free space on the startup disk and cleans the folders you choose. It is $9.99 once after a free 7-day trial, and I make it. Three things on its page bear on this question.</p>
+        <p>Legroom is a menu-bar app that shows free space on the startup disk and cleans the folders you choose. It is $9.99 once after a free 7-day trial, and I make it. Three things in the app bear on this question.</p>
         <ul>
-          <li><strong>The menu-bar window.</strong> It shows the space available now and the space macOS says it can clear, beside the free figure on the startup disk. That second figure is the nearest match to Apple's purgeable space, so you can see how much of your headroom is something macOS may or may not reclaim.</li>
-          <li><strong>Space Map and Find Files.</strong> The Space Map draws where space went on the disk, and Find Files lists large, old and duplicate files. Both move things to the Trash only, and only what you select.</li>
+          <li><strong>The menu-bar window.</strong> The large figure is the space available on the startup disk. Under Details, it says how much is free now and how much more macOS can make available when needed. That second figure is the nearest match to Apple's purgeable space, so you can see how much of your headroom is something macOS may or may not reclaim.</li>
+          <li><strong>Space Map and Find Files.</strong> The Space Map, in the window's What's Using Space section, draws where space went on the disk, and Find Files lists large, old and duplicate files. Both move things to the Trash only, and only what you select.</li>
           <li><strong>The free space check.</strong> Since version 1.15.0, after you move items to the Trash from the Space Map, Legroom checks whether the free space came back and, if it did not, names likely reasons. Purgeable space is one of the four.</li>
         </ul>
         <p>Legroom does not clear purgeable space. Its page lists what it cleans, and that figure is not on the list. It also does not make your Mac faster, and it runs a command only for developer tools, after you confirm. Legroom's page has <a href="/legroom/">the details</a>.</p>
@@ -194,13 +194,13 @@
         <details><summary>Is purgeable space free space?</summary><div class="faq-body">Not quite. Apple&#x27;s Disk Utility help says the available figure can include purgeable space, which macOS can free up when needed. Howard Oakley tested a nearly full disk and advises not to count on it, because macOS must first identify the space and then free it.</div></details>
         <details><summary>Can I clear purgeable space myself?</summary><div class="faq-body">Apple says no. Its Disk Utility help says you cannot manually remove files designated purgeable, but macOS removes them as space is required. I found no Apple instruction for forcing it.</div></details>
         <details><summary>Why did my Mac run low on space when it showed purgeable space?</summary><div class="faq-body">Purgeable space is a potential, not a guarantee. In Howard Oakley&#x27;s test on a nearly full disk, Disk Utility reported only 22.3 MB purgeable against about 14.7 GB needed. His advice is to keep ample free space instead.</div></details>
-        <details><summary>Does Legroom clear purgeable space?</summary><div class="faq-body">No. Legroom&#x27;s page lists what it cleans: the folders and caches you choose, leftovers of apps you remove, large, old and duplicate files you select, and temporary files. Purgeable space is not on that list. It does show the space macOS says it can clear next to the free figure.</div></details>
+        <details><summary>Does Legroom clear purgeable space?</summary><div class="faq-body">No. Legroom&#x27;s page lists what it cleans: the folders and caches you choose, leftovers of apps you remove, large, old and duplicate files you select, and temporary files. Purgeable space is not on that list. Under Details in the menu-bar window, it does show how much more space macOS says it can make available.</div></details>
       </section>
 
       <section class="waitlist-section mt-cta">
         <p class="eyebrow">From the maker of this guide</p>
         <h2>Free space in your menu bar, and a check when it does not come back</h2>
-        <p>Legroom shows how much free space your Mac has, warns you before the disk fills, and tells you why space did not return after a delete. It is $9.99 once after a free 7-day trial.</p>
+        <p>Legroom shows how much free space your Mac has, warns you before the disk fills, and, after you move something to the Trash from its Space Map, checks whether the space came back. It is $9.99 once after a free 7-day trial.</p>
         <div class="waitlist-actions">
           <a class="btn btn-primary" href="/legroom/" data-track="guide_sub_click" data-track-meta="guides:purgeable-space-mac:end-page">See Legroom</a>
         </div>
