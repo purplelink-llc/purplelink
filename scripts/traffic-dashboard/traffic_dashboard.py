@@ -184,7 +184,8 @@ SITES = [
             # whole time, so the site-wide checkout rate was overstated.
             "/moderntex/",
             # Penpause: buy button (pr-checkout-btn, data-product="outbound-veil"), added 2026-10-04.
-            "/penpause/",
+            # The page was /outbound-veil/ until the rename; the window still holds views under that address.
+            "/penpause/", "/outbound-veil/",
             # Legroom: buy button (pr-checkout-btn, data-product="legroom").
             "/legroom/",
             # Keyfeel: buy button (pr-checkout-btn, data-product="keyfeel").
@@ -308,7 +309,7 @@ ADMOB_APPS = {
                      "appId": "ca-app-pub-6407975157274256~8000821000"},
 }
 ADMOB_DAYS = 7  # matches the Apple Search Ads manual reading, for a fair spend-vs-earnings comparison
-PRODUCT_PAGE_PATHS = {"/moderntex", "/penpause", "/legroom", "/keyfeel", "/tapefolio", "/lenscrib", "/lenses", "/nee", "/panely", "/summonly", "/vitae", "/suite"}
+PRODUCT_PAGE_PATHS = {"/moderntex", "/penpause", "/outbound-veil", "/legroom", "/keyfeel", "/tapefolio", "/lenscrib", "/lenses", "/nee", "/panely", "/summonly", "/vitae", "/suite"}
 AD_FUNNEL_DAYS = 7  # window for the first-touch channel funnel (adFunnel in history.json)
 
 
@@ -5390,14 +5391,15 @@ def metrics_block(m: dict | None) -> str:
 
 
 def app_funnel_report(history: dict, *, page: str, metric: str, since: str, checkout_keys: tuple,
-                      ledger_match) -> dict | None:
+                      ledger_match, old_page: str | None = None) -> dict | None:
     """One app's funnel in one place: page views, downloads, buy clicks, orders.
 
     Page views and buy clicks come from the beacon's 30-day window (topPaths, checkoutByProduct);
     downloads are per day under `metric` (counted since `since`); orders come from the Stripe
     ledger rows `ledger_match` accepts. Search Console figures are the page's own row when it is
     in the top pages list. Downloads and orders are not linked to each other, so the rate is
-    orders over downloads across the same days, never a per-person conversion.
+    orders over downloads across the same days, never a per-person conversion. `old_page` is the address the page
+    had before a rename: its views are added to the new address, and its Search Console row stands in until the new one appears.
     """
     site = (history.get("sites") or {}).get("purplelink") or {}
     latest = site.get("latest") or {}
@@ -5412,15 +5414,21 @@ def app_funnel_report(history: dict, *, page: str, metric: str, since: str, chec
         return int((by_day.get(d) or {}).get(metric, 0) or 0)
 
     last7 = [(today - dt.timedelta(days=i)).isoformat() for i in range(1, 8)]
-    views = {r["key"]: r.get("count", 0) for r in latest.get("topPaths", []) if str(r.get("key", "")).startswith(page)}
+    views: dict[str, int] = {}
+    for r in latest.get("topPaths", []):
+        key = str(r.get("key", ""))
+        if old_page and key.startswith(old_page):
+            key = page + key[len(old_page):]
+        if key.startswith(page):
+            views[key] = views.get(key, 0) + r.get("count", 0)
     clicks = sum(r.get("count", 0) for r in latest.get("checkoutByProduct", []) if r.get("key") in checkout_keys)
     now = dt.datetime.now().timestamp()
     rows = [r for r in (history.get("ledger") or {}).values() if ledger_match(r) and r.get("kind") != "refund"]
     rows30 = [r for r in rows if r.get("ts", 0) >= now - 30 * 86400]
     since_days = [d for d in day_keys if d >= since]
     orders_since = [r for r in rows if r.get("ts", 0) >= dt.datetime.fromisoformat(since).timestamp()]
-    gsc = next((r for r in (site.get("gsc") or {}).get("pages", [])
-                if f"purplelink.llc{page}" in str(r.get("key", "")) and "start" not in r["key"] and "success" not in r["key"]), None)
+    gsc = next((r for p in (page, old_page) if p for r in (site.get("gsc") or {}).get("pages", [])
+                if f"purplelink.llc{p}" in str(r.get("key", "")) and "start" not in r["key"] and "success" not in r["key"]), None)
     return {
         "views": views, "viewsTotal": sum(views.values()),
         "windowDays": int(latest.get("windowDays") or FETCH_DAYS),   # days views and clicks cover
@@ -5437,7 +5445,7 @@ def app_funnel_report(history: dict, *, page: str, metric: str, since: str, chec
 
 def outbound_veil_report(history: dict) -> dict | None:
     """Penpause: counted since 2026-10-04. `server` holds the download function's counters (from 2026-12-02)."""
-    r = app_funnel_report(history, page="/penpause", metric="ovTrialDownloads", since="2026-10-04",
+    r = app_funnel_report(history, page="/penpause", old_page="/outbound-veil", metric="ovTrialDownloads", since="2026-10-04",
                           checkout_keys=("outbound-veil",),
                           ledger_match=lambda r: r.get("product") == "outbound-veil" and r.get("kind") == "purchase")
     if r is not None:

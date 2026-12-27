@@ -222,9 +222,9 @@
   status = 410
   force = true
 
-# Penpause was renamed Penpause. Installed copies, receipts and old posts open these addresses, so they stay for good.
+# Outbound Veil was renamed Penpause. Installed copies, receipts and old posts open these addresses, so they stay for good.
 [[redirects]]
-  from = "/penpause/*"
+  from = "/outbound-veil/*"
   to = "/penpause/:splat"
   status = 301
   force = true

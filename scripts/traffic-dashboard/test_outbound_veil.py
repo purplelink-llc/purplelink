@@ -30,7 +30,22 @@ def test_weekly_chart_and_profit_line_have_it():
 def test_checkout_rate_denominator_counts_its_page():
     purplelink = next(s for s in td.SITES if s["key"] == "purplelink")
     assert "/penpause/" in purplelink["product_paths"]
+    assert "/outbound-veil/" in purplelink["product_paths"]      # its address before the rename
+    assert {"/penpause", "/outbound-veil"} <= td.PRODUCT_PAGE_PATHS
     assert "ovTrialDownloads" in [k for k, _ in purplelink["secondaries"]]
+
+
+def test_funnel_adds_views_from_the_address_before_the_rename():
+    top = [{"key": "/outbound-veil/", "count": 40}, {"key": "/penpause/", "count": 3},
+           {"key": "/outbound-veil/start/", "count": 5}, {"key": "/legroom/", "count": 9}]
+    old = {"key": "https://purplelink.llc/outbound-veil/", "count": 2}
+    new = {"key": "https://purplelink.llc/penpause/", "count": 1}
+    site = {"latest": {"topPaths": top}, "byDay": {}, "gsc": {"pages": [old]}}
+    r = td.outbound_veil_report({"sites": {"purplelink": site}})
+    assert r["views"] == {"/penpause/": 43, "/penpause/start/": 5}
+    assert r["gsc"] is old
+    site["gsc"]["pages"].append(new)
+    assert td.outbound_veil_report({"sites": {"purplelink": site}})["gsc"] is new
 
 
 def test_legroom_page_and_trial_downloads_are_tracked():
