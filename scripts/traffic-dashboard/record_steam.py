@@ -13,6 +13,9 @@ recent days; a day that no longer has a sale is kept as zeros, so the revenue ar
 range are never touched. A file that is not a Steam sales report, holds another product, or has a row outside the range
 is refused and nothing is written.
 
+Units: only copies bought on Steam ("Type" = Steam). A "Retail" row is a key being activated (press, giveaway, a key sold
+elsewhere); it is counted apart as `keys`, never as a copy sold.
+
 Money: "Net Steam Sales" is after returns, chargebacks and tax. Valve keeps 30% of it, so kept = 70%.
 """
 from __future__ import annotations
@@ -31,13 +34,13 @@ OUT_DIR = Path(os.environ.get("PURPLELINK_TRAFFIC_DIR") or Path.home() / ".purpl
 PATH = OUT_DIR / "steam_sales.json"
 VALVE_SHARE = 0.30
 GAMES = ("RubbleFront",)
-NEEDED = ("Date", "Game", "Gross Units Sold", "Chargeback/Returns", "Net Units Sold", "Gross Steam Sales (USD)",
+NEEDED = ("Date", "Type", "Game", "Gross Units Sold", "Chargeback/Returns", "Net Units Sold", "Gross Steam Sales (USD)",
           "Chargeback/Returns (USD)", "VAT/Tax (USD)", "Net Steam Sales (USD)")
 DAY = re.compile(r"^\d{4}-\d\d-\d\d$")
 
 
 def parse_report(text: str, lo: str, hi: str) -> dict[str, dict[str, dict]]:
-    """Steam's CSV -> {game: {date: {units, returned, grossUsd, returnedUsd, taxUsd, netUsd, keptCents}}}."""
+    """Steam's CSV -> {game: {date: {units, keys, returned, grossUsd, returnedUsd, taxUsd, netUsd, keptCents}}}."""
     lines = text.lstrip("\ufeff").splitlines()
     start = next((i for i, ln in enumerate(lines) if ln.replace(" ", "").startswith("Date,")), None)
     if start is None or not any("Steam Sales data" in ln for ln in lines[:start]):
@@ -60,10 +63,15 @@ def parse_report(text: str, lo: str, hi: str) -> dict[str, dict[str, dict]]:
             raise ValueError(f"row dated {r['Date']!r} is outside {lo} to {hi}")
         if r["Game"] not in GAMES:
             raise ValueError(f"unknown game {r['Game']!r}")
-        d = out.setdefault(r["Game"], {}).setdefault(r["Date"], {"units": 0, "returned": 0, "grossUsd": 0.0,
+        d = out.setdefault(r["Game"], {}).setdefault(r["Date"], {"units": 0, "keys": 0, "returned": 0, "grossUsd": 0.0,
                                                                  "returnedUsd": 0.0, "taxUsd": 0.0, "netUsd": 0.0})
-        d["units"] += int(r["Gross Units Sold"])
-        d["returned"] += abs(int(r["Chargeback/Returns"]))
+        if r["Type"] == "Retail":
+            d["keys"] += int(r["Net Units Sold"])
+        elif r["Type"] == "Steam":
+            d["units"] += int(r["Gross Units Sold"])
+            d["returned"] += abs(int(r["Chargeback/Returns"]))
+        else:
+            raise ValueError(f"unknown sale type {r['Type']!r}")
         d["grossUsd"] += float(r["Gross Steam Sales (USD)"])
         d["returnedUsd"] += abs(float(r["Chargeback/Returns (USD)"]))
         d["taxUsd"] += abs(float(r["VAT/Tax (USD)"]))
@@ -78,7 +86,8 @@ def parse_report(text: str, lo: str, hi: str) -> dict[str, dict[str, dict]]:
 
 def merge(stored: dict, fresh: dict, lo: str, hi: str, now: str) -> dict:
     games = {g: dict(days) for g, days in (stored.get("games") or {}).items()}
-    zero = {"units": 0, "returned": 0, "grossUsd": 0.0, "returnedUsd": 0.0, "taxUsd": 0.0, "netUsd": 0.0, "keptCents": 0}
+    zero = {"units": 0, "keys": 0, "returned": 0, "grossUsd": 0.0, "returnedUsd": 0.0, "taxUsd": 0.0, "netUsd": 0.0,
+            "keptCents": 0}
     for g in GAMES:
         days = games.setdefault(g, {})
         for d in [d for d in days if lo <= d <= hi]:
@@ -106,7 +115,8 @@ def main(argv: list[str] | None = None) -> int:
     new = merge(stored, fresh, a.lo, a.hi, dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))
     for g, days in new["games"].items():
         print(f"{g}: {sum(d['units'] - d['returned'] for d in days.values())} copies kept, "
-              f"${sum(d['keptCents'] for d in days.values()) / 100:.2f} after Valve's share, {len(days)} day(s) with sales")
+              f"${sum(d['keptCents'] for d in days.values()) / 100:.2f} after Valve's share, "
+              f"{sum(d.get('keys', 0) for d in days.values())} key activation(s) not counted, {len(days)} day(s)")
     if not a.dry_run:
         PATH.parent.mkdir(parents=True, exist_ok=True)
         tmp = PATH.with_suffix(".tmp")
