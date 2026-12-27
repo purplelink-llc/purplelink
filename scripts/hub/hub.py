@@ -285,7 +285,9 @@ def load_assets(p: dict) -> dict:
             tgt = assets[cur] if cur and cur in assets and not product else pending
             if line.startswith("- **Status:**"):
                 # The newest version the status line names (BatteryMeter's reads "Version 1.2.0 added ...; 1.2.1 is ...").
-                vs = re.findall(r"(?<![\d.])(\d+\.\d+(?:\.\d+)?)(?![\d.]*\d)", line.split("http")[0])
+                # The Sparkle updater's own version is not the app's ("1.19.1 updates the Sparkle updater to 2.11.1").
+                own = re.sub(r"\bSparkle(?: updater)?(?: to)? \d+(?:\.\d+)+", "", line.split("http")[0])
+                vs = re.findall(r"(?<![\d.])(\d+\.\d+(?:\.\d+)?)(?![\d.]*\d)", own)
                 if vs:
                     tgt["version"] = max(vs, key=vtuple)
             pr = re.search(r"\*\*Pricing:\*\*.*?\$(\d+(?:\.\d\d)?)", line)
