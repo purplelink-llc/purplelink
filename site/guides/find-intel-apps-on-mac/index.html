@@ -30,7 +30,7 @@
       "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-11-13",
-      "dateModified": "2026-12-22",
+      "dateModified": "2026-12-27",
       "image": "https://purplelink.llc/assets/og/cards/guides-find-intel-apps-on-mac.jpg",
       "mainEntityOfPage": "https://purplelink.llc/guides/find-intel-apps-on-mac/"
     },
@@ -149,7 +149,7 @@
       <div class="post-hero">
         <p class="post-date">How-to</p>
         <h1 class="post-title">Find the Intel apps on your Mac before macOS 28</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-13">November 13, 2026</time>, updated <time datetime="2026-12-22">December 22, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-13">November 13, 2026</time>, updated <time datetime="2026-12-27">December 27, 2026</time></p>
         <p class="post-lede">Apple says Rosetta stays available through macOS 27. From macOS 28 it covers only certain older games. Here is how to find the apps on your Mac that still need it, and what to do with each one.</p>
       </div>
 
@@ -173,7 +173,7 @@ pkgutil --files com.example.pkg</code></pre>
           <li><strong>The third</strong> lists what the installer put there. The paths are relative to the install location.</li>
         </ul>
         <p>A receipt does not list everything an app wrote later, and you should not touch anything under <code>/System</code>. For LaunchAgents, LaunchDaemons, administrator passwords and restarts, follow <a href="/guides/delete-mac-app-and-leftover-files/">how to delete a Mac app and its leftover files</a>.</p>
-        <p><a href="/legroom/">Legroom</a>, the app I make, has an Uninstaller that lists an app's files in your user Library. It shows leftovers in the system Library with a command you can copy, and it does not remove them. It does not scan as an administrator or remove kernel extensions or system files.</p>
+        <p><a href="/legroom/">Legroom</a>, the app I make, has Remove Apps (called the Uninstaller before version 1.20), which lists an app's files in your user Library. It shows leftovers in the system Library with a command you can copy, and it does not remove them. It does not scan as an administrator or remove kernel extensions or system files.</p>
 
         <h2 id="finder">Check one app in Finder</h2>
         <ol>
