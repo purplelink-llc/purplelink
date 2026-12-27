@@ -30,7 +30,7 @@
           "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
           "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-10-04",
-          "dateModified": "2026-12-16",
+          "dateModified": "2026-12-27",
           "image": "https://purplelink.llc/assets/og/scholar-utility-belt.png",
           "mainEntityOfPage": "https://purplelink.llc/guides/best-chrome-extensions-for-google-scholar/"
         },
@@ -107,7 +107,7 @@
       "name": "What does Scholar Utility Belt cost, and where does it fall short?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The core is free and open source under the ISC license. Optional Pro is $40 once, $3 a month or $20 a year, and anyone who installed before version 0.6.0 keeps the earlier features free. It works in Chrome only, its lists are strongest for business, information systems and computing venues, it does not know your library subscriptions, and it does not manage references."
+        "text": "The core is free and open source under the ISC license. Optional Pro is $40 once, $3 a month or $20 a year, and anyone who installed before version 0.6.0 keeps the earlier features free. It works in Chrome and in Firefox 140 or later, its lists are strongest for business, information systems and computing venues, it does not know your library subscriptions, and it does not manage references."
       }
     }
   ]
@@ -171,7 +171,7 @@
         <p>Those twelve cover most situations. <a href="#more-tools">Seven more extensions</a> follow, then <a href="#left-out">what I left out and why</a>.</p>
 
         <h2>Scholar Utility Belt</h2>
-        <p><strong>Cost:</strong> Free core, open source under the ISC license. Optional Pro is $40 once, $3 a month or $20 a year. <strong>Platform:</strong> Chrome only. <strong>Store listing:</strong> version 1.0.1, about 1,000 users, 4.5 out of 5 from 16 ratings.</p>
+        <p><strong>Cost:</strong> Free core, open source under the ISC license. Optional Pro is $40 once, $3 a month or $20 a year. <strong>Platform:</strong> Chrome, and Firefox 140 or later from <a href="https://addons.mozilla.org/firefox/addon/google-scholar-utility-belt/" rel="noopener">Firefox Add-ons</a>. <strong>Store listing:</strong> version 1.0.1, about 1,000 users, 4.5 out of 5 from 16 ratings.</p>
         <p>It adds badges beside each Scholar result. The project's README lists every ranking it includes, among them ABDC, FT50, UTD24, CORE, VHB, CCF, SCImago quartiles and ERA, and you can add your own list as a CSV with your own tier labels. The lists ship inside the extension, so badges need no network request. Beside them are citations per year, an "Emerging" signal for recent papers, a retraction warning and a tortured-phrase warning. The tortured-phrase warning checks each result's title and snippet against the Problematic Paper Screener's list of odd paraphrases (wording that can point to paper-mill text). The retraction warning looks up the DOI in a Retraction Watch-derived list that ships with the extension, and can ask Crossref if that list is not loaded. Author profiles get h-, m-, L-, g- and h5-index and the share of open access papers. There is also a local saved-paper library with notes and tags, BibTeX export, a query trend panel and related works.</p>
         <p>Pro adds author compare, citation lineage, extended bibliometrics (p-index, field-weighted citation impact, Relative Citation Ratio, influential citations), a narrative CV, a systematic-review workspace, a citation-graph overlay and a Publish-or-Perish-style report. Anyone who installed before version 0.6.0 keeps the features that existed then, free. Version 1.0 added a results filter for papers that have Scholar's Quick read summary, and, in Pro, reference import from RIS, BibTeX and PubMed files with a search log and risk-of-bias notes.</p>
         <p><strong>Privacy, exactly:</strong> no account, no analytics, no Purplelink server. Your library and settings stay in the extension's storage in your browser. Depending on the features you turn on, it sends lookups from your browser to public services (OpenAlex, Crossref, Unpaywall, OpenCitations, Semantic Scholar, DBLP, NIH iCite, PubMed, Europe PMC and ROR). Each lookup carries what it needs, such as a DOI, title, author name or search term. Pro licensing goes through ExtensionPay and Stripe. The extension makes no request to ExtensionPay unless you open the payment or sign-in page, and after that it sends a random per-install key to check your plan. An optional setting in Options asks Chrome for access to all sites and does nothing unless you press its button. The <a href="/scholar-utility-belt/#privacy-and-network">product page</a> lists each call, and the source is on <a href="https://github.com/BenAmpel/ScholarUtilityBelt" rel="noopener">GitHub</a>.</p>
@@ -296,7 +296,7 @@
           <li><strong>Retraction warnings?</strong> Zotero for your library, Lean Library or LibKey Nomad, and Scholar Utility Belt on results.</li>
           <li><strong>How later papers cite it?</strong> scite. <strong>Public critique?</strong> PubPeer.</li>
           <li><strong>Reaching Scholar from other sites?</strong> Google Scholar Button.</li>
-          <li><strong>Not on Chrome?</strong> Scholar Utility Belt does not run elsewhere. Zotero Connector and LibKey Nomad list Firefox, Edge or Safari versions.</li>
+          <li><strong>Not on Chrome?</strong> Scholar Utility Belt also has a Firefox version. Zotero Connector and LibKey Nomad list Firefox, Edge or Safari versions.</li>
         </ul>
 
         <h2>A setup that holds up</h2>
@@ -322,7 +322,7 @@
         <h3>Which extension should I use to save papers from Google Scholar to a reference manager?</h3>
         <p>Use the connector for the manager you already have: Zotero Connector, the Paperpile extension or Mendeley Web Importer. Zotero's documentation describes a two-step route for several papers at once: star them in Scholar, then export from My Library. Scholar Utility Belt keeps a local saved list and exports BibTeX, but it is not a reference manager.</p>
         <h3>What does Scholar Utility Belt cost, and where does it fall short?</h3>
-        <p>The core is free and open source under the ISC license. Optional Pro is $40 once, $3 a month or $20 a year, and anyone who installed before version 0.6.0 keeps the earlier features free. It works in Chrome only, its lists are strongest for business, information systems and computing venues, it does not know your library subscriptions, and it does not manage references.</p>
+        <p>The core is free and open source under the ISC license. Optional Pro is $40 once, $3 a month or $20 a year, and anyone who installed before version 0.6.0 keeps the earlier features free. It works in Chrome and in Firefox 140 or later, its lists are strongest for business, information systems and computing venues, it does not know your library subscriptions, and it does not manage references.</p>
 
         <h2>Related guides</h2>
         <ul>
@@ -338,12 +338,12 @@
       <section class="waitlist-section">
         <p class="eyebrow">From the maker of these tools</p>
         <h2>Searching Google Scholar every day?</h2>
-        <p>Scholar Utility Belt is a Chrome extension that adds journal ranking badges, citation velocity, author metrics and retraction warnings beside Scholar results, with a local saved-paper library. The core is free and open source. The ranking lists ship inside the extension.</p>
+        <p>Scholar Utility Belt is a browser extension that adds journal ranking badges, citation velocity, author metrics and retraction warnings beside Scholar results, with a local saved-paper library. The core is free and open source. The ranking lists ship inside the extension.</p>
         <div class="waitlist-actions">
           <a class="btn btn-primary" href="/scholar-utility-belt/">See Scholar Utility Belt</a>
           <a class="btn btn-ghost" href="https://chromewebstore.google.com/detail/scholar-utility-belt/omcogfcgldfmihfogbffflbocdbjockn?utm_source=purplelink-guide" target="_blank" rel="noopener noreferrer">Chrome Web Store</a>
         </div>
-        <p class="waitlist-fine-print">Chrome only. Free core. Optional Pro from $20 a year. Strongest for business, information systems and computing venues. It does not find full text or manage references.</p>
+        <p class="waitlist-fine-print">Chrome, and Firefox 140 or later. Free core. Optional Pro from $20 a year. Strongest for business, information systems and computing venues. It does not find full text or manage references.</p>
       </section>
     </main>
 
