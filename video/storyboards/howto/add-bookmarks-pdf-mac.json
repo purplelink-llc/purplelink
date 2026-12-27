@@ -1,0 +1,105 @@
+{
+ "id": "howto-add-bookmarks-pdf-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Add bookmarks to a PDF on Mac (make a clickable table of contents)",
+ "short_title": "Add a clickable table of contents to a PDF on Mac",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://www.mac-forums.com/threads/bookmarks-made-in-preview-not-recognized-by-other-applications-like-acrobat.321802/",
+  "https://forums.macrumors.com/threads/see-with-preview-macos-created-bookmarks-in-pdfs.2228201/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "osascript -l JavaScript \"$HOWTO_REPO/video/howto/fixtures/modernpaper/add-bookmarks-pdf-mac/bookmarks.js\" \"$HOWTO_REPO/video/howto/fixtures/modernpaper/add-bookmarks-pdf-mac/allotment handbook.pdf\"",
+    "output": "6 pages, 0 bookmarks"
+   },
+   {
+    "cmd": "plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -o '\"TB_[A-Za-z]*Bookmark\" *: *\"[^\"]*\"' | cut -d'\"' -f4",
+    "output": "Add bookmark to current page\nRemove bookmark from current page"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/preview/bookmark-pdf-pages-prvw1087/mac"
+  ],
+  "notes": "Run 2026-12-27 on macOS 27.2.1 with Preview 11.0. Run 1 reads the invented allotment handbook.pdf (reportlab, six pages, three parts, no author) through PDFKit: it has no outline, so no bookmarks. Run 2 reads Preview's own English toolbar strings for bookmarks: add to, and remove from, the current page. Apple's Preview guide page (macOS 27 version, read 2026-12-27) lists adding, viewing, going to and deleting a bookmark, and gives no step for naming one; the video says only that. Preview was not driven, so the video does not say how Preview stores a bookmark. Demand: a Mac-Forums thread (2015, answered 200 and read 2026-12-27) and a MacRumors thread (2020, read in a browser 2026-12-27) have people whose Preview bookmarks did not show in PDF Expert or Acrobat; both predate the current macOS, so the video does not repeat that as a fact about today. The topic bank's Apple Community thread 255678099 now redirects to the support home page and is dropped. Ask Different threads 125480 and 242105 describe the same need but do not answer 200 to the gate and are not cited. ModernPaper: the live page (Version 1.4.0, read 2026-12-27) says 'Add page numbers, Bates numbers, watermarks, a logo and bookmarks'. Steps come from the 1.1.0 release notes ('Add a bookmark for the page you are on (Command-D), then rename or delete it from the table of contents') and from Sources/Recto/MainMenu.swift, BookmarkTools.swift and SidebarView.swift (Pages > Add Bookmark, a name field, an Add button, Rename and Delete in the Contents list's context menu). Picture: no-contents.jpg is a real capture of the released ModernPaper 1.4.0 (build 353) made with scripts/howto_mp_capture.sh, showing the invented file with an empty Contents list, scaled from 1200 to 1800 px wide and cropped to 1800x1012. No after state is shown, because no launch option adds a bookmark with a chosen name."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF bookmarks",
+   "title": "A long PDF with no contents list",
+   "sub": "Give it one you can click.",
+   "narration": "You have a long PDF, and there is no list of chapters to click. Here is how to add one."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ osascript -l JavaScript bookmarks.js 'allotment handbook.pdf'",
+    "6 pages, 0 bookmarks",
+    "$ plutil -extract en json -o - Localizable.loctable | grep 'TB_.*Bookmark'",
+    "Add bookmark to current page",
+    "Remove bookmark from current page"
+   ],
+   "narration": "This handbook has three parts, but the file holds no bookmarks. Look in Preview's own toolbar words, and it offers two things. Add a bookmark to the current page, or remove it."
+  },
+  {
+   "type": "cause",
+   "text": "Preview marks a page so you can come back to it. Apple's guide has no step for naming the mark.",
+   "narration": "In Preview, a bookmark is a way back to a page. Apple's guide covers adding one, viewing it, and deleting it. It gives no step for naming one after a chapter."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "ModernPaper",
+   "lines": [
+    "Go to the page where a chapter starts",
+    "Choose Pages > Add Bookmark",
+    "Type the chapter's name, then click Add",
+    "Repeat for each chapter"
+   ],
+   "ui": "Control-click a name in Contents to rename or delete it.",
+   "narration": "Open the PDF in ModernPaper and go to the page where a chapter starts. Open the Pages menu and choose Add Bookmark. Type the chapter's name, then click Add. Repeat that for each chapter. To change one later, Control-click its name in the Contents list."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Add bookmarks, page numbers and watermarks. Runs on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/add-bookmarks-pdf-mac/no-contents.jpg",
+   "narration": "ModernPaper is a PDF reader for the Mac. Here is the same handbook before its first bookmark, with the Contents list still empty. It also adds page numbers and watermarks, and it needs no account. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "No chapters?",
+   "before": "6 pages, 0 bookmarks",
+   "after": "Choose Pages > Add Bookmark"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Add chapters\nto a PDF",
+   "lines": [
+    "6 pages, 0 bookmarks"
+   ],
+   "hl": "0 bookmarks"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Add bookmarks to a PDF",
+   "img": "video/assets/howto/modernpaper/add-bookmarks-pdf-mac/no-contents.jpg",
+   "zoom": 1.5,
+   "pos": "0% 45%"
+  }
+ }
+}

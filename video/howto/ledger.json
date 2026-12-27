@@ -2336,5 +2336,37 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-add-bookmarks-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-27",
+  "title": "Add bookmarks to a PDF on Mac (make a clickable table of contents)",
+  "long_id": "owTzSwLU_yc",
+  "short_id": "TzBg49j5SKk",
+  "link_arm": "A",
+  "link_utm_content": "howto-add-bookmarks-pdf-mac",
+  "short_utm_content": "howto-add-bookmarks-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://www.mac-forums.com/threads/bookmarks-made-in-preview-not-recognized-by-other-applications-like-acrobat.321802/",
+   "https://forums.macrumors.com/threads/see-with-preview-macos-created-bookmarks-in-pdfs.2228201/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "owTzSwLU_yc",
+    "caption_id": "AUieDabPBHVKZ7bAF3W8FW0w9gJjTDjSY4_WNexdSxfSyw-__0GQe_tu"
+   },
+   "short": {
+    "video_id": "TzBg49j5SKk",
+    "caption_id": "AUieDaY9If6GdboYM0pqPF8d7Z3WfVn6dJNu-FJIxuRhFJpKRFP-C3Xm"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-add-bookmarks-pdf-mac-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
