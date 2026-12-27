@@ -17,7 +17,12 @@ import { getStore } from "@netlify/blobs";
 export const SCHEMA_VERSION = 2;
 // Every app that may send counts. netlify/functions/track.mjs builds its meta pattern from this list; a new app adds its slug here.
 export const APP_SLUGS_ALL = ["moderntex", "modernpaper", "tapefolio", "keyfeel", "legroom", "outbound-veil", "lenscrib", "lenses",
-  "nee", "panely", "summonly", "vitae", "batterymeter"];
+  "nee", "panely", "summonly", "vitae", "batterymeter", "globepin"];
+// GlobePin (iOS, from 1.6.0): where a new install stops on the way to a filled map. Each at most once per install, each with
+// its own random id, `at` rounded to noon UTC, never a trial id; only from App Store copies that saw the notice. No other app
+// may send these, and GlobePin may send nothing else but app_first_launch. docs/app-trial-counts.md, "GlobePin".
+export const GLOBEPIN_EVENTS = ["app_scan_start", "app_scan_denied", "app_scan_empty", "app_scan_done", "app_added_1_9", "app_added_10_49",
+  "app_added_50_plus", "app_start_by_hand", "app_example", "app_first_place", "app_share", "app_paywall"];
 export const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // How far back a client time is believed (the longest an app holds an unsent event: its 45-day trial plus a margin) and
 // how far ahead (clock skew). Outside that the receipt time is used and the record says so (atClamped).

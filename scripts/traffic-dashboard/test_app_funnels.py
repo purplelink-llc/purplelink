@@ -1,4 +1,4 @@
-"""Legroom and Vitae get the same funnel block Outbound Veil has: views, downloads, buy clicks, orders."""
+"""Legroom and Vitae get the same funnel block Penpause has: views, downloads, buy clicks, orders."""
 import sys, time
 import os, tempfile
 os.environ.setdefault("PURPLELINK_TRAFFIC_DIR", tempfile.mkdtemp(prefix="traffic-test-"))   # never touch the real archive
@@ -100,8 +100,8 @@ def test_print_panely_and_summonly_say_what_is_and_is_not_measured(capsys):
 
 
 def test_summonly_update_rows_never_show_under_outbound_veil(capsys):
-    # The Outbound Veil block has no update counter. Summonly's update rows stay with Summonly, and any file that is
-    # not Summonly's (a Panely or Outbound Veil DMG in the same store) is dropped from Summonly's own list.
+    # The Penpause block has no update counter. Summonly's update rows stay with Summonly, and any file that is
+    # not Summonly's (a Panely or Penpause DMG in the same store) is dropped from Summonly's own list.
     h = _two_apps_history({"a": _row("summonly")})
     h["appStats"] = {"summonly": {"updates": {"Summonly-1.3.1.dmg": 1, "Summonly-1.4.0.dmg": 3, "Panely-1.0.0.dmg": 9},
                                   "public": {}, "buyer": {}, "byDay": {}}}

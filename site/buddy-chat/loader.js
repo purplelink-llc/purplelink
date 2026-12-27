@@ -41,11 +41,15 @@
   // Words on the button (2026-12-22): a face alone does not say what it opens. An app's own page names the app; pages
   // in other languages get the short form, since only the English is written.
   var APPS = {
-    "moderntex": "ModernTex", "outbound-veil": "Outbound Veil", "legroom": "Legroom", "keyfeel": "Keyfeel",
+    "moderntex": "ModernTex", "penpause": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel",
     "tapefolio": "Tapefolio", "panely": "Panely", "summonly": "Summonly", "lenscrib": "Lenscrib", "nee": "Née",
-    "modernpaper": "ModernPaper", "suite": "the Mac Suite"
+    "modernpaper": "ModernPaper", "suite": "the Mac Suite", "lenses": "Lenses", "vitae": "Vitae"
   };
   function words() {
+    try { // chat.js keeps this tab's conversation for an hour, so the button says it is still there
+      var kept = JSON.parse(sessionStorage.getItem("buddy-chat-tab") || "null");
+      if (kept && Date.now() - kept.at < 3600000 && /^en\b/i.test(document.documentElement.lang || "en")) return "Continue chat (AI)";
+    } catch (e) {}
     if (!/^en\b/i.test(document.documentElement.lang || "en")) return "Buddy (AI)";
     if (window.matchMedia && window.matchMedia("(max-width: 760px)").matches) return "Ask Buddy (AI)"; // room for one line
     var m = /^\/([a-z-]+)\/(?:index\.html)?$/.exec(location.pathname);
@@ -109,6 +113,17 @@
       onScroll();
     } catch (e) {}
 
+    // Fetch the panel's script as soon as someone reaches for the button, so the first click opens it at once. This is
+    // only our own static file: no session starts and nothing is counted until the click.
+    var warm = function () {
+      if (warm.done || window.BuddyChat) return;
+      warm.done = true;
+      var l = document.createElement("link");
+      l.rel = "preload"; l.as = "script"; l.href = BASE + "chat.js";
+      document.head.appendChild(l);
+    };
+    ["pointerenter", "focus", "touchstart"].forEach(function (t) { btn.addEventListener(t, warm, { passive: true }); });
+
     var loading = false;
     btn.addEventListener("click", function () {
       if (window.BuddyChat) { window.BuddyChat.toggle(btn); return; }
@@ -117,6 +132,7 @@
       var s = document.createElement("script");
       s.src = BASE + "chat.js";
       s.onload = function () { window.BuddyChat.toggle(btn); };
+      s.onerror = function () { loading = false; s.remove(); }; // the next click tries again
       document.head.appendChild(s);
     });
   }

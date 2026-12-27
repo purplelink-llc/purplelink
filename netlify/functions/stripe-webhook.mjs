@@ -237,7 +237,7 @@ export const BLOB_DELIVERED_PRODUCTS = new Map([
   ["kit-social",        { name: "The Agent Posting Playbook kit",    successPath: "/kits/success/" }],
   ["moderntex",         { name: "ModernTex for macOS",               successPath: "/moderntex/success/" }],
   ["moderntex-seats",   { name: "ModernTex for macOS (license seats)",   successPath: "/moderntex/success/" }],
-  ["outbound-veil",     { name: "Outbound Veil for macOS",           successPath: "/outbound-veil/success/" }],
+  ["outbound-veil",     { name: "Penpause for macOS",           successPath: "/penpause/success/" }],
   ["legroom",           { name: "Legroom for macOS",                 successPath: "/legroom/success/" }],
   ["keyfeel",           { name: "Keyfeel for macOS",                 successPath: "/keyfeel/success/" }],
   ["tapefolio",         { name: "Tapefolio for macOS",               successPath: "/tapefolio/success/" }],
@@ -251,7 +251,7 @@ export const BLOB_DELIVERED_PRODUCTS = new Map([
   ["vitae",             { name: "Vitae for macOS",                   successPath: "/vitae/plus/success/" }],
   ["panely",          { name: "Panely for macOS",                successPath: "/panely/success/" }],
   ["summonly",          { name: "Summonly for macOS",                successPath: "/summonly/success/" }],
-  // Mac Suite: ModernTex + Outbound Veil + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae for life. /suite/success/
+  // Mac Suite: ModernTex + Penpause + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae for life. /suite/success/
   // lists all eleven downloads and asks vitae-license.mjs for the lifetime Vitae key.
   ["app-suite",         { name: "the Purplelink Mac Suite",          successPath: "/suite/success/" }],
   // Custom bundles: any 2 or any 3 of the eleven Suite parts, one fixed price (netlify/lib/bundles.mjs). The same page
@@ -597,7 +597,7 @@ export function issueModernTexLicense(sessionId, index) {
 
 /**
  * Every license key a paid session is entitled to, as [{ slug, label, key }]. ModernTex has its own scheme
- * (MTX1); Outbound Veil and Legroom share PurplelinkLicenseV1 (netlify/lib/license.mjs). Keyfeel (KFL1) and
+ * (MTX1); Penpause and Legroom share PurplelinkLicenseV1 (netlify/lib/license.mjs). Keyfeel (KFL1) and
  * Tapefolio (TFL1), Panely (PNL1) and Summonly (SML1) each have their own scheme, keyed on the buyer's address, and are added by the caller. The Mac
  * Suite entitles all of them; a custom bundle (`apps` = its chosen parts, comma-separated) entitles only those. Keys are derived from the session id, so every caller gets the same key.
  * An entry is left out, never faked, when its signing secret is not configured.
@@ -733,11 +733,11 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
   const reviewHtmlBlock = reviewApp ? `<p>${reviewAsk}</p>` : "";
   // Mac Suite: say what is on the page, since one link carries six things.
   const suiteText = isSuite
-    ? `That page has eleven things: the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae key ` +
+    ? `That page has eleven things: the ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae key ` +
       `(for life; in Vitae open Settings, then License, paste it and click Activate). the Vitae app is a download from the same page.\n\n`
     : "";
   const suiteHtml = isSuite
-    ? `<p>That page has eleven things: the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae key ` +
+    ? `<p>That page has eleven things: the ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae key ` +
       `(for life; in Vitae open Settings, then License, paste it and click Activate). the Vitae app is a download from the same page.</p>`
     : "";
   // Custom bundle: name the chosen parts, and say that the page lists those and nothing else.
@@ -755,8 +755,8 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
     : "";
   const bundleText = bundleLine ? `${bundleLine}\n\n` : addonLine ? `${addonLine}\n\n` : "";
   const bundleHtml = bundleLine ? `<p>${bundleLine}</p>` : addonLine ? `<p>${addonLine}</p>` : "";
-  // Outbound Veil: the one step new users trip on is macOS Accessibility, so point at the setup guide.
-  const startUrl = `${SITE_ORIGIN}/outbound-veil/start/`;
+  // Penpause: the one step new users trip on is macOS Accessibility, so point at the setup guide.
+  const startUrl = `${SITE_ORIGIN}/penpause/start/`;
   const startText = productKey === "outbound-veil"
     ? `New to it? The first ten minutes, including the macOS Accessibility permission:\n${startUrl}\n\n`
     : "";
@@ -838,7 +838,7 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
   // Lenses: its key is in the generic keys block (shared PurplelinkLicenseV1 scheme, LN1), so this is the one practical note.
   // It goes to anyone whose purchase includes Lenses: the app itself, the Suite, or a custom bundle that has it.
   const isLenses = productKey === "lenses" || parts.has("lenses");
-  const lensesNote = "Lenses needs macOS 14 or later on an Apple silicon Mac. It is a menu bar app with an Open at Login option in its menu. " +
+  const lensesNote = "Lenses needs macOS 14 or later on an Apple silicon Mac. It is a menu bar app. Settings, General has a switch to open it at login. " +
     "Lenses has no account and sends nothing about your displays; the only network request it makes is the update check.";
   const lensesText = isLenses ? lensesNote + "\n\n" : "";
   const lensesHtml = isLenses ? `<p>${lensesNote}</p>` : "";

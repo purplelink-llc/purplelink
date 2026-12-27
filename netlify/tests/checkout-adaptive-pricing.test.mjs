@@ -28,7 +28,7 @@ const { seatUnitCents, seatTotalCents } = await import("../lib/seats.mjs");
 const { bundleCents } = await import("../lib/bundles.mjs");
 
 // product key -> { body, cents } where cents is the expected unit amount, or null for a product priced by a
-// Stripe Price (Outbound Veil, Legroom), which the session cannot show.
+// Stripe Price (Penpause, Legroom), which the session cannot show.
 const MAC_APPS = {
   "moderntex": { body: {}, cents: 1999 },
   "keyfeel": { body: {}, cents: 999 },

@@ -36,7 +36,7 @@ import { visitorId } from "../lib/visitor.mjs";
 import { decide, readCookie, withCookies, OWNER_COOKIE, countryCode } from "../lib/visitor-cookie.mjs";
 export { countryCode };
 import { isSynthetic } from "../lib/synthetic.mjs";
-import { eventV2, noteWriteFailure, APP_SLUGS_ALL, UUID_V4_RE } from "../lib/app-events.mjs";
+import { eventV2, noteWriteFailure, APP_SLUGS_ALL, GLOBEPIN_EVENTS, UUID_V4_RE } from "../lib/app-events.mjs";
 import { STORE as BX_STORE, MAX_BX_BYTES, PAGE_HOSTS, normalizePath, sanitizeBatch, recordBatch } from "../lib/behaviour.mjs";
 
 const BOT_RE = /bot|spider|crawl|slurp|bingpreview|headless|lighthouse|preview|facebookexternalhit|embedly/i;
@@ -64,7 +64,9 @@ export const APP_EVENTS = new Set(["app_first_launch", "app_trial_end", "app_tri
 export const APP_SLUGS = APP_SLUGS_ALL;
 export const APP_META_RE = new RegExp(`^(?:${APP_SLUGS.join("|")}):[A-Za-z0-9.-]{1,24}$`);
 export function appRecord(b, now = Date.now()) {
-  if (!b || !APP_EVENTS.has(b.t) || typeof b.m !== "string" || !APP_META_RE.test(b.m)) return null;
+  if (!b || typeof b.m !== "string" || !APP_META_RE.test(b.m)) return null;
+  const allowed = b.m.startsWith("globepin:") ? b.t === "app_first_launch" || GLOBEPIN_EVENTS.includes(b.t) : APP_EVENTS.has(b.t);
+  if (!allowed) return null;
   return { type: b.t, meta: b.m, host: "app", path: "", ts: now };
 }
 

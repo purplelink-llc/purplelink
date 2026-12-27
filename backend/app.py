@@ -36,6 +36,17 @@ end
 
 app = modal.App("purplelink-latextools")
 
+# Debian security fixes for packages that come with Modal's base image (libpng, expat, freetype, zlib, OpenSSL ...):
+# apt_install only fetches the packages it names. Modal caches a layer by its text, so change the date to refresh it.
+# It goes after pip_install: a layer placed before it would reinstall the Python packages, and loose pins would move.
+SYSTEM_PATCH_DATE = "2026-12-24"
+SYSTEM_PATCH = (
+    f"echo system packages as of {SYSTEM_PATCH_DATE}"
+    " && apt-get update -qq"
+    " && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq -o Dpkg::Options::=--force-confold"
+    " && rm -rf /var/lib/apt/lists/*"
+)
+
 # Pinned TeX Live + toolchain image.
 image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -63,9 +74,9 @@ image = (
     .pip_install(
         # Web stack pinned explicitly so the resolved starlette and multipart are known and scannable
         # (security baseline 2026-10-16: fastapi 0.115.2 forced starlette 0.40.0 with open advisories).
-        "fastapi[standard]==0.143.3",
-        "starlette==1.8.0",
-        "python-multipart==0.0.32",
+        "fastapi[standard]==0.163.2",
+        "starlette==1.11.2",
+        "python-multipart==0.0.35",
         "anyio>=4.14.2",
         "idna>=3.15",
         "python-docx==1.1.2",
@@ -77,8 +88,9 @@ image = (
         "pdfplumber==0.11.11",
         "pdf2image==1.17.1",
         "pillow>=13.0.0,<14",
-        "pypdf==6.21.4",   # PDF annotation rendering
+        "pypdf==7.4.2",   # PDF annotation rendering
     )
+    .run_commands(SYSTEM_PATCH)
     # Append paranoid hardening to the texmf config via the Debian texmf.d
     # mechanism, then verify it took effect at build time (fail the build if not).
     .add_local_file("texmf.cnf", "/etc/texmf/texmf.d/99-hardening.cnf", copy=True)
@@ -104,7 +116,8 @@ image = (
 opendataloader_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("openjdk-17-jre-headless")
-    .pip_install("opendataloader-pdf>=2.4,<3")
+    .pip_install("opendataloader-pdf==2.4.7")   # exact: a newer release changes the Markdown it writes
+    .run_commands(SYSTEM_PATCH)
     .run_commands(
         "java -version",
         # Fail the build loudly if the bundled JAR is missing.
@@ -222,6 +235,13 @@ def _buddy_claims() -> DurableDict:
     durable copy so a claim outlives the Dict's 7-day expiry. Built per call
     so it follows buddy_dict and durable_volume when tests swap them."""
     return DurableDict(buddy_dict, durable_volume, "buddy-claims", key_prefix="claim:")
+
+
+def _buddy_flags() -> DurableDict:
+    """The `flag:` keys of buddy_dict (chat on or off, the 20% code), with a durable copy: a quiet week used to
+    expire them, which turned the code off and would have turned a switched-off chat back on.
+    scripts/buddy_flag.py writes both copies."""
+    return DurableDict(buddy_dict, durable_volume, "buddy-flags", key_prefix="flag:")
 
 # Lifecycle email automation — post-purchase tips/review-request/win-back
 # sequence, driven entirely by lifecycle_email_sweep() below.
@@ -5267,7 +5287,7 @@ def web():
 
     def _buddy_on() -> bool:
         try:
-            return buddy_dict.get("flag:enabled", True) is not False
+            return _buddy_flags().get("flag:enabled", True) is not False
         except Exception:
             return False
 
@@ -5275,7 +5295,7 @@ def web():
         """The 20% code (docs/designs/buddy-coupon.md) is live only once Ben's flag says so (scripts/buddy_flag.py
         coupon on, after the Stripe coupon exists), the chat is on and the Stripe key is set. Fails closed."""
         try:
-            return (buddy_dict.get("flag:coupon", False) is True and _buddy_on()
+            return (_buddy_flags().get("flag:coupon", False) is True and _buddy_on()
                     and bool(_stripe_account.checkout_secret_key()))
         except Exception:
             return False
@@ -5434,12 +5454,14 @@ def web():
             return JSONResponse({"reply": _buddy.OFF_LINE, "off": True})
         if _buddy.looks_like_injection(turns[-1]):
             _buddy_strike(request, "injection")
+        if _buddy.has_card(turns[-1]):
+            return JSONResponse({"reply": _buddy.CARD_LINE})
         # An ask for a discount is answered here, before the model: the offer is a button the server checks, and
         # the model never makes or writes a code. It does not count toward the conversation's length limit.
-        if _buddy.is_coupon_ask(turns[-1]):
-            if _coupon_live():
-                return JSONResponse({"reply": _buddy.COUPON_OFFER_LINE, "offer": "coupon"})
-            return JSONResponse({"reply": _buddy.NO_DEALS_LINE})
+        # While the code is off, the question goes to the model, which knows the student and bundle prices.
+        coupon_live = _coupon_live()
+        if coupon_live and _buddy.is_coupon_ask(turns[-1]):
+            return JSONResponse({"reply": _buddy.COUPON_OFFER_LINE, "offer": "coupon"})
 
         convo_key = f"convo:{convo}"
         try:
@@ -5453,7 +5475,8 @@ def web():
                                  "limited": True})
 
         messages = _buddy.build_messages(turns, state.get("replies") or [])
-        reserve = _buddy.estimate_cost(len(json.dumps(messages)) + len(_buddy.facts()) + len(_buddy.VOICE) + 3000)
+        reserve = _buddy.estimate_cost(len(json.dumps(messages)) + len(_buddy.facts()) + len(_buddy.NOTES)
+                                       + len(_buddy.VOICE) + 3000)
         try:
             if not _buddy.reserve_spend(buddy_dict, reserve):
                 return JSONResponse({"reply": _buddy.nap_line(buddy_dict, reserve), "off": True})
@@ -5463,7 +5486,8 @@ def web():
         actual = 0.0
         try:
             async with _hx.AsyncClient() as c:
-                reply, usage = await _buddy.ask_model(c, api_key, messages, _buddy.page_name(body.get("page")))
+                reply, usage = await _buddy.ask_model(c, api_key, messages, _buddy.page_name(body.get("page")),
+                                                      coupon_live)
             actual = _buddy.usage_cost(usage)
             # Prompt caching on the facts block: logged per call, so its savings at real traffic can be read.
             logger.info("buddy chat usage: in=%s cache_read=%s cache_write=%s out=%s cost=$%.5f",
@@ -5478,16 +5502,17 @@ def web():
         if reply is None:
             return JSONResponse({"reply": _buddy.ERROR_LINE})
 
-        screened = _buddy.screen_reply(reply)
-        if screened != reply[:1500]:
+        # Only a leaked instruction is the visitor's doing. The filter's other catches are Buddy's own mistakes, and an
+        # off-topic question is just a question, so neither may shut out an address that a whole campus can share.
+        reply, why = _buddy.screen(reply)
+        if why:
+            logger.warning("buddy reply replaced: %s", why)
+        if why == "leak":
             _buddy_strike(request, "screened")
-        if screened == _buddy.NO_DEALS_LINE and _coupon_live():
-            screened = _buddy.NO_DEALS_LIVE_LINE
-        elif screened.startswith(_buddy.REFUSAL_START):
-            _buddy_strike(request, "off_topic")
-        reply = screened
+        if why == "deal" and coupon_live:
+            reply = _buddy.NO_DEALS_LIVE_LINE
         state["n"] += 1
-        state["replies"] = (state.get("replies") or [])[-(_buddy.HISTORY_TURNS - 1):] + [reply]
+        state["replies"] = (state.get("replies") or [])[-(_buddy.HISTORY_TURNS - 1):] + [[_buddy.turn_key(turns[-1]), reply]]
         state["expires"] = _time_module.time() + _buddy.CONVO_TTL_SECONDS
         buddy_dict[convo_key] = state
         return JSONResponse({"reply": reply})
@@ -6919,7 +6944,7 @@ def _sessions_with_later_purchase(entries) -> set:
 
 
 @app.function(
-    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").add_local_python_source("latextools").add_local_python_source("stripe_account"),
+    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").run_commands(SYSTEM_PATCH).add_local_python_source("latextools").add_local_python_source("stripe_account"),
     timeout=900,
     secrets=[stripe_secret, stripe_secret_new, subscribe_secret],
 )
@@ -6964,7 +6989,7 @@ def backfill_buyer_ledger(max_pages: int = 200) -> dict:
 
 
 @app.function(
-    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").add_local_python_source("latextools").add_local_python_source("stripe_account"),
+    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").run_commands(SYSTEM_PATCH).add_local_python_source("latextools").add_local_python_source("stripe_account"),
     schedule=modal.Cron("0 14 * * *"),  # daily, 14:00 UTC — mid-morning US
     timeout=600,
     secrets=[resend_secret, subscribe_secret, stripe_secret, stripe_secret_new],

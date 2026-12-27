@@ -6,9 +6,9 @@
 #   bash scripts/product_shots/modernpaper_capture.sh <fixtures dir> <out dir>
 #   MP_CAP_DIR=/private/tmp/mp-product-shots bash scripts/howto_mp_capture.sh clean
 #
-# Fixtures come from modernpaper_fixtures.py (invented documents only). Every state is reached with the app's own
+# Fixtures come from modernpaper_fixtures.py (invented documents only). The before and after shots use the app's own
 # launch options, so nothing is typed or clicked. Stops at the first failure.
-# Read mode (--read) opens a second window and the shot helper takes the first one, so there is no Read mode still.
+# Read mode (--read) opens a second window and the shot helper takes the first one, so that still is taken by hand.
 # --window-snapshot is not used: it draws the window without the PDF layer.
 set -euo pipefail
 FIX="${1:?fixtures dir}"; OUT="${2:?out dir}"
@@ -27,12 +27,12 @@ shot() {    # shot <name> <file> [app args...]
   bash "$CAP" shot "$file" "$OUT/$name.png" 8 -- "$@"
 }
 
-shot hero      "$FIX/paper-marked.pdf" --sidebar outline --theme normal --app-appearance dark
-shot pages     "$FIX/paper-marked.pdf" --sidebar pages --theme normal --app-appearance dark --layout twoPage
-shot midnight  "$FIX/paper.pdf" --theme midnight --app-appearance dark --layout twoPage
+# hero, read and search are taken by hand from the same copy, because each needs one menu command:
+#   hero    paper-marked.pdf --sidebar outline --theme normal --app-appearance dark, then View > Show Comments
+#   read    paper-marked.pdf --read
+#   search  File > Search a Folder… on the "Reading list" folder
 shot before    "$FIX/interview.pdf" --theme normal --app-appearance dark
 bash "$CAP" redact "$FIX/interview.pdf" "$FIX/interview-redacted" \
   "Delphine Arkwright,d.arkwright@example.edu,(555) 014-2297,Henrik,Salgado"
 shot after     "$FIX/interview-redacted.pdf" --theme normal --app-appearance dark
-shot docx      "$FIX/draft.docx" --theme normal --app-appearance dark
 echo "done: $OUT"

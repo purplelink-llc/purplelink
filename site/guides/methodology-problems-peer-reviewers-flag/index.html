@@ -31,7 +31,7 @@
           "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "mainEntityOfPage": "https://purplelink.llc/guides/methodology-problems-peer-reviewers-flag/",
           "datePublished": "2026-09-24",
-          "dateModified": "2026-12-16",
+          "dateModified": "2026-12-27",
           "image": "https://purplelink.llc/assets/og/why-it-matters.png",
           "about": { "@id": "https://purplelink.llc/guides/methodology-problems-peer-reviewers-flag/#terms" }
         },
@@ -319,7 +319,7 @@
           <p>The <dfn>multiple comparisons problem</dfn> is that the chance of at least one false positive rises with every additional test run at the same significance threshold.</p>
           <p><strong>Why reviewers care.</strong> At α = .05, each test of a true null hypothesis has a 5% chance of a false positive. Across 20 independent tests, the chance of at least one is 1 − 0.95<sup>20</sup>, about 64%, and the expected number of false positives is one. Reviewers count the tests, including those implied by tables, and compare that number to the number of starred cells.</p>
           <p><strong>How it shows up.</strong> A sentence such as: <q>We correlated each of the 12 personality facets with each of the 8 outcome measures. Significant correlations are marked with an asterisk in Table 3.</q> That is 96 tests, and about five would reach p &lt; .05 by chance.</p>
-          <p><strong>How to fix it.</strong> Say how many tests you ran and apply a correction that fits your goal. To control the chance of any false positive (the familywise error rate), use Bonferroni or Holm's step-down procedure, which never rejects fewer hypotheses than Bonferroni (<a href="#ref-holm-1979">Holm, 1979</a>). When you are screening many hypotheses and can tolerate a known proportion of false discoveries, control the false discovery rate with the Benjamini-Hochberg procedure (<a href="#ref-benjamini-1995">Benjamini &amp; Hochberg, 1995</a>). Better still, designate a few primary comparisons in advance, so the correction applies to a short list.</p>
+          <p><strong>How to fix it.</strong> Say how many tests you ran and apply a correction that fits your goal. To control the chance of any false positive (the familywise error rate), use the Bonferroni correction: fix the family of <var>m</var> tests in advance, test each at α / <var>m</var>, and report the unadjusted <var>p</var> values alongside the verdicts (<a href="#ref-dunn-1961">Dunn, 1961</a>). When you are screening many hypotheses and can tolerate a known proportion of false discoveries, control the false discovery rate with the Benjamini-Hochberg procedure (<a href="#ref-benjamini-1995">Benjamini &amp; Hochberg, 1995</a>). Better still, designate a few primary comparisons in advance, so the correction applies to a short list.</p>
         </section>
 
         <h2 id="samples-and-generalization">Samples and generalization</h2>
@@ -440,13 +440,13 @@
           <li id="ref-crameri-2020">Crameri, F., Shephard, G. E., &amp; Heron, P. J. (2020). The misuse of colour in science communication. <em>Nature Communications, 11</em>.</li>
           <li id="ref-deangelis-2004">De Angelis, C., Drazen, J. M., Frizelle, F. A., Haug, C., Hoey, J., Horton, R., et al. (2004). Clinical trial registration: A statement from the International Committee of Medical Journal Editors. <em>New England Journal of Medicine, 351</em>(12), 1250–1251.</li>
           <li id="ref-dodge-2019">Dodge, J., Gururangan, S., Card, D., Schwartz, R., &amp; Smith, N. A. (2019). Show your work: Improved reporting of experimental results. <em>Proceedings of EMNLP-IJCNLP 2019</em>.</li>
+          <li id="ref-dunn-1961">Dunn, O. J. (1961). Multiple comparisons among means. <em>Journal of the American Statistical Association, 56</em>(293), 52–64.</li>
           <li id="ref-gelman-2013">Gelman, A., &amp; Loken, E. (2013). The garden of forking paths: Why multiple comparisons can be a problem, even when there is no "fishing expedition" or "p-hacking" and the research hypothesis was posited ahead of time. Unpublished manuscript, Department of Statistics, Columbia University.</li>
           <li id="ref-gelman-2014">Gelman, A., &amp; Loken, E. (2014). The statistical crisis in science. <em>American Scientist, 102</em>(6), 460–465.</li>
           <li id="ref-head-2015">Head, M. L., Holman, L., Lanfear, R., Kahn, A. T., &amp; Jennions, M. D. (2015). The extent and consequences of p-hacking in science. <em>PLoS Biology, 13</em>(3).</li>
           <li id="ref-henderson-2018">Henderson, P., Islam, R., Bachman, P., Pineau, J., Precup, D., &amp; Meger, D. (2018). Deep reinforcement learning that matters. <em>Proceedings of the AAAI Conference on Artificial Intelligence (AAAI-18)</em>.</li>
           <li id="ref-henrich-2010">Henrich, J., Heine, S. J., &amp; Norenzayan, A. (2010). The weirdest people in the world? <em>Behavioral and Brain Sciences, 33</em>(2–3), 61–83.</li>
           <li id="ref-hoenig-2001">Hoenig, J. M., &amp; Heisey, D. M. (2001). The abuse of power: The pervasive fallacy of power calculations for data analysis. <em>The American Statistician, 55</em>(1), 19–24.</li>
-          <li id="ref-holm-1979">Holm, S. (1979). A simple sequentially rejective multiple test procedure. <em>Scandinavian Journal of Statistics, 6</em>(2), 65–70.</li>
           <li id="ref-icmje">International Committee of Medical Journal Editors. <em>Recommendations for the Conduct, Reporting, Editing, and Publication of Scholarly Work in Medical Journals</em>, section on clinical trial registration. icmje.org.</li>
           <li id="ref-ioannidis-2005">Ioannidis, J. P. A. (2005). Why most published research findings are false. <em>PLoS Medicine, 2</em>(8), e124.</li>
           <li id="ref-kapoor-2023">Kapoor, S., &amp; Narayanan, A. (2023). Leakage and the reproducibility crisis in machine-learning-based science. <em>Patterns, 4</em>(9).</li>
@@ -510,7 +510,7 @@
           <p class="footer-head">Products</p>
           <ul>
             <li><a href="/moderntex/">ModernTex</a></li>
-            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
             <li><a href="/vitae/">Vitae</a></li>
             <li><a href="/legroom/">Legroom</a></li>
             <li><a href="/keyfeel/">Keyfeel</a></li>

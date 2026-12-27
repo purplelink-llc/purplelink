@@ -1,0 +1,128 @@
+{
+ "id": "howto-word-to-pdf-offline",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Convert Word to PDF on Mac without Word (nothing uploaded)",
+ "short_title": "Word to PDF on Mac without Word",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forum.keyboardmaestro.com/t/convert-word-docs-in-folder-to-pdf/38020"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "textutil -info \"$HOWTO_REPO/video/howto/fixtures/modernpaper/word-to-pdf-offline/report.docx\"",
+    "output": "Type:  Office Open XML format"
+   },
+   {
+    "cmd": "textutil -convert pdf \"$HOWTO_REPO/video/howto/fixtures/modernpaper/word-to-pdf-offline/report.docx\" 2>&1",
+    "output": "Invalid output format."
+   },
+   {
+    "cmd": "plutil -convert json -o - /System/Applications/Preview.app/Contents/Info.plist | grep -c -i wordprocessingml",
+    "output": "0"
+   },
+   {
+    "cmd": "plutil -convert json -o - /System/Applications/TextEdit.app/Contents/Info.plist | grep -o 'org.openxmlformats.wordprocessingml.document' | sort -u",
+    "output": "org.openxmlformats.wordprocessingml.document"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO\"'/video/howto/fixtures/modernpaper/word-to-pdf-offline/report.pdf\")).pageAtIndex(0).string.js' | head -2",
+    "output": "Tern Point Ferry: Winter Timetable\nFrom 4 January the ferry runs six crossings a day between Tern Point and"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/textedit/create-open-and-convert-documents-txtee6663a0e/mac",
+   "https://support.apple.com/guide/pages/open-or-close-a-document-tancdeedb11c/mac",
+   "https://support.apple.com/guide/pages/export-to-word-pdf-or-another-file-format-tance1161f26/mac"
+  ],
+  "notes": "Run 2026-12-24 on macOS 27.2.1; scripts/howto_gate.py re-runs every command. Runs 1 and 2: macOS's textutil reads the Word file but has no PDF output. Run 3: Preview's Info.plist names no Word format. Run 4: TextEdit's does. The free route is from Apple's pages, read 2026-12-24: TextEdit opens Microsoft Word documents and has File > Export as PDF; Pages opens .docx files and has File > Export To. Neither was clicked for this video. The advice to check the layout is advice, not a measured result. Run 5 reads report.pdf, which ModernPaper 1.3.1 wrote by opening report.docx the way Finder and the Open panel do and saving it through the document's own Save, run by the app's --convert-check launch option on a throwaway llc.purplelink.modernpaper.howtocap.handtest copy of the 1.3.1 release app (ModernPaper-1.3.1.dmg), opened in the background. Its report: 'report.docx opened untitled true pages>0 true subtitle true notice true', 'report.docx free save true', 'report.docx original same true', 'report.docx copy removed true' (its other lines failed only because the folder held no other corpus files). report.docx is an invented ferry notice made with textutil, with empty core properties. Picture: opened.jpg is the live page's own real capture of version 1.1.0 with an invented Word draft open (site/assets/modernpaper-screens/docx-1920.webp), cropped to 1800x1012 from the top; the Mac was locked, so no fresh window capture was possible. The app scene claims only what https://purplelink.llc/modernpaper/ (Version 1.3.1, read 2026-12-24) states: 'A .docx file opens as a PDF, converted on your Mac. A bar at the top says nothing was uploaded. Save the file to keep the PDF.' and the seven-day trial. Sources: the topic bank's two Apple Community threads redirect to the support home page, so a Keyboard Maestro forum thread replaces them (200, read 2026-12-24): a Mac user wants .docx files turned into PDFs and finds a converter's result loses formatting; replies suggest TextEdit's PDF export and warn that Word's online export uploads the document."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Word to PDF",
+   "title": "A Word file, and no Word on this Mac",
+   "sub": "You need a PDF, without uploading it.",
+   "narration": "Someone sends you a Word file and wants it back as a PDF. There is no Word on this Mac, and you would rather not upload it to a website."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ textutil -info report.docx",
+    "Type:  Office Open XML format",
+    "$ textutil -convert pdf report.docx",
+    "Invalid output format."
+   ],
+   "narration": "The Mac's own text converter can read the file. Ask it for a PDF, and it says invalid output format."
+  },
+  {
+   "type": "cause",
+   "text": "Preview does not open Word files. Another app has to open the document first, then save the PDF.",
+   "narration": "Preview does not open Word files either. Another app has to open the document first, and then save it as a PDF. Your Mac already has one."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "TextEdit, already on your Mac",
+   "lines": [
+    "Open TextEdit",
+    "File > Open",
+    "Choose the .docx",
+    "File > Export as PDF",
+    "Open the PDF and check the layout"
+   ],
+   "ui": "More layout to keep? In Pages: File > Export To, then PDF.",
+   "narration": "Open TextEdit. Choose File, Open, and pick the Word file. Then choose File, Export as PDF. TextEdit is a simple editor, so open the PDF and check the layout. For a longer document, use Pages: choose File, Export To, then PDF."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "A Word file opens as a PDF, converted on your Mac. Save the file to keep the PDF.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/word-to-pdf-offline/opened.jpg",
+   "narration": "If you do this often, ModernPaper is a PDF reader that opens a Word file as a PDF. The conversion happens on your Mac, and a bar at the top says nothing was uploaded. Save the file to keep the PDF. Try it free for seven days."
+  },
+  {
+   "type": "check",
+   "label": "Terminal: the PDF ModernPaper saved",
+   "ok": "Real text in the PDF",
+   "lines": [
+    "$ osascript -l JavaScript -e '…pageAtIndex(0).string…' report.pdf",
+    "Tern Point Ferry: Winter Timetable"
+   ],
+   "narration": "Ask the Mac for the text in the PDF that ModernPaper saved. The heading from the Word file is there, as real text you can search."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "No Word?",
+   "before": "Invalid output format.",
+   "after": "File > Export as PDF"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Word to PDF\nwithout Word?",
+   "lines": [
+    "Invalid output format."
+   ],
+   "hl": "Invalid output format."
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Open a Word file as a PDF",
+   "img": "video/assets/howto/modernpaper/word-to-pdf-offline/opened.jpg",
+   "zoom": 1.3,
+   "pos": "0% 10%"
+  }
+ }
+}

@@ -175,7 +175,7 @@ def repo_private(repo):
 
 
 def main():
-    for path in ("/guides/before-you-paste-client-notes-into-chatgpt/", "/guides/what-ai-tools-leave-on-your-mac/", "/moderntex/", "/outbound-veil/", "/tapefolio/"):
+    for path in ("/guides/before-you-paste-client-notes-into-chatgpt/", "/guides/what-ai-tools-leave-on-your-mac/", "/moderntex/", "/penpause/", "/tapefolio/"):
         check(f"GET {path} is 200", page_200(path))
     check("checkout: unknown product refused", checkout_error({"product": "nope"}, "unknown_product"))
     check("checkout: 3 seats refused (invalid_seats, 400)", checkout_error({"product": "moderntex-seats", "seats": 3}, "invalid_seats", 400))

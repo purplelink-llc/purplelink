@@ -8,9 +8,9 @@ from common import SITE, ORIGIN, EMOJI, page_of, canonical, jsonld_blocks, walk,
 URL = "/batterymeter/"
 # The appcast and zips are not in site/ any more: they live in the batterymeter-files Blobs store and are served by
 # netlify/functions/batterymeter-download.mjs (see netlify/tests/batterymeter-download.test.mjs). The facts of the
-# published 1.4.1 zip are pinned here so the page text still has to match them.
-ZIP_SHA256 = "a0bd930f9ff7caabe538e15c7eb643ebc3b633cd4f937e2c24ec2d17d2dc0b2e"
-ZIP_BYTES = 1344487
+# published 1.5.0 zip are pinned here so the page text still has to match them.
+ZIP_SHA256 = "93839358d000a4432a3e6b1f6cd0a6d1059f9518f77d0e77aac6ee2ccc5e25c6"
+ZIP_BYTES = 1894502
 TOML = SITE.parent / "netlify.toml"
 
 
@@ -47,10 +47,10 @@ class BatteryMeterPage(unittest.TestCase):
         self.assertEqual(float(app["offers"]["price"]), 0)
         self.assertEqual(app["offers"]["priceCurrency"], "USD")
         self.assertEqual(app["applicationCategory"], "UtilitiesApplication")
-        self.assertEqual(app["softwareVersion"], "1.4.1")
+        self.assertEqual(app["softwareVersion"], "1.5.0")
         self.assertEqual(app["operatingSystem"], "macOS 13.0 or later")
         self.assertEqual(app["fileSize"], "%d bytes" % ZIP_BYTES)
-        self.assertEqual(app["downloadUrl"], ORIGIN + "/batterymeter/BatteryMeter-1.4.1.zip")
+        self.assertEqual(app["downloadUrl"], ORIGIN + "/batterymeter/BatteryMeter-1.5.0.zip")
         types = {d.get("@type") for d in self.nodes}
         self.assertIn("BreadcrumbList", types)
         self.assertIn("FAQPage", types)
@@ -74,7 +74,7 @@ class BatteryMeterPage(unittest.TestCase):
                              re.fullmatch(r"/batterymeter/BatteryMeter-[0-9.]+\.zip", h), h)
 
     def test_download_link_and_tracking(self):
-        links = re.findall(r'<a [^>]*href="/batterymeter/BatteryMeter-1\.4\.1\.zip"[^>]*>', self.text)
+        links = re.findall(r'<a [^>]*href="/batterymeter/BatteryMeter-1\.5\.0\.zip"[^>]*>', self.text)
         self.assertGreaterEqual(len(links), 2)
         for tag in links:
             self.assertIn('data-track="download"', tag)
@@ -98,23 +98,20 @@ class BatteryMeterPage(unittest.TestCase):
     def test_images_exist_and_samples_say_so(self):
         for src in re.findall(r'(?:src|srcset)="(/batterymeter/img/[^"\s,]+)', self.text):
             self.assertTrue((SITE / src.lstrip("/")).is_file(), src)
-        for n in ("sample-draining", "sample-low", "sample-full"):
-            alt = re.search(r'<img src="/batterymeter/img/%s-1120\.webp"[^>]*alt="([^"]*)"' % n, self.text).group(1)
+        for n in ("bar-draining-720", "bar-low-720", "sample-apps-720"):
+            alt = re.search(r'<img src="/batterymeter/img/%s\.webp"[^>]*alt="([^"]*)"' % n, self.text).group(1)
             self.assertIn("Sample values", alt)
 
     def test_consumers_section(self):
         m = re.search(r'<section [^>]*aria-labelledby="power-h">(.*?)</section>', self.text, re.S)
         self.assertIsNotNone(m)
         body = text_of(m.group(1))
-        self.assertIn("Using the most power", body)
+        self.assertIn("using the most power", body)
         self.assertIn("relative score, not watts", body)
         self.assertIn("Force Quit asks first", body)
         self.assertIn("Cancel is the default", body)
-        alt = re.search(r'<img src="/batterymeter/img/sample-consumers-1120\.webp"[^>]*alt="([^"]*)"', m.group(1)).group(1)
-        self.assertIn("Sample values", alt)
-        self.assertRegex(m.group(1), r'sample-consumers-1120\.webp"[^>]*width="1120" height="776" loading="lazy"')
-        for n in ("sample-consumers-1120", "sample-consumers-560"):
-            self.assertTrue((SITE / "batterymeter" / "img" / (n + ".webp")).is_file())
+        self.assertIn("estimate of its watts from its processor use", body)
+        self.assertNotIn("does not measure how many watts one app uses", self.text)  # untrue since 1.4.2
 
     def test_consumers_faq_and_no_network_claim(self):
         faq = [d for d in self.nodes if d.get("@type") == "FAQPage"][0]
@@ -152,7 +149,7 @@ class BatteryMeterPage(unittest.TestCase):
 
     def test_update_check_toggle_stated_everywhere(self):
         sentence = ("A menu item, Check for updates automatically, turns the daily check off. "
-                    "With it off, the app makes no network request until you choose Check for updates.")
+                    "With it off, the app checks for a new version only when you choose Check for updates.")
         faq = [d for d in self.nodes if d.get("@type") == "FAQPage"][0]
         answers = {q["name"]: q["acceptedAnswer"]["text"] for q in faq["mainEntity"]}
         self.assertIn(sentence, answers["Does it send anything?"])
@@ -174,7 +171,7 @@ class BatteryMeterPage(unittest.TestCase):
     def test_download_line_matches_zip(self):
         self.assertIn(ZIP_SHA256, self.text)
         self.assertIn("{:,} bytes".format(ZIP_BYTES), self.text)
-        self.assertIn("Version 1.4.1, released October 24, 2026", self.text)
+        self.assertIn("Version 1.5.0, released December 26, 2026", self.text)
         self.assertNotIn("404 KB", self.text)
         self.assertNotIn("464,618", self.text)
 

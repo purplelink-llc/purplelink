@@ -1,4 +1,4 @@
-// Daily at 14:00 UTC: send the Outbound Veil trial reminders that are due. See outbound-veil-reminder.mjs.
+// Daily at 14:00 UTC: send the Penpause trial reminders that are due. See outbound-veil-reminder.mjs.
 import { sendDueReminders } from "./outbound-veil-reminder.mjs";
 
 export default async function handler() {

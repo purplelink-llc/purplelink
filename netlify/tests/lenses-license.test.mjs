@@ -1,4 +1,4 @@
-// Lenses uses the shared PurplelinkLicenseV1 scheme (prefix LN1, slug "lenses"), like Née, Legroom and Outbound Veil.
+// Lenses uses the shared PurplelinkLicenseV1 scheme (prefix LN1, slug "lenses"), like Née, Legroom and Penpause.
 // Run with: node --test netlify/tests/lenses-license.test.mjs
 
 import { test } from "node:test";

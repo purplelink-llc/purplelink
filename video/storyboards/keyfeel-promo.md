@@ -2,7 +2,7 @@
 
 Target: about 30 seconds including the Purplelink bumpers (product cut about 26 s). 16:9 for the site and YouTube, 9:16 for Shorts, Reels and TikTok. An 8 second silent hero loop and a poster for the Keyfeel page. Facts come only from `site/keyfeel/index.html`, `site/llms.txt` and `docs/products/keyfeel.md`. No statistics, ratings, testimonials or user counts.
 
-Footage: real captures of the running app (version 1.2.0), taken with `screencapture`: each Settings tab as a window capture, and the menu-bar dropdown as a region capture of the menu plus the Keyfeel icon, set on the bar's own colour (neighbouring menu-bar icons removed). Nothing is drawn or generated. Sound: the app's own CC0 recordings (tactile, Cherry MX Brown, dome, mouse, brush scroll), mixed into a short bed and ducked under the narration. Voice: en-GB-SoniaNeural, as the Legroom and Outbound Veil promos.
+Footage: real captures of the running app (version 1.2.0), taken with `screencapture`: each Settings tab as a window capture, and the menu-bar dropdown as a region capture of the menu plus the Keyfeel icon, set on the bar's own colour (neighbouring menu-bar icons removed). Nothing is drawn or generated. Sound: the app's own CC0 recordings (tactile, Cherry MX Brown, dome, mouse, brush scroll), mixed into a short bed and ducked under the narration. Voice: en-GB-SoniaNeural, as the Legroom and Penpause promos.
 
 ## 0. Title card (about 1.2 s)
 - **Sees:** app icon, "Keyfeel", "Real keyboard-switch sounds as you type."
@@ -45,4 +45,4 @@ Footage: real captures of the running app (version 1.2.0), taken with `screencap
 - **Ends:** the bumper closes with the product URL.
 
 ## Media for the site
-`site/assets/video/keyfeel-poster.webp` (1920x1080, from the 16:9 cut), `keyfeel-hero.mp4`, `keyfeel-hero.webm` and `keyfeel-hero-poster.webp` (1280x720), same pattern as Outbound Veil.
+`site/assets/video/keyfeel-poster.webp` (1920x1080, from the 16:9 cut), `keyfeel-hero.mp4`, `keyfeel-hero.webm` and `keyfeel-hero-poster.webp` (1280x720), same pattern as Penpause.

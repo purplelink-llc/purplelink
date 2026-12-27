@@ -103,6 +103,60 @@ class OutputWatch(unittest.TestCase):
         rows = ow.run_checks({"checks": [YT]}, NOW, fetch=fetch)
         self.assertEqual(rows[0]["status"], "ok")
 
+    def offsite(self, files, now, uploaded=lambda paths: True):
+        """files: {name: size}. One readable cloud folder and one that does not exist."""
+        with tempfile.TemporaryDirectory() as d:
+            for name, size in files.items():
+                (Path(d) / name).write_bytes(b"x" * size)
+            c = {"key": "backup:offsite", "kind": "cloud_backup", "folders": [d, d + "/missing"], "label": "B", "max_hours": 52}
+            return ow.check_cloud_backup(c, now, uploaded=uploaded)
+
+    def test_offsite_backup(self):
+        now = dt.datetime(2026, 12, 25, 12, 0).astimezone()
+        full = "home-full-essentials-2026-12-%s.tar.gz"
+        self.assertEqual(self.offsite({full % 25: 5}, now)["status"], "ok")
+        self.assertEqual(self.offsite({full % 20: 5, "home-delta-2026-12-24.tar.gz": 3}, now)["status"], "ok")
+        self.assertEqual(self.offsite({full % 22: 5}, now)["status"], "stale")
+        # what really happened: fresh bulk archives and orphan deltas, no essentials
+        real = {"home-full-bulk-2026-12-23.tar.gz.paaa": 9, "home-full-bulk-2026-12-23.tar.gz.paab": 4, "home-delta-2026-12-25.tar.gz": 3}
+        r = self.offsite(real, now)
+        self.assertEqual(r["status"], "unchecked")   # the other folder could not be read
+        with tempfile.TemporaryDirectory() as d:
+            for n in real:
+                (Path(d) / n).write_bytes(b"x")
+            r = ow.check_cloud_backup({"key": "k", "folders": [d], "max_hours": 52}, now, uploaded=lambda p: True)
+            self.assertEqual(r["status"], "stale")
+
+    def test_offsite_backup_incomplete_or_not_uploaded(self):
+        now = dt.datetime(2026, 12, 25, 12, 0).astimezone()
+        p = "home-full-essentials-2026-12-25.tar.gz.p"
+        old = {"home-full-essentials-2026-12-20.tar.gz": 5}
+        self.assertEqual(self.offsite({p + "aaa": 9, p + "aab": 9, p + "aac": 4}, now)["status"], "ok")
+        for broken in ({p + "aaa": 9}, {p + "aaa": 9, p + "aac": 4}, {p + "aab": 4}, {p + "aaa": 9, p + "aab": 9}):   # a part is missing
+            self.assertEqual(self.offsite({**old, **broken}, now)["status"], "stale", broken)
+        full25 = "home-full-essentials-2026-12-25.tar.gz"
+        self.assertEqual(self.offsite({**old, full25: 4}, now)["status"], "ok")
+        not_up = lambda paths: not any("12-25" in x.name for x in paths)
+        self.assertEqual(self.offsite({**old, full25: 4}, now, not_up)["status"], "stale")
+
+    def test_file_age(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "state.json"
+            c = {"key": "local:x", "kind": "file_age", "path": str(p), "label": "X", "max_hours": 2}
+            self.assertEqual(ow.run_checks({"checks": [c]}, NOW)[0]["status"], "stale")  # missing
+            p.write_text("{}")
+            import os
+            for hours, want in ((1, "ok"), (3, "stale")):
+                t = NOW.timestamp() - hours * 3600
+                os.utime(p, (t, t))
+                self.assertEqual(ow.run_checks({"checks": [c]}, NOW)[0]["status"], want)
+
+    def test_registry_watches_every_daily_video_channel(self):
+        # Lift While You Lose missed four days in December 2026 and nothing noticed: it was not in the registry.
+        reg = json.loads((ROOT / "scripts" / "output-watch-registry.json").read_text())
+        keys = {c["key"] for c in reg["checks"]}
+        self.assertLessEqual({"yt:liftwhileyoulose", "yt:longdiagonal", "local:storage-check"}, keys)
+
     def test_registry_does_not_track_aita(self):
         # AITA was killed (2026-12-17); the live registry dropped it, so the repo copy must not bring it back.
         reg = (ROOT / "scripts" / "output-watch-registry.json").read_text().lower()
