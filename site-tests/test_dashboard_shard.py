@@ -82,4 +82,18 @@ def test_plan_sends_only_changes(tmp_path):
     assert sent == ["data/s/traffic_daily/2026-12.json"]           # closed months did not change
     assert p["final"]["files"] == ["index.html"] and p["final"]["remove"] == []
     state["data/all.json"] = "old"
-    assert ds.plan(b, state)["final"]["remove"] == ["data/all.json"]
+    assert ds.plan(b, state)["final"]["remove"] == []   # only the owner may delete, so dropped paths are listed
+    assert ds.plan(b, state)["final"]["stale"] == ["data/all.json"]
+
+
+def test_plan_caps_page_code_batches_and_keeps_the_switch_files_last(tmp_path):
+    root = _build(tmp_path / "b", _bundle())
+    ds.shard(root)
+    (root / "js").mkdir()
+    for name, size in {"big": 270_000, "a": 150_000, "b": 120_000, "c": 60_000, "d": 40_000}.items():
+        (root / f"js/{name}.js").write_text("x" * size)
+    p = ds.plan(root, {})
+    assert sorted(p["final"]["files"]) == ["data/index.json", "index.html"]
+    assert all(x["bytes"] <= ds.BATCH_BYTES or len(x["files"]) == 1 for x in p["dataBatches"])
+    sent = [f for x in p["dataBatches"] for f in x["files"]] + p["final"]["files"]
+    assert sorted(sent) == sorted(ds.build_files(root))   # every changed file exactly once
