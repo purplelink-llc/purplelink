@@ -986,7 +986,7 @@ def html_lifecycle_trial_features(*, unsubscribe_url: str, **_ignored) -> str:
     <li><strong>A table from a spreadsheet.</strong> Paste cells from Excel
     or Google Sheets into the Table Editor and get booktabs LaTeX back.</li>
   </ul>
-  <p><strong>New in 2.1:</strong> Insert &gt; Theorem-like Environment adds a
+  <p><strong>New in 2.1:</strong> LaTeX &gt; Insert &gt; Theorem-like Environment adds a
   theorem, lemma or proof and sets up amsthm for you; File &gt; Export &gt;
   Project as ZIP collects everything a journal or arXiv upload needs; and a
   setting in Settings &gt; Compile builds the .tex file you are looking at
