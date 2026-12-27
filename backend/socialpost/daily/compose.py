@@ -190,7 +190,7 @@ def _options(units: list[str], fmt: str, platform: str = "") -> list[list[str]]:
 
 # Mastodon has no ranked feed and search is opt-in, so a public post is found through its hashtags. At most two,
 # CamelCase (screen readers read #AcademicChatter as words), from this fixed list only (Ben, oa13, 2026-12-08).
-MASTODON_APP_TAGS = {"moderntex": "LaTeX", "penpause": "Privacy", "tapefolio": "Transcription",
+MASTODON_APP_TAGS = {"moderntex": "LaTeX", "penpause": "Privacy", "outbound-veil": "Privacy", "tapefolio": "Transcription",
                      "lenscrib": "StockPhotography", "modernpaper": "PDF", "vitae": "AcademicChatter",
                      "paper-review": "AcademicChatter", "latex-errors": "LaTeX", "legroom": "macOS",
                      "keyfeel": "macOS", "panely": "macOS", "summonly": "macOS", "batterymeter": "macOS",

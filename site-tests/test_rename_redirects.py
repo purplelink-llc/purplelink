@@ -1,6 +1,6 @@
 """Outbound Veil was renamed Penpause: every old address must reach the new page, and the new page must not redirect.
 The rename's search-and-replace once rewrote the rule's own `from`, so /penpause/* pointed at itself
-(Netlify ignores such a rule) and every old address would have been a 404."""
+and every old address would have been a 404."""
 import re
 import tomllib
 import unittest
