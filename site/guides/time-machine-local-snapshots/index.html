@@ -108,7 +108,7 @@
       "name": "Do local snapshots use up my free space?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Apple says your Mac counts the space used by snapshots as available storage, and removes them as space is needed. However, other tools can report different figures, because the blocks stay in use until the snapshot is deleted."
+        "text": "Apple says your Mac counts the space used by snapshots as available storage, and removes them as space is needed. However, the blocks that a snapshot keeps stay in use until that snapshot is deleted."
       }
     }
   ]
@@ -179,20 +179,20 @@
         </ol>
         <p>These steps are for macOS Ventura 13 and later. <a href="https://support.apple.com/en-us/102154" rel="noopener">Apple's page</a> also covers older versions. Do not skip the last step, because your Mac will not back up automatically until you change the setting back.</p>
 
-        <h3>2. Disk Utility: one snapshot at a time</h3>
-        <p>In the same snapshot table, select a snapshot and click the Delete Snapshot button, and note that Oakley warns there is no undo. He says you can safely remove all Time Machine snapshots from a volume except the most recent one, and that removing the last one could make your next backup a full one. Keep snapshots made by other apps unless you know what depends on them.</p>
+        <h3>2. Disk Utility: choose which to delete</h3>
+        <p>In the same snapshot table, select one or more snapshots and click the Delete Snapshot button. Oakley warns that there is no undo. He says you can safely remove all Time Machine snapshots from a volume except the most recent one, and that removing the last one could make your next backup a full one. Keep snapshots made by other apps unless you know what depends on them.</p>
 
         <h3>3. Terminal</h3>
         <p>The <code>tmutil</code> manual lists two commands for removing snapshots. The first deletes the snapshots for one date on all mounted disks, and you replace the example date with one from your list:</p>
         <pre><code>tmutil deletelocalsnapshots 2026-12-27-101500</code></pre>
-        <p>Give it <code>/</code> instead of a date and it deletes all local Time Machine snapshots on the startup disk. The other command, <code>tmutil thinlocalsnapshots</code>, asks macOS to reclaim an amount of space by thinning snapshots. I did not run either command, and you cannot undo what they delete.</p>
+        <p>Give it <code>/</code> instead of a date and it deletes all local Time Machine snapshots on the startup disk. The other command, <code>tmutil thinlocalsnapshots</code>, asks macOS to reclaim an amount of space by thinning snapshots. The manual says that several verbs require root and Full Disk Access privileges, but it does not say whether these two do. I did not run either command, and you cannot undo what they delete.</p>
 
         <h2 id="turn-off">How to turn them off</h2>
-        <p><a href="https://support.apple.com/guide/mac-help/mh35933/mac" rel="noopener">Apple's Mac Help</a> says local snapshots are stored only on APFS disks (the file system Macs use) and only when Back Up Automatically is selected in Time Machine settings. To stop new hourly snapshots, set Backup Frequency to Manually and leave it there. The cost is that Time Machine stops backing up to your backup disk automatically, and you have to start each backup yourself. Apple also describes a separate snapshot that is saved before installing a macOS update.</p>
+        <p><a href="https://support.apple.com/guide/mac-help/mh35933/mac" rel="noopener">Apple's Mac Help</a> says local snapshots are stored only on APFS disks (the file system Macs use) and only when Back Up Automatically is selected in Time Machine settings. To stop the hourly snapshots, set Backup Frequency to Manually and leave it there. Oakley writes that Time Machine also makes snapshots with every backup, which means a backup that you start yourself may still create one. The cost is that Time Machine stops backing up to your backup disk automatically, and you have to start each backup yourself. Apple also describes a separate snapshot that is saved before installing a macOS update.</p>
         <p>For most people the better choice is to keep backups automatic and let the snapshots expire.</p>
 
         <h2>If space still does not come back</h2>
-        <p>Snapshots are one of several reasons for this, and the guide on <a href="/guides/mac-storage-full-after-deleting-files/">storage that stays full after deleting files</a> has a check for each one, including the Trash and snapshots on external disks. <a href="/guides/purgeable-space-mac/">Purgeable space on a Mac</a> explains why two tools can report different free space, and <a href="/guides/mac-system-data-huge/">the System Data guide</a> covers the other large items.</p>
+        <p>Snapshots are only one possible reason. The guide on <a href="/guides/mac-storage-full-after-deleting-files/">storage that stays full after deleting files</a> has a check for each reason, including the Trash and snapshots on external disks. <a href="/guides/purgeable-space-mac/">Purgeable space on a Mac</a> explains why two tools can report different free space, and <a href="/guides/mac-system-data-huge/">the System Data guide</a> covers the other large items.</p>
 
         <h2>Where Legroom fits</h2>
         <p>Legroom is a menu-bar app for disk space that I make, and it is $9.99 once after a free 7-day trial. You do not need it for any of the steps above.</p>
@@ -219,7 +219,7 @@
         <details><summary>How big are Time Machine local snapshots?</summary><div class="faq-body">It depends on how much has changed on the disk since each snapshot was taken. The tmutil list commands print names and dates without sizes, and the figures are in Disk Utility. There, choose View, Show APFS Snapshots, then add the Private Size and Cumulative Size columns.</div></details>
         <details><summary>Is it safe to delete Time Machine local snapshots?</summary><div class="faq-body">macOS deletes them by itself after 24 hours or when space is needed. If you delete one by hand, you lose that restore point and you cannot undo the deletion. Howard Oakley advises keeping the most recent Time Machine snapshot.</div></details>
         <details><summary>How do I turn off Time Machine local snapshots?</summary><div class="faq-body">Apple says local snapshots are stored only when automatic backups are on. In Time Machine settings, click Options and set Backup Frequency to Manually. After that, your backups no longer run automatically.</div></details>
-        <details><summary>Do local snapshots use up my free space?</summary><div class="faq-body">Apple says your Mac counts the space used by snapshots as available storage, and removes them as space is needed. However, other tools can report different figures, because the blocks stay in use until the snapshot is deleted.</div></details>
+        <details><summary>Do local snapshots use up my free space?</summary><div class="faq-body">Apple says your Mac counts the space used by snapshots as available storage, and removes them as space is needed. However, the blocks that a snapshot keeps stay in use until that snapshot is deleted.</div></details>
       </section>
 
       <section class="waitlist-section mt-cta">
