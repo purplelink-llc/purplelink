@@ -2305,5 +2305,36 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-extra-brace-or-forgotten-right-align-line-break",
+  "app": "moderntex",
+  "date": "2026-12-27",
+  "title": "Extra }, or forgotten \\right in LaTeX on Mac (add \\right. and \\left.)",
+  "long_id": "TxrBwtdbJRg",
+  "short_id": "b5EJHrLPLig",
+  "link_arm": "A",
+  "link_utm_content": "howto-extra-brace-or-forgotten-right-align-line-break",
+  "short_utm_content": "howto-extra-brace-or-forgotten-right-align-line-break-short",
+  "affiliate": null,
+  "sources": [
+   "https://www.physicsforums.com/threads/how-do-i-split-equations-in-latex.221803/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "TxrBwtdbJRg",
+    "caption_id": "AUieDabx2vhZfZEjQfiF5jGWCBZSw7U_F7C38SktVQGg4c3wufpfpFM0"
+   },
+   "short": {
+    "video_id": "b5EJHrLPLig",
+    "caption_id": "AUieDaYalBNXU-7G6_Hn4YSuOQ3wlfzS4g3BRiszWVhi46W7cWgx1w0X"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-extra-brace-or-forgotten-right-align-line-break-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]

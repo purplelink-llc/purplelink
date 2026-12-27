@@ -1,0 +1,124 @@
+{
+ "id": "howto-extra-brace-or-forgotten-right-align-line-break",
+ "app": "moderntex",
+ "title": "Extra }, or forgotten \\right in LaTeX on Mac (add \\right. and \\left.)",
+ "short_title": "Extra }, or forgotten \\right? Close the bracket on each line",
+ "url": "purplelink.llc/moderntex",
+ "page": "https://purplelink.llc/moderntex/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://www.physicsforums.com/threads/how-do-i-split-equations-in-latex.221803/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- '\\documentclass{article}' '\\usepackage{amsmath}' '\\begin{document}' '\\begin{align*}' 'y &= \\left( a + b \\\\' '&\\quad + c \\right)' '\\end{align*}' '\\end{document}' > main.tex; pdflatex -interaction=nonstopmode main.tex > out.txt; sed -n '5,6p' main.tex; grep -m2 '^!' main.log; grep -m1 '^l.7' main.log; grep -o 'no output PDF file produced' main.log",
+    "output": "y &= \\left( a + b \\\\\n&\\quad + c \\right)\n! Extra }, or forgotten \\right.\n! Missing \\right. inserted.\nl.7 \\end{align*}\nno output PDF file produced"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- '\\documentclass{article}' '\\usepackage{amsmath}' '\\begin{document}' '\\begin{align*}' 'y &= \\left( a + b \\right. \\\\' '&\\quad \\left. + c \\right)' '\\end{align*}' '\\end{document}' > main.tex; pdflatex -interaction=nonstopmode main.tex > out.txt; sed -n '5,6p' main.tex; grep -c '^!' main.log; grep -o 'Output written on main.pdf (1 page' main.log",
+    "output": "y &= \\left( a + b \\right. \\\\\n&\\quad \\left. + c \\right)\n0\nOutput written on main.pdf (1 page"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- '\\documentclass{article}' '\\usepackage{amsmath}' '\\begin{document}' '\\begin{align*}' 'y &= \\bigl( a + b \\\\' '&\\quad + c \\bigr)' '\\end{align*}' '\\end{document}' > main.tex; pdflatex -interaction=nonstopmode main.tex > out.txt; sed -n '5,6p' main.tex; grep -c '^!' main.log; grep -o 'Output written on main.pdf (1 page' main.log",
+    "output": "y &= \\bigl( a + b \\\\\n&\\quad + c \\bigr)\n0\nOutput written on main.pdf (1 page"
+   }
+  ],
+  "docs": [
+   "https://www.overleaf.com/learn/latex/Errors/Missing_%5Cright_inserted",
+   "https://latexref.xyz/_005cleft-_0026-_005cright.html"
+  ],
+  "notes": "Each run writes an eight-line article with one two-line align* in a fresh temporary folder and runs pdfLaTeX (TinyTeX, TeX Live 2026). With \\left( on line 5 and \\right) on line 6 the build stops with a chain of errors at \\end{align*} and no PDF. With \\right. ending line 5 and \\left. opening line 6 there are no errors, and the same with \\bigl( and \\bigr). Overleaf's error page gives the same cause and both fixes; latexref.xyz says a \\left ... \\right pair makes a group that cannot hold a line break. The PhysicsForums thread is a user splitting a bracket over two align lines, answered with the same dummy delimiters. Three latex.org threads (posts 56614, 56589, 12899) turned up in search with the same question, but the site does not answer the gate's link check, so they are not in sources."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "LaTeX on a Mac",
+   "title": "Extra }, or forgotten \\right",
+   "sub": "Often a bracket split over two lines.",
+   "narration": "If LaTeX says extra brace, or forgotten right, look for a bracket that opens on one line of an equation, and closes on the next."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ sed -n '5,6p' main.tex",
+    "y &= \\left( a + b \\\\",
+    "&\\quad + c \\right)",
+    "$ pdflatex main.tex",
+    "! Extra }, or forgotten \\right.",
+    "! Missing \\right. inserted."
+   ],
+   "narration": "Here is one equation over two lines. The big bracket opens on line five, and closes on line six. That looks fine, but LaTeX stops with a chain of errors, and makes no PDF."
+  },
+  {
+   "type": "cause",
+   "text": "\\left and \\right must be a pair on the same line. A \\\\ or an & between them breaks it.",
+   "narration": "Left and right have to be a pair on the same line. A line break between them, or an alignment mark, breaks the pair. LaTeX then reports it at the end of the equation, not on the line with the mistake."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Fix the equation",
+   "lines": [
+    "End the first line with \\right.",
+    "Start the next with \\left. after the &",
+    "Keep the dots, then build again",
+    "Or use \\bigl( and \\bigr) instead"
+   ],
+   "ui": "\\bigl and \\bigr have a fixed size and need no partner.",
+   "narration": "End the first line with right, and a dot. Start the next line with left, and a dot. The dot means an invisible bracket, so each line now has its own pair. If the two brackets come out in different sizes, use big L and big R instead. Those can sit on different lines."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "No errors",
+   "lines": [
+    "$ sed -n '5,6p' main.tex",
+    "y &= \\left( a + b \\right. \\\\",
+    "&\\quad \\left. + c \\right)",
+    "$ pdflatex main.tex",
+    "$ grep -c '^!' main.log",
+    "0"
+   ],
+   "narration": "Here is the same equation with both dots in place. Build it, count the errors in the log, and there are none."
+  },
+  {
+   "type": "app",
+   "name": "ModernTex",
+   "line": "Explains compile errors in plain language, and keeps your last good PDF when a build fails.",
+   "url": "purplelink.llc/moderntex",
+   "img": "site/assets/moderntex-screens/24-fix-before-1920.webp",
+   "icon": "site/assets/moderntex-icon.png",
+   "narration": "ModernTex is a LaTeX editor for the Mac. It explains compile errors in plain language. And if a build fails, it keeps your last good PDF on screen while you fix the line."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Extra } error",
+   "before": "y &= \\left( a + b \\\\",
+   "after": "y &= \\left( a + b \\right. \\\\"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Forgotten\n\\right?",
+   "lines": [
+    "Extra }, or forgotten \\right.",
+    "l.7 \\end{align*}"
+   ],
+   "hl": "\\right"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernTex",
+   "line": "Forgotten \\right? Fixed",
+   "img": "site/assets/moderntex-screens/24-fix-before-1920.webp",
+   "icon": "site/assets/moderntex-icon.png"
+  }
+ }
+}
