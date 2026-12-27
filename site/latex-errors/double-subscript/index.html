@@ -141,7 +141,7 @@
 
       <article class="post-body">
         <h2>What it means</h2>
-        <p>In math mode, <code>_</code> makes the next character or braced group a subscript (the small text set below the line). TeX stops with this error when one symbol gets a second <code>_</code>, because <code>x_i_j</code> could mean j below i, or i and j side by side. In each run behind this page that gave the error, TeX went on and wrote a PDF.</p>
+        <p>In math mode, <code>_</code> makes the next character or braced group a subscript (the small text set below the line). TeX reports this error when one symbol gets a second <code>_</code>, because <code>x_i_j</code> could mean j below i, or i and j side by side. In each run behind this page that gave the error, TeX went on and wrote a PDF.</p>
 
         <h2>The log line</h2>
         <p>The following small file triggers the error:</p>
@@ -187,11 +187,11 @@ $\xt{i}$</code></pre>
         <pre><code>\usepackage{amsmath}   % in the preamble
 \[ \sum_{\substack{i&lt;n\\ j&lt;m}} a \]</code></pre>
         <h3>What did not cause it</h3>
-        <p><code>$x_i^2$</code>, <code>$x^2_i$</code> and <code>$x'_i$</code> compiled with no error, since one subscript and one superscript can share a symbol. <code>$x_i{}_j$</code> also compiled. A long name such as <code>$first_order_term$</code> gave no error, because its underscores are not back to back, but only the single letter after each <code>_</code> is lowered. Write it as <code>$\mathit{first\_order\_term}$</code>. An underscore in ordinary text gives a different error, <a href="/latex-errors/missing-dollar-inserted/">Missing $ inserted</a>.</p>
+        <p><code>$x_i^2$</code>, <code>$x^2_i$</code> and <code>$x'_i$</code> compiled with no error, since one subscript and one superscript can share a symbol. <code>$x_i{}_j$</code> also compiled. A long name such as <code>$first_order_term$</code> gave no error, because other letters come between one subscript and the next, but only the single letter after each <code>_</code> is lowered. Write it as <code>$\mathit{first\_order\_term}$</code>. An underscore in ordinary text gives a different error, <a href="/latex-errors/missing-dollar-inserted/">Missing $ inserted</a>.</p>
 
         <h2>How to find the line</h2>
         <p>Read the <code>l.</code> line of the error. TeX breaks it just after the second subscript mark. Look to the left of the break. If you see only one <code>_</code>, look up the definition of the command before it.</p>
-        <p>Multi-line environments from <code>amsmath</code> are different. An <code>align</code> block with one double subscript on its first row gave this, twice:</p>
+        <p>The <code>align</code> environment from <code>amsmath</code> is different. An <code>align</code> block with one double subscript on its first row gave this, twice:</p>
         <pre><code>! Double subscript.
 &lt;argument&gt;  y &amp;= x_i_
                      j \\ z &amp;= w_k
@@ -207,7 +207,7 @@ l.7 \end{align}</code></pre>
         <h2>Related errors</h2>
         <ul>
           <li><a href="/latex-errors/missing-dollar-inserted/">Missing $ inserted</a>: when <code>_</code> or <code>^</code> appears outside math mode.</li>
-          <li><a href="/latex-errors/missing-brace-inserted/">Missing { inserted</a>: when a <code>_</code> or <code>^</code> has nothing to apply to.</li>
+          <li><a href="/latex-errors/missing-brace-inserted/">Missing { inserted</a>: when a <code>_</code> or <code>^</code> has nothing after it.</li>
           <li><a href="/latex-errors/undefined-control-sequence/">Undefined control sequence</a>: when a command such as <code>\substack</code> is used without the package that defines it.</li>
         </ul>
       </article>
