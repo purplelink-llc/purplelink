@@ -12,8 +12,9 @@ data/all.json (2.8 MB, 181 datasets) changes every night, so no single run could
                  removed from ROOT. Every line stays under LINE_MAX characters so a reader can read a file in full.
     plan ROOT STATE
                  compare ROOT with STATE (path -> sha256 of what was last published) and print the batches: data
-                 batches of at most BATCH_BYTES each, then one final batch (index.html, changed code, data/index.json,
-                 the summary files) plus the data/ paths to remove. The final batch switches the page over, so it goes last.
+                 batches of at most BATCH_BYTES each, then batches of changed page code and summary files under the
+                 same cap (a bigger file goes alone), then one small final batch (data/index.json and index.html).
+                 The final batch switches the page over, so it goes last.
 
 Nothing here deletes outside ROOT, and in ROOT only data/all.json and data/<dataset>.json.
 """
@@ -28,6 +29,7 @@ LINE_MAX = 1500          # characters per line in every file this writes
 BATCH_BYTES = 200_000    # one reader reads at most this much in full
 MONTH_SPLIT_MIN = 12_000 # a dated series smaller than this stays one file
 PART_MAX = 150_000       # an undated list bigger than this is cut into consecutive parts (order kept)
+FINAL_FILES = ("data/index.json", "index.html")   # published last: together they switch the page to the new build
 ID_RE = re.compile(r"^[a-z0-9_]+$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
@@ -62,7 +64,15 @@ def trim(bundle):
         by = {}
         for r in sv:
             by.setdefault(r.get("id") if isinstance(r, dict) else None, []).append(r)
-        b["sg_videos"] = [r for k in by for r in sorted(by[k], key=lambda r: -((r or {}).get("views") or 0))[:10]]
+        # each account's 10 most-viewed, plus every video from its last 8 days (the Video stats board names the best new
+        # video of the week; 2026-12-14 the trim had dropped it and the board named a 0-view post instead)
+        posted = [str((r or {}).get("posted") or "") for r in sv if isinstance(r, dict) and DATE_RE.match(str(r.get("posted") or ""))]
+        recent = _days_before(max(posted), 8) if posted else None
+        keep = []
+        for k in by:
+            top = sorted(by[k], key=lambda r: -((r or {}).get("views") or 0))
+            keep += top[:10] + [r for r in top[10:] if recent and isinstance(r, dict) and str(r.get("posted") or "") >= recent]
+        b["sg_videos"] = keep
     sp = b.get("social_posts")
     if isinstance(sp, list) and sp:
         dates = [str(r.get("date") or "") for r in sp if isinstance(r, dict) and DATE_RE.match(str(r.get("date") or ""))]
@@ -204,25 +214,44 @@ def plan(root, state):
     root = Path(root)
     now = build_files(root)
     changed = [p for p, h in now.items() if state.get(p) != h or p == "index.html"]
+    size_of = {p: (root / p).stat().st_size for p in changed}
     data_batches, cur, size = [], [], 0
-    final = []
+    final, other = [], []
     for p in changed:
         if p.startswith("data/s/"):
-            n = (root / p).stat().st_size
+            n = size_of[p]
             if cur and size + n > BATCH_BYTES:
                 data_batches.append(cur)
                 cur, size = [], 0
             cur.append(p)
             size += n
-        else:
+        elif p in FINAL_FILES:
             final.append(p)
+        else:
+            other.append(p)
     if cur:
         data_batches.append(cur)
-    remove = sorted(p for p in state if p not in now and p.startswith("data/"))
-    sizes = lambda ps: sum((root / p).stat().st_size for p in ps)
+    # Page code and summaries used to sit in the final batch whatever their size. On 2026-12-27 that was 2.0 MB, more
+    # than one reader can hold ("Prompt is too long"), so they are packed under the same cap, biggest file first.
+    packed = []   # [bytes, files]
+    for p in sorted(other, key=lambda q: (-size_of[q], q)):
+        slot = next((b for b in packed if b[0] + size_of[p] <= BATCH_BYTES), None)
+        if slot is None:
+            packed.append([size_of[p], [p]])
+        else:
+            slot[0] += size_of[p]
+            slot[1].append(p)
+    data_batches += [files for _, files in packed]
+    # Files the new build no longer has. They are NOT removed: only the page's owner may delete a file, and the
+    # app switches between accounts in the organization, so a final batch carrying a removal is refused for every
+    # account but the owner's (2026-12-15: build 20261215T093603Z-nightly refused, HTTP 404). Nothing references a
+    # dropped path any more, so leaving it costs only a little space; "stale" lists them for a by-hand cleanup.
+    stale = sorted(p for p in state if p not in now and p.startswith("data/"))
+    remove = []
+    sizes = lambda ps: sum(size_of[p] for p in ps)
     return {"root": str(root),
             "dataBatches": [{"files": b, "bytes": sizes(b)} for b in data_batches],
-            "final": {"files": final, "bytes": sizes(final), "remove": remove},
+            "final": {"files": final, "bytes": sizes(final), "remove": remove, "stale": stale},
             "totalBytes": sizes(changed)}
 
 
