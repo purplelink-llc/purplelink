@@ -96,6 +96,14 @@
     <summary>Find (Command-F) now searches the open document, in Page and in Read view, and shows each match. It did nothing before. Print is in the File menu with Command-P, which used to start Read Aloud. A start window replaces the bare Open panel. Paste works in the license key field. The toolbar is grouped and can show labels, and the comments panel has a filter and an export button.</summary>
   </entry>
   <entry>
+    <title>Update: Buddy 0.15.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-buddy-0-15-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>Claude's questions can be answered from the list: click a choice, press its number or write your own answer. If you already use Buddy, turn it on in Settings. The notch has a new purple dog that acts out what Claude is doing, and an orange light runs around the notch when a chat needs you. Finished chats show the start of the answer. There is a shortcut for the chat that has waited longest, an hour of quiet, and a switch that hides chat details.</summary>
+  </entry>
+  <entry>
     <title>Update: Buddy 0.14.0</title>
     <link href="https://purplelink.llc/changelog/"/>
     <id>https://purplelink.llc/changelog/#2026-12-26-buddy-0-14-0</id>
