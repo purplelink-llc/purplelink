@@ -200,6 +200,15 @@ pkgutil --files com.example.pkg</code></pre>
           <li>It does not flag a Universal app set to Open using Rosetta. Finder's Get Info shows that.</li>
         </ul>
 
+        <h2 id="chatgpt-codex">ChatGPT and Codex end Intel Mac support on January 15, 2027</h2>
+        <p>OpenAI will <a href="https://help.openai.com/en/articles/20001756-end-of-intel-mac-support-for-chatgpt-and-codex" rel="noopener">end official support for Intel-based Macs on January 15, 2027</a> (read December 27, 2026). The date covers the ChatGPT desktop app, the Codex CLI and the Codex IDE extension. OpenAI does not plan to disable installed copies, and after that date it may release updated builds, but it cannot guarantee compatibility or fixes. OpenAI links the change to Apple completing its move to Apple silicon with macOS 27.</p>
+        <ul>
+          <li><strong>Your Mac has Apple silicon.</strong> Check Kind for the ChatGPT app <a href="#finder">as above</a>. If it says Application (Intel), install the Apple silicon version on the same Mac.</li>
+          <li><strong>Your Mac has an Intel processor.</strong> To keep using a supported version on macOS, you need a Mac with Apple silicon. You can use ChatGPT on the web for regular chats. To reopen a task that ran only on your Mac, use the desktop app on that Mac. If you need to reinstall the app, check that an Intel version is available before removing your current copy.</li>
+          <li><strong>You use the Codex CLI or IDE extension.</strong> The Finder check above is for apps, and on a Mac with Apple silicon, OpenAI says to use its standalone macOS installer for the CLI and your editor's installation steps for the extension.</li>
+          <li><strong>You run <code>codex exec</code> in scripts.</strong> Check the machine that runs each job, because OpenAI says to move jobs on Intel-based Macs to an Apple silicon Mac or a compatible Linux runner, and to check that each job finishes before you switch over.</li>
+        </ul>
+
         <h2 id="what-to-do">What to do with each one</h2>
         <ul>
           <li><strong>Update it.</strong> If it came from the App Store, check the App Store's Updates. Otherwise use the app's Check for Updates command or its maker's website, and look for a Universal or Apple silicon version.</li>
