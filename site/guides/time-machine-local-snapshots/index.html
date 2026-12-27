@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Time Machine local snapshots: how big they are and how to delete them</title>
+    <meta name="description" content="How often a Mac makes Time Machine local snapshots, where to see their size, three ways to delete them and how to stop them. Checked December 27, 2026.">
+    <link rel="canonical" href="https://purplelink.llc/guides/time-machine-local-snapshots/">
+    <meta property="og:title" content="Time Machine local snapshots: how big they are and how to delete them">
+    <meta property="og:description" content="Where to see the size of Time Machine local snapshots, how to delete them and how to stop new ones.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/time-machine-local-snapshots/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-time-machine-local-snapshots.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Time Machine local snapshots: how big they are and how to delete them">
+    <meta name="twitter:description" content="Where to see the size of Time Machine local snapshots, how to delete them and how to stop new ones.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-time-machine-local-snapshots.jpg">
+    <meta name="twitter:image:alt" content="Time Machine local snapshots: how big they are and how to delete them">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Time Machine local snapshots: how big they are and how to delete them",
+      "description": "How often a Mac makes Time Machine local snapshots, where to see their size, three ways to delete them and how to stop them. Checked December 27, 2026.",
+      "author": {
+        "@type": "Person",
+        "@id": "https://purplelink.llc/about/#person",
+        "name": "Benjamin Ampel",
+        "url": "https://purplelink.llc/about/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://purplelink.llc/#organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/"
+      },
+      "datePublished": "2026-12-27",
+      "dateModified": "2026-12-27",
+      "image": "https://purplelink.llc/assets/og/cards/guides-time-machine-local-snapshots.jpg",
+      "mainEntityOfPage": "https://purplelink.llc/guides/time-machine-local-snapshots/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Time Machine local snapshots",
+          "item": "https://purplelink.llc/guides/time-machine-local-snapshots/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How big are Time Machine local snapshots?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It depends on how much has changed on the disk since each snapshot was taken. The tmutil list commands print names and dates without sizes, and the figures are in Disk Utility. There, choose View, Show APFS Snapshots, then add the Private Size and Cumulative Size columns."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is it safe to delete Time Machine local snapshots?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "macOS deletes them by itself after 24 hours or when space is needed. If you delete one by hand, you lose that restore point and you cannot undo the deletion. Howard Oakley advises keeping the most recent Time Machine snapshot."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I turn off Time Machine local snapshots?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Apple says local snapshots are stored only when automatic backups are on. In Time Machine settings, click Options and set Backup Frequency to Manually. After that, your backups no longer run automatically."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do local snapshots use up my free space?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Apple says your Mac counts the space used by snapshots as available storage, and removes them as space is needed. However, the blocks that a snapshot keeps stay in use until that snapshot is deleted."
+      }
+    }
+  ]
+}
+</script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">How-to</p>
+        <h1 class="post-title">Time Machine local snapshots: how big they are and how to delete them</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-27">December 27, 2026</time></p>
+        <p class="post-lede">A local snapshot is a copy of your disk at one moment that is kept on the Mac, and macOS removes old ones without your help. This guide covers how to check their size, delete them when you cannot wait and stop new ones.</p>
+      </div>
+
+      <article class="post-body">
+        <p>I read the Apple pages and the Eclectic Light article below on December 27, 2026, along with the <code>tmutil</code> manual on macOS 27.2.1. My Mac had no local snapshots that day. Therefore, I cannot show you a size from it, and I did not run any command that deletes one.</p>
+
+        <h2>The short answer</h2>
+        <p><a href="https://support.apple.com/en-us/102154" rel="noopener">Apple says</a> Time Machine saves a snapshot of your startup disk about every hour and keeps it for 24 hours. It also keeps one from your last successful backup until space is needed, and macOS saves another before installing an update. You can usually leave them alone, because Time Machine deletes them as they age or as space is needed.</p>
+
+        <h2>Check whether you have any</h2>
+        <p>Open Terminal and run this command, which lists the snapshots on the startup disk and changes nothing.</p>
+        <pre><code>tmutil listlocalsnapshots /</code></pre>
+        <p>On my Mac it printed only the header, "Snapshots for disk /:". To list the dates without the full snapshot names, run <code>tmutil listlocalsnapshotdates /</code>, which writes them as YYYY-MM-DD-HHMMSS.</p>
+
+        <h2 id="size">How big are they?</h2>
+        <p>A snapshot starts small and grows as you change the disk, because the old versions of changed and deleted files have to be kept for it. Howard Oakley <a href="https://eclecticlight.co/2026/09/09/take-control-of-snapshots/" rel="noopener">puts it this way</a>: "What was initially measured in MB quickly becomes GB". As a result, a large file that you delete today can keep its space until the snapshots that include it are gone.</p>
+        <p>The list commands print names and dates without sizes. You can see the sizes in Disk Utility:</p>
+        <ol>
+          <li>Open Disk Utility and choose View, then Show APFS Snapshots.</li>
+          <li>Select your volume in the sidebar. For your own files this is the Data volume, which you can show with View, then Show All Devices.</li>
+          <li>In the snapshot table, use the More menu, then Show Columns, to add Private Size and Cumulative Size. <a href="https://support.apple.com/guide/disk-utility/dskuf82354dc/mac" rel="noopener">Apple lists both columns</a>.</li>
+        </ol>
+        <p>In a reply to a reader on the same article, Oakley explains that Private Size is the space that belongs to one snapshot, while the size in the list is cumulative. He also notes that it is hard to know how much space a deletion will free until the snapshot has been deleted.</p>
+
+        <h2 id="delete">How to delete them</h2>
+        <p>Apple says your Mac counts snapshot space as available storage and that snapshots do not use the space needed to download, copy or install. Therefore, delete them by hand only if space has not come back after a large deletion and you need it now.</p>
+
+        <h3>1. Apple's way: pause automatic backups</h3>
+        <ol>
+          <li>Open System Settings, then General, then Time Machine.</li>
+          <li>Click Options, choose Manually from the Backup Frequency menu, then click Done.</li>
+          <li>Wait a few minutes while the local snapshots are deleted.</li>
+          <li>Set Backup Frequency back to what it was.</li>
+        </ol>
+        <p>These steps are for macOS Ventura 13 and later. <a href="https://support.apple.com/en-us/102154" rel="noopener">Apple's page</a> also covers older versions. Do not skip the last step, because your Mac will not back up automatically until you change the setting back.</p>
+
+        <h3>2. Disk Utility: choose which to delete</h3>
+        <p>In the same snapshot table, select one or more snapshots and click the Delete Snapshot button. Oakley warns that there is no undo. He says you can safely remove all Time Machine snapshots from a volume except the most recent one, and that removing the last one could make your next backup a full one. Keep snapshots made by other apps unless you know what depends on them.</p>
+
+        <h3>3. Terminal</h3>
+        <p>The <code>tmutil</code> manual lists two commands for removing snapshots. The first deletes the snapshots for one date on all mounted disks, and you replace the example date with one from your list:</p>
+        <pre><code>tmutil deletelocalsnapshots 2026-12-27-101500</code></pre>
+        <p>Give it <code>/</code> instead of a date and it deletes all local Time Machine snapshots on the startup disk. The other command, <code>tmutil thinlocalsnapshots</code>, asks macOS to reclaim an amount of space by thinning snapshots. The manual says that several verbs require root and Full Disk Access privileges, but it does not say whether these two do. I did not run either command, and you cannot undo what they delete.</p>
+
+        <h2 id="turn-off">How to turn them off</h2>
+        <p><a href="https://support.apple.com/guide/mac-help/mh35933/mac" rel="noopener">Apple's Mac Help</a> says local snapshots are stored only on APFS disks (the file system Macs use) and only when Back Up Automatically is selected in Time Machine settings. To stop the hourly snapshots, set Backup Frequency to Manually and leave it there. Oakley writes that Time Machine also makes snapshots with every backup, which means a backup that you start yourself may still create one. The cost is that Time Machine stops backing up to your backup disk automatically, and you have to start each backup yourself. Apple also describes a separate snapshot that is saved before installing a macOS update.</p>
+        <p>For most people the better choice is to keep backups automatic and let the snapshots expire.</p>
+
+        <h2>If space still does not come back</h2>
+        <p>Snapshots are only one possible reason. The guide on <a href="/guides/mac-storage-full-after-deleting-files/">storage that stays full after deleting files</a> has a check for each reason, including the Trash and snapshots on external disks. <a href="/guides/purgeable-space-mac/">Purgeable space on a Mac</a> explains why two tools can report different free space, and <a href="/guides/mac-system-data-huge/">the System Data guide</a> covers the other large items.</p>
+
+        <h2>Where Legroom fits</h2>
+        <p>Legroom is a menu-bar app for disk space that I make, and it is $9.99 once after a free 7-day trial. You do not need it for any of the steps above.</p>
+        <ul>
+          <li><strong>What Grew.</strong> This view compares where your space went over 1, 7 or 30 days, and lists Time Machine snapshots along with swap files and waiting macOS updates. It needs a license after the trial.</li>
+          <li><strong>No size for snapshots.</strong> Legroom does not scan as an administrator and lists their size as not reported, which means you need Disk Utility for the figure.</li>
+          <li><strong>No removal.</strong> Where removing snapshots needs Terminal, Legroom shows the command as text and you decide whether to run it.</li>
+        </ul>
+        <p>The free-space readout in the menu bar and the low-space alerts keep working after the trial ends. Legroom's page has <a href="/legroom/">the details</a>.</p>
+
+        <h2 id="last-checked">Last checked</h2>
+        <p>December 27, 2026.</p>
+        <ul>
+          <li>Apple: <a href="https://support.apple.com/en-us/102154" rel="noopener">About Time Machine local snapshots</a> (published July 6, 2026), <a href="https://support.apple.com/guide/mac-help/mh35933/mac" rel="noopener">Mac Help on local snapshots</a> and <a href="https://support.apple.com/guide/disk-utility/dskuf82354dc/mac" rel="noopener">View APFS snapshots in Disk Utility</a>.</li>
+          <li>Howard Oakley, <a href="https://eclecticlight.co/2026/09/09/take-control-of-snapshots/" rel="noopener">Take control of snapshots</a>, September 9, 2026.</li>
+          <li>The <code>tmutil</code> manual on macOS 27.2.1 (<code>man tmutil</code>).</li>
+          <li>Legroom: <a href="/legroom/">its product page</a>.</li>
+        </ul>
+        <p>If something here is out of date or wrong, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>How big are Time Machine local snapshots?</summary><div class="faq-body">It depends on how much has changed on the disk since each snapshot was taken. The tmutil list commands print names and dates without sizes, and the figures are in Disk Utility. There, choose View, Show APFS Snapshots, then add the Private Size and Cumulative Size columns.</div></details>
+        <details><summary>Is it safe to delete Time Machine local snapshots?</summary><div class="faq-body">macOS deletes them by itself after 24 hours or when space is needed. If you delete one by hand, you lose that restore point and you cannot undo the deletion. Howard Oakley advises keeping the most recent Time Machine snapshot.</div></details>
+        <details><summary>How do I turn off Time Machine local snapshots?</summary><div class="faq-body">Apple says local snapshots are stored only when automatic backups are on. In Time Machine settings, click Options and set Backup Frequency to Manually. After that, your backups no longer run automatically.</div></details>
+        <details><summary>Do local snapshots use up my free space?</summary><div class="faq-body">Apple says your Mac counts the space used by snapshots as available storage, and removes them as space is needed. However, the blocks that a snapshot keeps stay in use until that snapshot is deleted.</div></details>
+      </section>
+
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of this guide</p>
+        <h2>See what grew before the disk fills</h2>
+        <p>Legroom keeps free space in your menu bar, warns you before it runs low and shows which folders grew. It is $9.99 once after a free 7-day trial.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/legroom/" data-track="guide_sub_click" data-track-meta="guides:time-machine-local-snapshots:end-page">See Legroom</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. <a href="/privacy/">Privacy Policy</a></p>
+      </section>
+
+      <nav class="tool-related" aria-label="Related tools and guides">
+        <h2>Related tools and guides</h2>
+        <ul>
+          <li><a href="/guides/mac-storage-full-after-deleting-files/">Mac storage still full after deleting files</a></li>
+          <li><a href="/guides/purgeable-space-mac/">Purgeable space on a Mac</a></li>
+          <li><a href="/guides/mac-system-data-huge/">Why is System Data so big on my Mac?</a></li>
+          <li><a href="/legroom/">Legroom, free space in the menu bar and cleaning you approve</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="/contact/">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
