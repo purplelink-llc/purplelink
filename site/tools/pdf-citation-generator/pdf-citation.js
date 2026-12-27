@@ -66,6 +66,11 @@
       if (html) card.appendChild(copyButton(p));
       cites.appendChild(card);
     });
+    var bib = el("div", "pc-cite"), pre = el("pre", "pc-bibtex", PC.bibtex(d));
+    bib.appendChild(el("h3", null, "BibTeX"));
+    bib.appendChild(pre);
+    bib.appendChild(copyButton(pre));
+    cites.appendChild(bib);
     cites.hidden = false;
   }
 
