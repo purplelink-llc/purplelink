@@ -8,12 +8,20 @@
   <updated>2026-12-27T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
   <entry>
+    <title>Update: Summonly 1.6.2</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-27-summonly-1-6-2</id>
+    <published>2026-12-27T12:00:00Z</published>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Summonly uses much less memory while it scans a large, busy drive. It used to keep every file change it heard about until the scan ended, which over days could reach several gigabytes. It now keeps each changed file once, ignores folders it never indexes, and has a fixed limit.</summary>
+  </entry>
+  <entry>
     <title>Update: Seven menu-bar apps install waiting updates</title>
     <link href="https://purplelink.llc/changelog/"/>
     <id>https://purplelink.llc/changelog/#2026-12-27-seven-menu-bar-apps-install-waiting-updates</id>
     <published>2026-12-27T12:00:00Z</published>
     <updated>2026-12-27T12:00:00Z</updated>
-    <summary>Legroom 1.21.1, Panely 1.3.1, Summonly 1.6.1, Keyfeel 1.13.1, BatteryMeter 1.5.1, Penpause 1.10.1 and Lenses 1.4.1 fix the same fault. With automatic updates on, they downloaded an update and then waited for you to quit them. Now the update goes in, and the app starts again, once your Mac has been idle for two minutes and no window of the app is open. If you did not turn automatic updates on, they still ask first.</summary>
+    <summary>Legroom 1.21.1, Panely 1.3.1, Summonly 1.6.1, Keyfeel 1.13.1, BatteryMeter 1.5.1, Penpause 1.10.1 and Lenses 1.4.1 fix the same fault. With automatic updates on, they downloaded an update and then waited for you to quit them. Now the update goes in, and the app starts again, once your Mac has been idle for two minutes and no window of the app is open. If you did not turn automatic updates on ...</summary>
   </entry>
   <entry>
     <title>Update: Legroom 1.21.0</title>
@@ -125,7 +133,7 @@
     <id>https://purplelink.llc/changelog/#2026-12-26-buddy-0-15-0</id>
     <published>2026-12-26T12:00:00Z</published>
     <updated>2026-12-26T12:00:00Z</updated>
-    <summary>Claude's questions can be answered from the list: click a choice, press its number or write your own answer. If you already use Buddy, turn it on in Settings. The notch has a new purple dog that acts out what Claude is doing, and an orange light runs around the notch when a chat needs you. Finished chats show the start of the answer. There is a shortcut for the chat that has waited longest, an hour of quiet, and a switch that hides chat details.</summary>
+    <summary>Claude's questions can be answered from the list: click a choice, press its number or write your own answer. If you already use Buddy, turn it on in Settings. The notch has a new purple dog that acts out what Claude is doing, and an orange light runs around the notch when a chat needs you. Finished chats show the start of the answer. There is a shortcut for the chat that has waited longest, an ...</summary>
   </entry>
   <entry>
     <title>Update: Buddy 0.14.0</title>
@@ -478,45 +486,5 @@
     <published>2026-11-16T12:00:00Z</published>
     <updated>2026-11-16T12:00:00Z</updated>
     <summary>A table editor. Click the + in the gutter at the start of a tabular, tabularx or longtable, or choose Edit &gt; Edit Table at Cursor. The table is drawn to your document's line width, column edges resize as you drag, and on release the widths are written as p{} columns. Cells, rows and columns can be edited; rules, \multicolumn and captions stay as they were, and Apply is one step to undo. The ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.2.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-15-moderntex-3-2-1</id>
-    <published>2026-11-15T12:00:00Z</published>
-    <updated>2026-11-15T12:00:00Z</updated>
-    <summary>A new Get beta updates switch in Settings &gt; General, off by default, for receiving early builds before a regular release. Read aloud is easier to pause and leave: typing or Space in the editor pauses it, Control-Command-R resumes from the same sentence, and Esc or the X on the bar ends it. ModernTex</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.2</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-14-moderntex-3-2</id>
-    <published>2026-11-14T12:00:00Z</published>
-    <updated>2026-11-14T12:00:00Z</updated>
-    <summary>Read aloud can now use Qwen3-TTS, a more natural voice that runs entirely on your Mac. It is an optional download of about 2 GB, made only when you choose it in Settings &gt; Readability, and it needs an Apple silicon Mac. It has seven speakers, and ModernTex reads a test sentence before counting it as installed. Read aloud now follows your cursor, starts sooner, and has a scrubber with a tick at ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.1.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-14-moderntex-3-1-1</id>
-    <published>2026-11-14T12:00:00Z</published>
-    <updated>2026-11-14T12:00:00Z</updated>
-    <summary>The single arrows in the read-aloud bar now move one sentence and the double arrows one paragraph. If Kokoro stops responding, the system voice takes over from the same sentence after 45 seconds. Damaged Kokoro downloads are caught and offered again, removing Kokoro mid-sentence no longer cuts the reading off, and a reading resumed after a long pause no longer fails. ModernTex</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-14-moderntex-3-1</id>
-    <published>2026-11-14T12:00:00Z</published>
-    <updated>2026-11-14T12:00:00Z</updated>
-    <summary>Read aloud can now use Kokoro, an open voice model (Apache 2.0) that runs on your Mac and sounds closer to a person reading than most system voices. It is a free 135 MB download, made only when you click Download in Settings &gt; Readability, and it needs an Apple silicon Mac. The read-aloud bar has a voice menu with the system voice and eleven Kokoro voices. If Kokoro cannot read, the system voice ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.0.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-13-moderntex-3-0-1</id>
-    <published>2026-11-13T12:00:00Z</published>
-    <updated>2026-11-13T12:00:00Z</updated>
-    <summary>The toolbar shows the project and root file names in full again. The Read Aloud button added in 3.0 made the toolbar switch to its icons-only layout at more window sizes, and that layout also shortened both names even when there was room for them; it now shortens them only in a window too narrow to fit them. ModernTex</summary>
   </entry>
 </feed>
