@@ -72,7 +72,9 @@ The rules are below. The full background (dates, IDs, file paths, why each rule 
   from @ballbouncersim, @circledhoops and @purplelink.llc via `meta-comment-drafts-daily`, sourced facts only, 6 a day
   at most, kill switch `~/.purplelink/meta-outreach/PAUSE`). RubbleFront: one daily clip auto-posts to YouTube Shorts, TikTok, Instagram and its
   Facebook Page through `video/rf-daily/` only (Ben's yes 2026-11-28, AI label on); the Purplelink social adapters
-  still refuse RubbleFront.
+  still refuse RubbleFront. The Long Diagonal Facebook Page: one puzzle picture post a day through
+  `~/.purplelink/chess-host/facebook/fb_puzzle.py` (Ben's request 2026-12-27) and one chess news post a week through
+  `fb_news.py` in the same folder, with no review (Ben's yes 2026-12-28).
 - `social.py approve <id>` only when Ben says so in chat for that item; never edit an approved item; never remove
   `~/.purplelink/social/PAUSE` unless Ben says so; never add the queue, config or tokens to the repo.
 - Details: `docs/agent-context.md`, "Marketing arm", and `docs/social-posting.md`.
