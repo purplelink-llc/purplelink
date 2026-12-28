@@ -1,7 +1,7 @@
 """Render the weekly roundup post and the /research/ hub as static HTML.
 
 Design reuses the site's existing .article / .learn-card CSS. Every paper links
-to its own source (DOI/PubMed); nothing is presented as MuscleOnGLP's own
+to its own source (DOI/PubMed); nothing is presented as Lift While You Lose's own
 finding. A standing transparency note states the post is an automated summary of
 published abstracts, not medical advice or peer review.
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 import html
 from .models import WeeklyDigest
 
-SITE = "https://getmuscleonglp.com"
+SITE = "https://liftwhileyoulose.com"
 # Weekly posts stay live for subscribers and the monthly guide, but are kept out
 # of search (Ben, 2026-10-26): Google never indexed one, and their findings now
 # go into the evergreen /learn/ articles instead (evergreen.py). "follow" keeps
@@ -24,35 +24,16 @@ DISCLAIMER = (
 )
 
 
+# Placeholders only. The site repo owns the nav and footer (_build/chrome.py);
+# publisher.refresh_chrome() fills them in, so the design cannot drift from here.
 def _nav() -> str:
-    return """<header class="nav">
-  <div class="wrap nav-inner">
-    <a class="brand" href="/"><img class="brand-logo" src="/assets/logo-64.png" alt="" width="32" height="32"> MuscleOnGLP</a>
-    <nav class="nav-links" aria-label="Primary">
-      <a href="/research/">Research</a>
-      <a href="/learn/">Learn</a>
-      <a href="/guides/">Mini-Guides</a>
-      <a href="/tools/">Calculators</a>
-      <a class="btn btn-primary nav-cta" href="/#pricing">The Full Handbook</a>
-    </nav>
-  </div>
-</header>"""
+    return '<header class="nav"><div class="wrap nav-inner"><a class="brand" href="/">Lift While You Lose</a></div></header>'
 
 
 def _footer() -> str:
     return """<footer>
   <div class="wrap">
-    <p class="foot-disclaimer">These summaries are educational and do not constitute medical advice. They provide no dosing, titration, or sourcing guidance for any medication. Consult your prescribing clinician before beginning a new exercise, nutrition, or supplement program, particularly while taking a GLP-1 medication.</p>
-    <div class="foot-legal">
-      <span>&copy; 2026 MuscleOnGLP. All rights reserved.</span>
-      <span><a href="/terms/">Terms of Service</a></span>
-      <span><a href="/about/">About</a></span>
-      <span><a href="/contact/">Contact</a></span>
-      <span><a href="/editorial-policy/">Editorial policy</a></span>
-      <span><a href="/for-clinicians/">For clinicians</a></span>
-      <span><a href="/privacy/">Privacy</a></span>
-      <span>Not affiliated with Novo Nordisk, Eli Lilly, or any medication manufacturer.</span>
-    </div>
+    <p class="foot-disclaimer">This site is for education. It is not medical advice. Ask your prescriber before you start an exercise program or change how you eat.</p>
   </div>
 </footer>
 <script src="/analytics.js"></script>"""
@@ -81,15 +62,15 @@ def render_post_html(d: WeeklyDigest) -> str:
         f'"headline":{_json("GLP-1 & Muscle Research Roundup: " + d.week_label)},'
         f'"description":{_json("Weekly summary of new GLP-1 and muscle research.")},'
         f'"datePublished":"{d.date}","dateModified":"{d.date}",'
-        '"author":{"@type":"Organization","name":"MuscleOnGLP","url":"https://getmuscleonglp.com/"},'
-        '"publisher":{"@type":"Organization","name":"MuscleOnGLP","logo":{"@type":"ImageObject","url":"https://getmuscleonglp.com/assets/favicon.png"}},'
+        '"author":{"@type":"Organization","name":"Lift While You Lose","url":"https://liftwhileyoulose.com/"},'
+        '"publisher":{"@type":"Organization","name":"Lift While You Lose","logo":{"@type":"ImageObject","url":"https://liftwhileyoulose.com/assets/favicon.png"}},'
         f'"mainEntityOfPage":{{"@type":"WebPage","@id":"{post_url(d.slug)}"}},'
         f'"citation":[{refs_ld}]}}'
     )
     ld_crumb = (
         '{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":['
-        '{"@type":"ListItem","position":1,"name":"Home","item":"https://getmuscleonglp.com/"},'
-        '{"@type":"ListItem","position":2,"name":"Research","item":"https://getmuscleonglp.com/research/"},'
+        '{"@type":"ListItem","position":1,"name":"Home","item":"https://liftwhileyoulose.com/"},'
+        '{"@type":"ListItem","position":2,"name":"Research","item":"https://liftwhileyoulose.com/research/"},'
         f'{{"@type":"ListItem","position":3,"name":{_json(d.week_label)},"item":"{post_url(d.slug)}"}}]}}'
     )
 
@@ -116,13 +97,13 @@ def render_post_html(d: WeeklyDigest) -> str:
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{post_url(d.slug)}">
 <meta name="robots" content="{POST_ROBOTS}">
-<meta name="author" content="MuscleOnGLP">
+<meta name="author" content="Lift While You Lose">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="MuscleOnGLP">
+<meta property="og:site_name" content="Lift While You Lose">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{post_url(d.slug)}">
-<meta property="og:image" content="https://getmuscleonglp.com/assets/og/research.jpg">
+<meta property="og:image" content="https://liftwhileyoulose.com/assets/og/research.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="GLP-1 and muscle: weekly research, new studies cited and explained">
@@ -155,17 +136,16 @@ def render_post_html(d: WeeklyDigest) -> str:
       <nav class="related-reading" aria-label="Put the research to use">
         <h2>Put the research to use</h2>
         <ul>
-          <li><a href="/protein-calculator/">GLP-1 calorie, protein and macro calculator: your daily protein target</a></li>
+          <li><a href="/protein-calculator/">Protein and calorie calculator: your daily protein range</a></li>
           <li><a href="/muscle-strength-check/">Muscle strength check: grip and a timed chair stand</a></li>
-          <li><a href="/muscle-loss-calculator/">GLP-1 muscle loss calculator: how much of the loss may be lean mass</a></li>
-          <li><a href="/learn/glp1-muscle-loss-statistics/">GLP-1 muscle loss by the numbers, every figure cited</a></li>
+          <li><a href="/learn/tirzepatide-lifting-trial/">Does lifting work while you take tirzepatide? What the 2026 trial found</a></li>
+          <li><a href="/learn/glp1-muscle-loss-statistics/">GLP-1 muscle loss by the numbers</a></li>
         </ul>
       </nav>
       <div class="article-cta">
-        <p class="k">Turn the evidence into a plan</p>
-        <h3>The MuscleOnGLP handbook</h3>
-        <p>These studies point the same direction our guides already put into practice: resistance training and enough protein preserve muscle while you lose weight. The 33-page handbook is the full, cited protocol.</p>
-        <a class="btn btn-primary btn-lg" href="/#pricing">See the handbook &mdash; $19 &rarr;</a>
+        <h3>Two short strength sessions a week</h3>
+        <p>Free, at home, with a chair, a wall and a backpack. No sign-up.</p>
+        <a class="btn btn-primary btn-lg" href="/start/">Start session 1</a>
       </div>
     </div>
   </section>
@@ -183,7 +163,7 @@ def render_hub_html(posts: list[dict]) -> str:
     Carries the AdSense loader despite being a short navigational index
     (~250 words) — an explicit, informed choice by the site owner (2026-09-19)
     to keep ads live here rather than follow Google's Publisher Policy
-    guidance on thin-content pages. Both purplelink.llc and getmuscleonglp.com
+    guidance on thin-content pages. Both purplelink.llc and liftwhileyoulose.com
     were already flagged "low value content" by AdSense as of 2026-09-15, and
     this page's profile is part of why; that rejection is not expected to
     clear while this stands. Do not "fix" this by removing the loader again
@@ -202,10 +182,10 @@ def render_hub_html(posts: list[dict]) -> str:
         '{"@type":"ListItem","position":%d,"url":"%s/research/%s/"}' % (i + 1, SITE, m["slug"])
         for i, m in enumerate(posts))
     ld = ('{"@context":"https://schema.org","@type":"CollectionPage",'
-          '"name":"GLP-1 & Muscle Research Roundup","url":"https://getmuscleonglp.com/research/",'
+          '"name":"GLP-1 & Muscle Research Roundup","url":"https://liftwhileyoulose.com/research/",'
           f'"hasPart":[{ld_items}]}}') if posts else \
          ('{"@context":"https://schema.org","@type":"CollectionPage",'
-          '"name":"GLP-1 & Muscle Research Roundup","url":"https://getmuscleonglp.com/research/"}')
+          '"name":"GLP-1 & Muscle Research Roundup","url":"https://liftwhileyoulose.com/research/"}')
     grid = ("\n".join(cards) if cards else
             '      <p class="lead">The first weekly roundup will appear here shortly.</p>')
     return f"""<!DOCTYPE html>
@@ -215,21 +195,21 @@ def render_hub_html(posts: list[dict]) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GLP-1 and Muscle: Weekly Cited Research Roundup</title>
 <meta name="description" content="A weekly, automatically compiled roundup of new research on GLP-1 medications and muscle, lean mass, protein and training. Every paper linked to its source.">
-<link rel="canonical" href="https://getmuscleonglp.com/research/">
+<link rel="canonical" href="https://liftwhileyoulose.com/research/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="MuscleOnGLP">
+<meta property="og:site_name" content="Lift While You Lose">
 <meta property="og:title" content="GLP-1 & Muscle Research Roundup">
 <meta property="og:description" content="A weekly, cited roundup of new GLP-1 and muscle research.">
-<meta property="og:url" content="https://getmuscleonglp.com/research/">
-<meta property="og:image" content="https://getmuscleonglp.com/assets/og/research.jpg">
+<meta property="og:url" content="https://liftwhileyoulose.com/research/">
+<meta property="og:image" content="https://liftwhileyoulose.com/assets/og/research.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="GLP-1 and muscle: weekly research, new studies cited and explained">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="GLP-1 &amp; Muscle Research Roundup">
 <meta name="twitter:description" content="A weekly, cited roundup of new GLP-1 and muscle research.">
-<meta name="twitter:image" content="https://getmuscleonglp.com/assets/og/research.jpg">
+<meta name="twitter:image" content="https://liftwhileyoulose.com/assets/og/research.jpg">
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="stylesheet" href="/styles.css">
 <script type="application/ld+json">{ld}</script>

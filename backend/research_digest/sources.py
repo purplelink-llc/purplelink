@@ -1,4 +1,4 @@
-"""Search configuration for the MuscleOnGLP weekly research roundup.
+"""Search configuration for the Lift While You Lose weekly research roundup.
 
 Two high-precision sources are used (see harvester.py): PubMed E-utilities
 (peer-reviewed, clean abstracts) and Europe PMC (adds preprints and non-Medline

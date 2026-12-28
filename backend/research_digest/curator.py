@@ -94,7 +94,7 @@ def _clean_action(text: str) -> str:
         text += "."
     return text
 
-SYSTEM = """You are a careful scientific-literature editor for MuscleOnGLP, a site \
+SYSTEM = """You are a careful scientific-literature editor for Lift While You Lose, a site \
 for people preserving muscle and lean mass while losing weight on GLP-1 medications \
 (semaglutide/Ozempic/Wegovy, tirzepatide/Mounjaro/Zepbound).
 

@@ -1,8 +1,8 @@
-# monthly_guide — MuscleOnGLP monthly research-review mini-guide
+# monthly_guide — Lift While You Lose monthly research-review mini-guide
 
 A Modal monthly cron that synthesizes the just-ended month's weekly research
 roundups into a **new paid $1 PDF mini-guide** and auto-lists it for sale on
-getmuscleonglp.com.
+liftwhileyoulose.com.
 
 This is money-handling automation. Read this whole file before deploying or
 running it live.
