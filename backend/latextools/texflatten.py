@@ -305,3 +305,103 @@ def prepare_for_pandoc(workdir: Path, main_text: str, main_path: Path | None = N
             for p in state.root.rglob("*")
         )
     return Prepared(flat, needs_fs=needs_fs, risky=state.risky, notes=state.notes)
+
+
+# ---------- Inline-only flattening for LaTeX Diff (2026-12-09) ----------
+# latexdiff compares the text of two main files. Without flattening, an edit inside a file pulled in with \input
+# never shows: both mains still read "\input{sections/intro}", so latexdiff marks nothing there. latexdiff's own
+# --flatten opens any path the document names, so the includes are inlined here instead, under resolve_inside.
+# Unlike prepare_for_pandoc this changes nothing else: a reference it cannot inline (a missing file, a .tikz input,
+# an unsafe path, a bibliography) stays exactly as written, so whatever compiles today still compiles.
+
+_ENDINPUT = re.compile(r"\\endinput(?![A-Za-z@])")
+_INCLUDEONLY = re.compile(r"^[^%\n]*?\\includeonly\s*\{([^{}]*)\}", re.MULTILINE)
+
+
+class _TooLarge(Exception):
+    pass
+
+
+def _cut_at_endinput(text: str) -> str:
+    """TeX stops reading a file at \\endinput but still reads the rest of that line, so keep the line's tail."""
+    pos = 0
+    for line in text.splitlines(keepends=True):
+        code = re.split(r"(?<!\\)%", line, maxsplit=1)[0]
+        m = _ENDINPUT.search(code)
+        if m:
+            return text[:pos + m.start()] + line[m.end():]
+        pos += len(line)
+    return text
+
+
+def _stem(name: str) -> str:
+    s = name.strip()
+    return s[:-4] if s.lower().endswith(".tex") else s
+
+
+def _diff_inline(text: str, state: _State, stack: tuple[Path, ...], only: set[str] | None) -> str:
+    out: list[str] = []
+    last = 0
+    pos = 0
+    while True:
+        m = _TOKEN.search(text, pos)
+        if not m:
+            break
+        pos = m.end()
+        name = m.group("name")
+        if name not in _INCLUDE_CMDS and name not in _IMPORT_CMDS:
+            continue
+        if name in _IMPORT_CMDS:
+            got = _read_args(text, pos, 2, optional=False)
+            if got is None:
+                continue
+            d, f = got[0]
+            fname, end = (d.rstrip("/") + "/" + f if d.strip() else f), got[1]
+        else:
+            got = _read_args(text, pos, 1, optional=False)
+            if got is None:
+                bare = _read_bare_filename(text, pos) if name == "input" else None
+                if bare is None:
+                    continue
+                fname, end = bare
+            else:
+                fname, end = got[0][0], got[1]
+        if name == "include" and only is not None and _stem(fname) not in only:
+            continue  # \includeonly leaves it out of the compile; keep the command so LaTeX still skips it
+        real = _resolve_tex(state, fname)
+        if real is None or real in stack or len(stack) >= MAX_DEPTH:
+            continue
+        try:
+            # Strict: a Latin-1 file decoded with "replace" would be inlined with its accents turned into U+FFFD.
+            # The UnicodeDecodeError reaches runner.inline_project_includes, which keeps both sides as uploaded.
+            data = real.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        state.total += len(data.encode("utf-8"))
+        if state.total > MAX_TOTAL_BYTES:
+            raise _TooLarge()
+        if name in ("subfile", "subfileinclude"):
+            data = _body_of_subfile(data)
+        body = _diff_inline(_cut_at_endinput(data), state, stack + (real,), only)
+        if name in ("include", "subfileinclude"):
+            body = "\\clearpage\n" + body + "\n\\clearpage\n"
+        out.append(text[last:m.start()])
+        out.append(body if name == "include" or name == "subfileinclude" else "\n" + body + "\n")
+        last = pos = end
+    out.append(text[last:])
+    return "".join(out)
+
+
+def inline_for_diff(root: Path, main_text: str, main_path: Path | None = None) -> str | None:
+    """*main_text* with every \\input, \\include, \\subfile and \\import that resolves to a .tex file inside *root*
+    replaced by that file's text, recursively. Anything else is left as written. None when the project's .tex files
+    are over MAX_TOTAL_BYTES, so the caller can fall back to the unflattened text."""
+    state = _State(Path(root))
+    state.total = len(main_text.encode("utf-8"))
+    m = _INCLUDEONLY.search(main_text)
+    only = {_stem(x) for x in m.group(1).split(",") if x.strip()} if m else None
+    stack = (main_path.resolve(),) if main_path is not None else ()
+    try:
+        return _diff_inline(main_text, state, stack, only)
+    except _TooLarge:
+        return None

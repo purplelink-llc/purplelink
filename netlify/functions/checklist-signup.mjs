@@ -36,6 +36,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { signConfirmToken } from "../lib/confirm-token.mjs";
+import { readJson } from "../lib/body.mjs";
+import { humanOk } from "../lib/turnstile.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
@@ -320,7 +322,7 @@ export default async function handler(request) {
   if (request.method !== "POST") return json(405, { error: "method_not_allowed" });
   if (!origin) return json(403, { error: "forbidden_origin" });
 
-  const body = await request.json().catch(() => null);
+  const body = await readJson(request);
   if (!body || typeof body !== "object") return json(400, { error: "invalid_json" }, origin);
 
   // Honeypot: a filled "website" field is a bot. Answer as if it worked.
@@ -328,6 +330,7 @@ export default async function handler(request) {
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (email.length > 254 || !EMAIL_PATTERN.test(email)) return json(400, { error: "invalid_email" }, origin);
+  if (!(await humanOk(body.human, { action: "checklist", ip: clientIpOf(request) }))) return json(403, { error: "human_check" }, origin);
 
   try {
     if ((await overLimit("ip", clientIpOf(request), PER_IP_DAILY)) ||

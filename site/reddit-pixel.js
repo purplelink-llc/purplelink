@@ -1,6 +1,6 @@
 // Reddit Ads conversion pixel for ModernTex (owner decision, 2026-10-29).
 // Loads Reddit's pixel only for a visitor whose first arrival was a Reddit ad click (an rdt_cid on this URL, or the
-// first-touch channel "paid:reddit" from analytics.js), and never under Do Not Track. Everyone else gets nothing:
+// first-touch channel "paid:reddit" from analytics.js), and never under Do Not Track or Global Privacy Control. Everyone else gets nothing:
 // no Reddit script, no Reddit cookie. Events: PageVisit on load, Lead on the trial download, AddToCart on a Buy
 // click, Purchase on /moderntex/success/ (the Stripe session id is the conversion id, so a reload counts once).
 // On the success page it also starts when the order itself was marked as from a Reddit ad (window.plRedditPurchase).
@@ -10,6 +10,7 @@
   if (!PIXEL_ID) return;
   var dnt = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
   if (dnt === "1" || dnt === "yes") return;
+  if (navigator.globalPrivacyControl === true) return;
 
   var q = new URLSearchParams(location.search);
   var fromAd = !!q.get("rdt_cid");

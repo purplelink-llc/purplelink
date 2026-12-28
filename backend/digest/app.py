@@ -26,7 +26,7 @@ _image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install(
         "httpx==0.27.2",
-        "feedparser>=6,<7",
+        "feedparser==6.0.14",
         "anthropic>=0.25,<1",
     )
     .add_local_python_source("digest")

@@ -1,4 +1,4 @@
-"""IndexNow ping for getmuscleonglp.com, called after each Modal deploy.
+"""IndexNow ping for liftwhileyoulose.com, called after each Modal deploy.
 
 The site had no ping at all: scripts/indexnow_ping.py and the daily indexing job
 only cover purplelink.llc, and Search Console shows every weekly roundup since
@@ -14,7 +14,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-HOST = "getmuscleonglp.com"
+HOST = "liftwhileyoulose.com"
 # Must match the key file served at the site root (muscleonglp repo, /<KEY>.txt).
 KEY = "6109bfd0fb0b9381a37e6faaa1e4a689"
 KEY_LOCATION = f"https://{HOST}/{KEY}.txt"

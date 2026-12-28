@@ -40,7 +40,7 @@ ASSESS_BATCH_SIZE = 8
 # CITATION_AUDIT_VERIFY_MODEL; setting both to the same model turns the second pass off.
 ASSESS_MAX_TOKENS = 4000
 ASSESS_MODEL = os.environ.get("CITATION_AUDIT_MODEL", "claude-haiku-5-5")
-VERIFY_MODEL = os.environ.get("CITATION_AUDIT_VERIFY_MODEL", "claude-opus-5-5")
+VERIFY_MODEL = os.environ.get("CITATION_AUDIT_VERIFY_MODEL", "claude-opus-5-6")
 VERDICTS = (
     "Supported",
     "Partially supported",

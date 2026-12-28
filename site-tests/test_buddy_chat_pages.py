@@ -42,12 +42,12 @@ class BuddyChatPages(unittest.TestCase):
         chat = (SITE / "buddy-chat" / "chat.js").read_text(encoding="utf-8")
         table = re.search(r"var APPS = \{(.*?)\};", chat, re.S).group(1)
         keys = re.findall(r'"([a-z-]+)":', table)
-        self.assertEqual(len(keys), 10)
+        self.assertEqual(len(keys), 12)
         for key in keys:
             with self.subTest(app=key):
                 self.assertRegex((SITE / key / "index.html").read_text(encoding="utf-8"), LOADER)
         for text in ("Which Macs does it run on?", "How does the free trial work?",
-                     "AI answers from what's on this site. It can be wrong. "):
+                     "AI answers. Can be wrong. "):
             self.assertIn(text, chat)
 
     def test_holdout_schedule_is_the_reproducible_draw(self):

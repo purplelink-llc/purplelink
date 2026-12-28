@@ -30,9 +30,7 @@
       "url": "https://purplelink.llc/latex-errors/tex-capacity-exceeded/",
       "mainEntityOfPage": "https://purplelink.llc/latex-errors/tex-capacity-exceeded/",
       "inLanguage": "en",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": {
         "@type": "Organization",
         "name": "Purplelink LLC",
@@ -216,15 +214,12 @@ Here is how much of TeX's memory you used:
         <pre><code>\def\a{x}
 \edef\b{\a}</code></pre>
         <h3>5. A very large TikZ or pgfplots figure</h3>
-        <p>A plot with many thousands of points can fill main memory in pdfLaTeX even when nothing is wrong with the code. Plot fewer points with pgfplots' <code>each nth point</code> key, externalize the figure so it is built once as its own PDF, or compile with LuaLaTeX, which allocates memory as it needs it. Externalizing needs shell escape, the <code>-shell-escape</code> option to pdflatex.</p>
+        <p>A plot with very many points can fill main memory in pdfLaTeX even when nothing is wrong with the code. The fix that works is to plot fewer points: lower <code>samples</code> for a plotted function, or thin a data table with pgfplots' <code>each nth point</code> key. Compiling with LuaLaTeX, which allocates memory as it needs it, is the other way out. Externalizing the figure with <code>\tikzexternalize</code> and <code>-shell-escape</code> builds it once as its own PDF, which saves compile time, but it does not lift the limit: the figure is built in a run with the same memory, and a plot that overflows here still overflows there.</p>
         <p><strong>Before</strong></p>
-        <pre><code>\usepackage{pgfplots}
-% a plot of 200,000 data points</code></pre>
+        <pre><code>\addplot[samples=200000, domain=0:100] {sin(deg(x))};
+% ! TeX capacity exceeded, sorry [main memory size=5000000].</code></pre>
         <p><strong>After</strong></p>
-        <pre><code>\usepackage{pgfplots}
-\usetikzlibrary{external}
-\tikzexternalize
-% compile with: pdflatex -shell-escape main.tex</code></pre>
+        <pre><code>\addplot[samples=2000, domain=0:100] {sin(deg(x))};</code></pre>
 
         <h2>Raising the limits</h2>
         <p>The sizes come from <code>texmf.cnf</code>, and they can be raised. That is rarely the right fix. A command that calls itself fills any size, so the error only takes longer to arrive. A changed <code>texmf.cnf</code> also applies only to your own computer, so co-authors and a journal's build system still fail on the same file. Raise a limit only when you know the document is large and nothing in it repeats without end.</p>
@@ -234,7 +229,7 @@ Here is how much of TeX's memory you used:
         <p>When you run <code>pdflatex</code> in a terminal without <code>-interaction=nonstopmode</code>, TeX stops at the error and prints a <code>?</code> prompt. Press Return to carry on past the error, type <code>x</code> to quit, or type <code>h</code> for TeX's own help text, which is the paragraph you see after the <code>l.</code> line in the log. Editors run TeX in non-stop mode, so you get the log and never see the prompt.</p>
         <p>What each editor shows:</p>
         <ul>
-          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Typeset &rsaquo; Next Issue</strong> (&#8984;') steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
           <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
           <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line. TeXShop's default pdfLaTeX command includes <code>--file-line-error</code>, so the message starts with the file and line instead of <code>!</code>: <code>./main.tex:5: TeX capacity exceeded, sorry [input stack size=10000].</code></li>
         </ul>
@@ -304,7 +299,7 @@ Here is how much of TeX's memory you used:
           <p class="footer-head">Products</p>
           <ul>
             <li><a href="/moderntex/">ModernTex</a></li>
-            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
             <li><a href="/vitae/">Vitae</a></li>
             <li><a href="/legroom/">Legroom</a></li>
             <li><a href="/keyfeel/">Keyfeel</a></li>
@@ -314,6 +309,7 @@ Here is how much of TeX's memory you used:
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>
@@ -355,7 +351,7 @@ Here is how much of TeX's memory you used:
             <li><a href="/press/">Press</a></li>
             <li><a href="/photography/">Photography</a></li>
             <li><a href="/support/">Support</a></li>
-            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="/contact/">Contact</a></li>
             <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
             <li><a href="/privacy/">Privacy</a></li>
             <li><a href="/terms/">Terms</a></li>

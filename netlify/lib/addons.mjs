@@ -1,7 +1,7 @@
 /**
  * Optional second app at 25% off, inside Stripe Checkout (Ben, 2026-11-06).
  *
- * Someone buying ONE Mac app alone sees one or two optional rows ("Outbound Veil, 25% off") that nothing preselects.
+ * Someone buying ONE Mac app alone sees one or two optional rows ("Penpause, 25% off") that nothing preselects.
  * They are Stripe Checkout `optional_items`, which need saved Prices, so scripts/stripe_addon_prices.mjs makes one
  * one-time USD Price per app at 75% of the app's own price, with lookup_key `addon_<slug>_25` and
  * metadata.addon_slug. This module finds those Prices by lookup key at runtime (short in-memory cache, no env vars

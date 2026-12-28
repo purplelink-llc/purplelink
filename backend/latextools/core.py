@@ -38,6 +38,30 @@ class ValidationError(Exception):
     """Raised when an uploaded file fails a safety/format check."""
 
 
+NOT_UTF8_MESSAGE = (
+    "This file is not saved as UTF-8 (for example Latin-1 or Windows-1252), so some characters could not be read. "
+    "In your editor choose Save with Encoding, then UTF-8, and upload it again."
+)
+
+
+def decode_tex_upload(data: bytes) -> str:
+    """Text of an uploaded .tex file. UTF-16 with a byte-order mark (what Notepad's \"Unicode\" option writes) is read as
+    UTF-16; a file with NUL bytes is binary, not LaTeX, and is refused with a plain message; anything else is UTF-8
+    with unreadable bytes replaced, as before. Before 2026-12-11 a UTF-16 file compiled to \"Unicode character U+FFFD\"
+    and a binary file became a junk Word document in the converter."""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        try:
+            return data.decode("utf-16")
+        except UnicodeDecodeError:
+            raise ValidationError(NOT_UTF8_MESSAGE)
+    if b"\x00" in data:
+        raise ValidationError(
+            "This file contains binary data, so it is not a plain-text .tex file. Upload the .tex source itself "
+            "(a .zip if the project has several files), not a PDF, Word file or image renamed to .tex."
+        )
+    return data.decode("utf-8", errors="replace")
+
+
 def validate_upload(filename: str, size_bytes: int) -> None:
     """Validate an uploaded LaTeX file's name and size. Raises ValidationError."""
     if size_bytes <= 0:
@@ -86,6 +110,93 @@ def validate_docx_upload(filename: str, size_bytes: int) -> None:
 
 MAX_MD_UPLOAD_BYTES = 2 * 1024 * 1024   # 2 MB cap for markdown files
 MAX_PDF_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB cap for PDFs to compress
+
+
+_MD_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+_MD_ITEM = re.compile(r"^\s*(?:[-*+]|\d{1,9}[.)])\s+\S")
+# A list may interrupt a paragraph only when it is a bullet or starts at 1, as in CommonMark; "2024. We found" on a
+# wrapped line stays text.
+_MD_ITEM_START = re.compile(r"^ {0,3}(?:[-*+]|1[.)])\s+\S")
+_MD_HEADING = re.compile(r"^ {0,3}#{1,6}\s+\S")
+_MD_ENV_BEGIN = re.compile(r"^\s*\\begin\{([^{}]+)\}")
+
+
+def markdown_block_breaks(md: str) -> str:
+    """Insert the blank line Pandoc's Markdown needs before a heading or a list that follows a paragraph line.
+
+    Text from ChatGPT, GitHub and most editors writes "Steps:" and "1. First" on consecutive lines, and Pandoc's
+    reader then runs the list (or a heading) into the paragraph above. CommonMark and GitHub start the list there,
+    so this does the same, outside fenced code and $$ display math, and keeps every other line as it was. Lines
+    inside a list are left alone, so a tight list stays tight.
+    """
+    out: list[str] = []
+    fence = ""
+    in_math = False
+    prev = ""           # previous line, "" when blank
+    in_list = False
+    lines = md.split("\n")
+    # YAML front matter ("---" on the first line through "---" or "..."): metadata, never prose. A "tags:" key
+    # followed by "- a" must not get a blank line inside it.
+    if lines and lines[0].rstrip() == "---":
+        for i in range(1, len(lines)):
+            if lines[i].rstrip() in ("---", "..."):
+                out.extend(lines[: i + 1])
+                lines = lines[i + 1:]
+                break
+    env, env_depth = "", 0   # raw LaTeX environment being passed through untouched (a blank line breaks align)
+    for line in lines:
+        if env:
+            env_depth += line.count("\\begin{" + env + "}") - line.count("\\end{" + env + "}")
+            if env_depth <= 0:
+                env = ""
+            out.append(line)
+            prev = line
+            continue
+        if fence:
+            if line.strip().startswith(fence):
+                fence = ""
+            out.append(line)
+            prev = line
+            continue
+        m = _MD_FENCE.match(line)
+        if m:
+            fence = m.group(1)[0] * 3
+            out.append(line)
+            prev, in_list = line, False
+            continue
+        if line.strip().count("$$") % 2 == 1:
+            in_math = not in_math
+            out.append(line)
+            prev = line
+            continue
+        if in_math:
+            out.append(line)
+            prev = line
+            continue
+        if not line.strip():
+            out.append(line)
+            prev, in_list = "", False
+            continue
+        m = _MD_ENV_BEGIN.match(line)
+        if m:
+            name = m.group(1)
+            depth = line.count("\\begin{" + name + "}") - line.count("\\end{" + name + "}")
+            if depth > 0:
+                env, env_depth = name, depth
+            out.append(line)
+            prev = line
+            continue
+        is_item = bool(_MD_ITEM.match(line))
+        starts_block = bool(_MD_HEADING.match(line)) or (bool(_MD_ITEM_START.match(line)) and not in_list)
+        if starts_block and prev.strip() and not _MD_HEADING.match(prev):
+            out.append("")
+        out.append(line)
+        if is_item:
+            in_list = True
+        elif _MD_HEADING.match(line):
+            in_list = False
+        prev = line
+    return "\n".join(out)
 
 
 def validate_md_upload(filename: str, size_bytes: int) -> None:
@@ -181,6 +292,60 @@ def validate_resume_upload(filename: str, size_bytes: int) -> None:
         raise ValidationError("invalid filename")
     if not filename.lower().endswith(RESUME_ALLOWED_EXTENSIONS):
         raise ValidationError("File must be a .pdf or .docx resume.")
+
+
+PROSE_ALLOWED_EXTENSIONS = (".docx", ".tex", ".txt", ".md")
+
+
+def validate_prose_upload(filename: str, data: bytes) -> int:
+    """Validate a Wording Review upload and return its prose word count (the number the price tier is checked
+    against). Raises ValidationError with a message the buyer can act on."""
+    if not data:
+        raise ValidationError("File is empty.")
+    if len(data) > MAX_PAPER_UPLOAD_BYTES:
+        raise ValidationError(f"File is too large (max {MAX_PAPER_UPLOAD_BYTES // (1024 * 1024)} MB).")
+    if any(c in filename for c in ("/", "\\", "\x00")) or filename in ("", ".", ".."):
+        raise ValidationError("invalid filename")
+    low = filename.lower()
+    if low.endswith(".pdf"):
+        raise ValidationError("Send the Word, LaTeX or text file, not a PDF: the edits go into the file you write in.")
+    if low.endswith(".doc"):
+        raise ValidationError("Save the file as .docx (File > Save As in Word) and send that.")
+    if not low.endswith(PROSE_ALLOWED_EXTENSIONS):
+        raise ValidationError("File must be .docx, .tex, .txt or .md.")
+    from latextools import prose_tells
+
+    if low.endswith(".docx"):
+        if not data.startswith(b"PK"):
+            raise ValidationError("That file is not a Word .docx file.")
+        from latextools import prose_docx
+
+        try:
+            if prose_docx.pending_revisions(data):
+                raise ValidationError("This file already has tracked changes. Accept or reject them in Word "
+                                      "(Review > Accept All, or Reject All), save, and send it again.")
+            text = "\n\n".join(p["text"] for p in prose_docx.paragraphs(data))
+        except ValidationError:
+            raise
+        except Exception as e:
+            raise ValidationError("Word could not read this file. Open it in Word, save it again as .docx, "
+                                  "and send that.") from e
+    else:
+        if b"\x00" in data[:4096] and not data.startswith((b"\xff\xfe", b"\xfe\xff")):
+            raise ValidationError("That file is not text.")
+        text = prose_tells.decode_text(data)
+        if text is None:
+            raise ValidationError("Save the file as UTF-8 text and send it again.")
+    words = prose_tells.count_words(prose_tells.blank(text))
+    if words >= 150:
+        from latextools import prose_review
+
+        paras = prose_review.split_plain(text)
+        if not prose_review.eligible(paras, is_tex=low.endswith(".tex")):
+            raise ValidationError("No paragraph in this file is long enough to edit (each needs a full sentence or "
+                                  "two). If every sentence sits on its own line, join them into paragraphs and "
+                                  "send it again.")
+    return words
 
 
 DOC2MD_ALLOWED_EXTENSIONS = (
@@ -438,6 +603,57 @@ def _missing_file_message(name: str) -> str:
             "came with your template, include it in a .zip with main.tex.")
 
 
+_PACKAGE_LINE_ERROR = re.compile(r"^(?P<file>[^:\n]+\.(?:sty|cls|def|cfg|clo|ltx)):(?P<line>\d+):\s*(?P<msg>.+)$")
+_BANG = re.compile(r"^! (?P<msg>.+)$")
+_SOURCE_LINE = re.compile(r"^l\.(?P<line>\d+)\b")
+# TeX breaks log lines at max_print_line (79 characters in TeX Live), so a long error message is cut mid-word
+# ("...with the -shell-escap" / "e flag."). A line of exactly that length continues on the next line.
+_MAX_PRINT_LINE = 79
+
+
+def _unwrap(lines: list[str], i: int, msg: str) -> str:
+    """The message of the error on lines[i], with the continuation lines TeX wrapped off it joined back on."""
+    text = msg.rstrip()
+    j = i
+    while len(lines[j]) >= _MAX_PRINT_LINE and j + 1 < len(lines) and lines[j + 1].strip():
+        j += 1
+        text += lines[j].rstrip()   # TeX keeps a word's own leading space on the continuation line
+    return text.strip()
+
+
+def _bang_errors(lines: list[str]) -> list[dict]:
+    r"""Errors TeX printed only in "! message" form, with no file:line prefix.
+
+    Some errors never get the file:line form even with -file-line-error: a runaway argument at the end of the file
+    ("! File ended while scanning use of \textbf.") is one. Without this the tools received an empty error list and
+    showed "Something went wrong. Please try again.", which no retry can fix (reproduced 2026-12-09).
+    """
+    found: list[dict] = []
+    for i, raw in enumerate(lines):
+        m = _BANG.match(raw)
+        if not m or _NOISE.match(m.group("msg").strip()) or m.group("msg").startswith(" ==>"):
+            continue
+        line = 0
+        for nxt in lines[i + 1:i + 9]:
+            s = _SOURCE_LINE.match(nxt)
+            if s:
+                line = int(s.group("line"))
+                break
+        found.append({"file": "main.tex", "line": line, "message": _unwrap(lines, i, m.group("msg"))})
+        if len(found) >= MAX_REPORTED_ERRORS:
+            break
+    return found
+
+
+MISSING_END_MESSAGE = (
+    "The file ends before \\end{document}. Check that the last line is \\end{document} and that every \\begin has its \\end."
+)
+NO_ERROR_LINE_MESSAGE = (
+    "LaTeX stopped without printing an error line. Check that the file ends with \\end{document} and that every "
+    "\\begin has its \\end, then try again."
+)
+
+
 def parse_latex_log(log_text: str) -> list[dict]:
     """Extract structured errors from a latexmk/pdflatex log.
 
@@ -447,19 +663,35 @@ def parse_latex_log(log_text: str) -> list[dict]:
     is not written in file:line form.
     """
     errors: list[dict] = []
-    for raw in log_text.splitlines():
+    lines = log_text.splitlines()
+    for i, raw in enumerate(lines):
         m = _FILE_LINE_ERROR.match(raw.strip())
-        if not m:
-            continue
-        errors.append(
-            {
-                "file": m.group("file"),
-                "line": int(m.group("line")),
-                "message": m.group("msg").strip(),
-            }
-        )
+        if m:
+            errors.append(
+                {
+                    "file": m.group("file"),
+                    "line": int(m.group("line")),
+                    "message": _unwrap(lines, i, m.group("msg")),
+                }
+            )
+        else:
+            # An error raised inside a package or class file (fontspec on pdfLaTeX, 2026-12-09) is reported against
+            # that file, not main.tex. Its line number is in the package, so report line 0 (no line of the document).
+            p = _PACKAGE_LINE_ERROR.match(raw.strip())
+            if not p:
+                continue
+            msg = _unwrap(lines, i, p.group("msg"))
+            if _NOISE.match(msg):
+                continue
+            errors.append({"file": p.group("file").rsplit("/", 1)[-1], "line": 0, "message": msg})
         if len(errors) >= MAX_REPORTED_ERRORS:
             break
+    if not errors:
+        errors = _bang_errors(lines)
+    if not errors and re.search(r"^! Emergency stop\.\s*\n<\*> main\.tex", log_text, re.MULTILINE):
+        # TeX prints only "Emergency stop" and the <*> main.tex input marker, which is dropped as noise below, so the visitor saw no message
+        # at all (2026-12-11, a file with no \\end{document}).
+        errors = [{"file": "main.tex", "line": 0, "message": MISSING_END_MESSAGE}]
     missing = list(dict.fromkeys(_MISSING_FILE.findall(log_text)))[:5]
     if missing:
         anchor = next((e for e in errors if any(n in e["message"] for n in missing)), errors[0] if errors else None)
@@ -470,7 +702,13 @@ def parse_latex_log(log_text: str) -> list[dict]:
     # "Emergency stop" and "==> Fatal error occurred" only restate that the run stopped. Drop them whenever a real
     # error remains (2026-10-23); keep them when they are all the log has, so the visitor still sees something.
     real = [e for e in errors if not _NOISE.match(e["message"])]
-    return real or errors
+    out = real or errors
+    for e in out:
+        # U+FFFD is what an unreadable byte became when the upload was decoded: the file is not UTF-8. Saying "Unicode
+        # character not supported" would send the visitor to XeLaTeX for a problem a re-save fixes.
+        if re.search(r"Unicode character \ufffd|U\+FFFD", e["message"]):
+            e["message"] = NOT_UTF8_MESSAGE
+    return out
 
 
 def log_has_tex_error(log_text: str) -> bool:
@@ -488,16 +726,36 @@ _DIFF_LEGEND = (
 )
 
 
-def build_latexdiff_command(old_name: str, new_name: str) -> list[str]:
-    """Build the latexdiff argv with table-safe defaults (spec §latex-diff)."""
+def build_latexdiff_command(old_name: str, new_name: str, markup: str = "UNDERLINE") -> list[str]:
+    """Build the latexdiff argv with table-safe defaults (spec §latex-diff).
+
+    *markup* is latexdiff's --type. UNDERLINE (wavy underline and strike-through, from the ulem package) is the
+    default; CFONT (blue and red text, no ulem) is the fallback when ulem itself stops the compile."""
+    if markup not in ("UNDERLINE", "CFONT"):
+        raise ValueError("unsupported latexdiff markup: " + markup)
     return [
         "latexdiff",
-        "--type=UNDERLINE",
+        f"--type={markup}",
         f"--config={_PICTUREENV}",
         "--",
         old_name,
         new_name,
     ]
+
+
+# What a compile stops on when the ulem package, which latexdiff's UNDERLINE markup draws with, cannot take the
+# document: "Forbidden control sequence found while scanning use of \UL@word" (seen twice on the live tool, 2026-12-10)
+# or an option clash with the document's own \usepackage{ulem}. \UL@ names appear only in ulem's own error context.
+_ULEM_FAILURE = re.compile(r"\\UL@\w+|Option clash for package ulem")
+CFONT_NOTE = (
+    "The underline markup could not be built for this document (it conflicts with the ulem package), so changes are "
+    "marked with colour instead: added text is blue, deleted text is small and red."
+)
+
+
+def ulem_failure(log_text: str) -> bool:
+    """True when a compile log shows ulem, not the document's own content, stopped the run."""
+    return bool(_ULEM_FAILURE.search(log_text or ""))
 
 
 _IMAGE_EXT = re.compile(r"\.(pdf|png|jpe?g|eps)$", re.IGNORECASE)
@@ -540,6 +798,70 @@ def inject_figure_placeholders(tex: str) -> str | None:
         return None
     at = m.start() + len(m.group("pre"))
     return tex[:at] + _FIGURE_PLACEHOLDER + "\n" + tex[at:]
+
+
+# Fonts that templates written on Windows or macOS name with fontspec, which the compile server (Linux, TeX Live)
+# does not have, mapped to an installed font with the same metrics where one exists, so line and page breaks stay
+# close. Each target was confirmed with a live XeLaTeX compile on 2026-12-09.
+SYSTEM_FONT_SUBSTITUTES = {
+    "times new roman": "TeX Gyre Termes",
+    "times": "TeX Gyre Termes",
+    "arial": "Arimo",
+    "helvetica": "TeX Gyre Heros",
+    "helvetica neue": "TeX Gyre Heros",
+    "courier new": "TeX Gyre Cursor",
+    "courier": "TeX Gyre Cursor",
+    "calibri": "Carlito",
+    "cambria": "Caladea",
+}
+_FONT_NOT_FOUND = re.compile(r'The font "([^"]{1,80})" cannot\s*be\s*found', re.IGNORECASE)
+
+
+def missing_system_fonts(log_text: str) -> list[str]:
+    """Font names fontspec reported as not found, as written in the document, without repeats. The log is read
+    with its line breaks removed, because TeX wraps log lines at 79 characters, also inside a font name."""
+    return list(dict.fromkeys(_FONT_NOT_FOUND.findall(log_text.replace("\n", ""))))
+
+
+def substitute_system_fonts(tex: str, missing: list[str]) -> str | None:
+    r"""Replace each missing font that has a known substitute, where the document gives it as a whole braced
+    argument ({Times New Roman}, as in \setmainfont{Times New Roman}). Returns None when any missing font has no
+    substitute (the run would fail on it anyway) or nothing changed."""
+    if not missing or any(name.strip().lower() not in SYSTEM_FONT_SUBSTITUTES for name in missing):
+        return None
+    out = tex
+    for name in missing:
+        target = SYSTEM_FONT_SUBSTITUTES[name.strip().lower()]
+        out = re.sub(r"\{\s*" + re.escape(name) + r"\s*\}", lambda _m: "{" + target + "}", out)
+    return None if out == tex else out
+
+
+def font_substitution_note(name: str) -> str:
+    """The note shown with a PDF compiled with a substitute for *name* (see SYSTEM_FONT_SUBSTITUTES)."""
+    target = SYSTEM_FONT_SUBSTITUTES[name.strip().lower()]
+    return (f"{name} is not installed on our server, so this PDF uses {target}, which has the same letter widths. "
+            f"Compiled on your own computer, the document will use {name}.")
+
+
+def figure_placeholder_note(names: list[str]) -> str:
+    """The note shown with a PDF whose missing figures were drawn as labelled boxes."""
+    shown = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
+    what = "1 figure was" if len(names) == 1 else f"{len(names)} figures were"
+    return (f"{what} not in the upload, so each is drawn as a labelled box: {shown}. To include them, upload a .zip "
+            f"with main.tex and the figures.")
+
+
+def compile_notes_header(notes: list[str], limit: int = 2000) -> str:
+    """Notes as a JSON list for an HTTP header: ASCII only (json escapes the rest, file names included), notes
+    dropped from the end until it fits in *limit* bytes."""
+    import json
+    keep = list(notes)
+    while keep:
+        value = json.dumps(keep, ensure_ascii=True)
+        if len(value) <= limit:
+            return value
+        keep.pop()
+    return "[]"
 
 
 def inject_diff_legend(diff_tex: str) -> str:
@@ -646,3 +968,105 @@ def check_limits_and_increment(store, limits: list[tuple[str, int]]) -> int | No
     for count, (key, _) in zip(counts, limits):
         store[key] = count + 1
     return None
+
+
+def word_to_latex_payload(workdir, tex_path):
+    """The Word to LaTeX download: (bytes, media type, file name).
+
+    A document with no images is the .tex as text/plain. With images, pandoc's --extract-media has written them under
+    workdir/media and the .tex names them (./media/rId10.png), so the answer is a .zip holding converted.tex and that
+    media folder; a .tex alone would not compile. Only regular files inside workdir/media are packed (no symlinks).
+    """
+    import io
+    import zipfile
+    from pathlib import Path
+
+    workdir = Path(workdir)
+    tex = Path(tex_path).read_text(encoding="utf-8", errors="replace")
+    media_root = workdir / "media"
+    files = []
+    if media_root.is_dir() and not media_root.is_symlink():
+        root = media_root.resolve()
+        for f in sorted(media_root.rglob("*")):
+            if f.is_symlink() or not f.is_file():
+                continue
+            if root not in f.resolve().parents:
+                continue
+            files.append(f)
+    if not files:
+        return tex.encode("utf-8"), "text/plain; charset=utf-8", "converted.tex"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("converted.tex", tex)
+        for f in files:
+            z.write(f, f.relative_to(workdir).as_posix())
+    return buf.getvalue(), "application/zip", "converted.zip"
+
+# ---------------------------------------------------------------------------
+# Equation Renderer: the standalone document for one equation (2026-12-09 audit)
+# ---------------------------------------------------------------------------
+# Display mode used \[...\], which takes the whole line width even in a standalone page: E = mc^2 came out as 79 px of
+# ink in a 741 px wide image. $\displaystyle ...$ keeps display-size symbols and a tight box. What people paste was
+# also refused: math with its own delimiters ($x$, $$x$$, \[x\], \(x\)), and align or gather blocks, which cannot sit
+# inside math. Those are unwrapped, and numbered environments become their unnumbered inner forms.
+
+_EQ_DELIMS = (("$$", "$$"), ("\\[", "\\]"), ("\\(", "\\)"), ("$", "$"))
+_EQ_WRAPPERS = ("equation", "equation*", "displaymath", "math")
+# Outer environment -> inner form usable inside math.
+_EQ_INNER = {
+    "align": "aligned", "align*": "aligned", "flalign": "aligned", "flalign*": "aligned", "eqnarray": "aligned",
+    "eqnarray*": "aligned", "gather": "gathered", "gather*": "gathered", "multline": "gathered", "multline*": "gathered",
+}
+_EQ_ENV_RE = re.compile(r"^\\begin\{([a-z]+\*?)\}(\{\d+\})?(.*)\\end\{\1\}$", re.S)
+
+
+def _strip_eq_tags(body: str) -> str:
+    body = re.sub(r"\\(?:tag\*?|label)\s*\{[^{}]*\}", "", body)
+    return re.sub(r"\\(?:nonumber|notag)\b\s*", "", body)
+
+
+def equation_body(equation: str) -> str:
+    """The math to typeset, with pasted delimiters and outer environments taken off."""
+    # A blank line is a paragraph break, which math cannot hold.
+    s = re.sub(r"\n[ \t]*\n+", "\n", equation.strip())
+    for _ in range(3):  # "$$\begin{aligned}...$$" or "\[\begin{equation}..." nest at most this deep in practice
+        changed = False
+        for a, b in _EQ_DELIMS:
+            if len(s) > len(a) + len(b) and s.startswith(a) and s.endswith(b):
+                inner = s[len(a):-len(b)].strip()
+                # "$a$ and $b$" is not one wrapped expression.
+                if a == "$" and "$" in inner:
+                    continue
+                s, changed = inner, True
+                break
+        m = _EQ_ENV_RE.match(s)
+        if m:
+            env, arg, inner = m.group(1), m.group(2) or "", m.group(3).strip()
+            if env in _EQ_WRAPPERS:
+                s, changed = _strip_eq_tags(inner), True
+            elif env in ("alignat", "alignat*") and arg:
+                s, changed = "\\begin{alignedat}" + arg + _strip_eq_tags(inner) + "\\end{alignedat}", True
+            elif env in _EQ_INNER:
+                inner = inner.replace("&=&", "&=") if env.startswith("eqnarray") else inner
+                s = "\\begin{" + _EQ_INNER[env] + "}" + _strip_eq_tags(inner) + "\\end{" + _EQ_INNER[env] + "}"
+                changed = True
+        if not changed:
+            break
+    return s
+
+
+def equation_document(equation: str, mode: str) -> str:
+    """A standalone LaTeX document whose page is the equation's own size."""
+    body = equation_body(equation)
+    math = "$\\displaystyle " + body + "$" if mode == "display" else "$" + body + "$"
+    return (
+        "\\documentclass[border=6pt,preview]{standalone}\n"
+        "\\usepackage{amsmath}\n"
+        "\\usepackage{amssymb}\n"
+        "\\usepackage{amsfonts}\n"
+        "\\usepackage{mathtools}\n"
+        "\\usepackage{bm}\n"
+        "\\begin{document}\n"
+        f"{math}\n"
+        "\\end{document}\n"
+    )

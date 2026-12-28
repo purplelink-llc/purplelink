@@ -3,6 +3,7 @@
 // keeps the page and date. Before this, such orders carried no attribution at all.
 // Run with: node --experimental-test-module-mocks --test netlify/tests/attribution-direct.test.mjs
 import { readFileSync } from "node:fs";
+import { hello } from "./hello-stub.mjs";
 import vm from "node:vm";
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
@@ -21,7 +22,7 @@ function browser() {
     visit(path, search = "", referrer = "") {
       const sandbox = {
         navigator: { sendBeacon: () => true }, Blob: class { constructor(p) { this.p = p; } },
-        URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object, window: {},
+        ...hello(), URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object, window: {},
         document: { referrer, addEventListener() {} },
         location: { search, pathname: path, host: "purplelink.llc", hostname: "purplelink.llc" },
         localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } },

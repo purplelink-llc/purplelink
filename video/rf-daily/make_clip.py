@@ -36,7 +36,7 @@ FORMATS = {"strip": "strip", "bigodds": "strip", "tall": "tall", "tally": "strip
 TOP = 260            # hook strip height (strip layout; kept for callers)
 GAME_H = 1240        # game box height (1080 wide)
 CROP = (110, 200, 860, 987)  # x, y, w, h in the 1024x1730 capture (about 1.26x punch-in)
-CTA_Y = 1524         # call to action block, fixed so every layout clears the AI line at H - 210
+CTA_Y = 1524         # call to action block, at the same height in every layout
 TAIL = 1.2           # seconds the last frame is held under the call to action
 CTA_HOLD = 3.0
 MAX_LEN = 14.8
@@ -47,23 +47,27 @@ CYAN = (43, 208, 222)
 ORANGE = (255, 106, 31)
 ACCENTS = {"grassland": (120, 214, 120), "snow": (150, 205, 255), "desert": (255, 184, 72),
            "ruins": CYAN}
-AI_LINE = "The art is AI-generated; the game, rules and code are mine."
-AI_LINE_VOICE = "Art and voice are AI-generated; the game, rules and code are mine."
 CTA = "Free demo: link in bio"
-SEASON = "Full game Spring 2027"
+SEASON = "Out now on Steam in Early Access"   # released 2026-12-25
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from crop_fit import fit_crop  # noqa: E402
 from rf_lint import lint  # noqa: E402
+from rf_steam import STEAM_SEARCH, steam_link  # noqa: E402
 from rf_voice import OUTRO, make_voice, spoken_intro  # noqa: E402
 
 SHOT_RE = re.compile(
     r"^LOG Your (?P<unit>[\w ]+?) fires at the enemy (?P<target>[\w ]+?) \((?P<pct>\d+)%\): "
     r"(?P<result>.+?)\.$")
+# Only the target's own cover counts. In generated battles the shooters stand on open ground, so every cover
+# line after a shot is the target's; elsewhere a shot that drew return fire is skipped, since that line may be ours.
+COVER_RE = re.compile(r"^LOG The (?P<what>walls|forest|sandbags) at .+ (?:reduced to rubble|are destroyed)\.$")
+COVER_WORD = {"walls": "wall", "forest": "tree cover", "sandbags": "sandbag cover"}
 MARK_RE = re.compile(r"^MARK (?P<name>\S+) frame (?P<frame>\d+)")
 
 
-def parse_log(path: Path) -> tuple[list[dict], dict[str, list[int]]]:
+def parse_log(path: Path, gen: bool = False) -> tuple[list[dict], dict[str, list[int]]]:
     shots, marks = [], {}
     fire_frames: list[int] = []
     for line in path.read_text(errors="replace").splitlines():
@@ -72,6 +76,10 @@ def parse_log(path: Path) -> tuple[list[dict], dict[str, list[int]]]:
             marks.setdefault(m["name"], []).append(int(m["frame"]))
             if m["name"] == "fire":
                 fire_frames.append(int(m["frame"]))
+            continue
+        m = COVER_RE.match(line.strip())
+        if m and shots and (gen or "fires back" not in shots[-1]["result"]):
+            shots[-1]["broke"] = COVER_WORD[m["what"]]
             continue
         m = SHOT_RE.match(line.strip())
         if m:
@@ -82,6 +90,7 @@ def parse_log(path: Path) -> tuple[list[dict], dict[str, list[int]]]:
                 "hit": not res.startswith("miss"),
                 "crit": "critical" in res,
                 "kill": "destroyed" in res,
+                "broke": None,
                 "fire_frame": fire_frames[-1] if fire_frames else None,
             })
     return shots, marks
@@ -106,7 +115,22 @@ def hook_options(shots: list[dict]) -> list[tuple[str, str]]:
     low = min(shots, key=lambda s: s["pct"])
     shot_w = "shot" if n == 1 else "shots"
     kill_w = "kill" if kills == 1 else "kills"
+    # Cover first (2026-12-25): when a shot brought the target's cover down, the hook is about that.
     opts: list[tuple[str, str]] = []
+    fell = next((s for s in shots if s["broke"] and not s["hit"]), None)
+    if fell:
+        after = shots[shots.index(fell) + 1:]
+        opts.append(("A miss can still break their cover.", f"{fell['pct']}% shot. Watch the {fell['broke']}."))
+        opts.append((f"Missed the {fell['target']}. Took the {fell['broke']}.", pcts))
+        if after and after[0]["hit"] and after[0]["target"] == fell["target"]:
+            opts.append(("The first shot missed. It still mattered." if shots[0] is fell
+                         else "That miss still mattered.", pcts))
+        return opts
+    fell = next((s for s in shots if s["broke"]), None)
+    if fell:
+        opts.append(("Cover, until it stops being cover.", pcts))
+        opts.append((f"Down goes the {fell['target']}'s {fell['broke']}.", pcts))
+        return opts
     if kills and kills == n:
         opts.append(("One shot. One kill." if n == 1 else f"{words(n)} shots. {words(kills)} kills.", pcts))
     elif kills:
@@ -141,24 +165,6 @@ def make_hook(shots: list[dict], pick: int = 0) -> tuple[str, str]:
     return opts[pick % len(opts)]
 
 
-def stamp(s: dict) -> str:
-    if not s["hit"]:
-        return "MISS"
-    if s["kill"]:
-        return "DESTROYED"
-    return "CRITICAL HIT" if s["crit"] else "HIT"
-
-
-def shot_caption(s: dict) -> str:
-    if not s["hit"]:
-        out = "miss"
-    elif s["kill"]:
-        out = "critical, destroyed" if s["crit"] else "destroyed"
-    else:
-        out = "critical hit" if s["crit"] else "hit"
-    return f"{s['unit']} at {s['target']}, {s['pct']}%: {out}"
-
-
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
     base = Path("/Volumes/Extreme SSD/RubbleFront/game/ui/fonts")
     return ImageFont.truetype(str(base / name), size)
@@ -185,13 +191,8 @@ CHIP = {  # state: (fill, outline, text colour); None means "use the accent"
 }
 
 
-def chip_label(s: dict, state: str) -> str:
-    return {"hit": f"{s['pct']}% HIT", "kill": f"{s['pct']}% KILL", "miss": f"{s['pct']}% MISS"}.get(
-        state, f"{s['pct']}%")
-
-
 def overlay_png(path: Path, hook: tuple[str, str] | None, caption: str | None, cta: bool,
-                ai_line: str = AI_LINE, layout: dict | None = None, accent=CYAN,
+                layout: dict | None = None, accent=CYAN,
                 big: tuple[str, tuple] | None = None, chips: list[tuple[str, str]] | None = None) -> None:
     L = layout or LAYOUTS["strip"]
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -224,7 +225,6 @@ def overlay_png(path: Path, hook: tuple[str, str] | None, caption: str | None, c
             centered(d, y0 + 124, caption, font("PlusJakartaSans-Bold.ttf", 34), INK)
     elif caption:
         centered(d, y0 + 40, caption, font("PlusJakartaSans-Bold.ttf", 42), INK)
-    centered(d, H - 210, ai_line, font("PlusJakartaSans-Regular.ttf", 30), MUTED)
     img.save(path)
 
 
@@ -259,7 +259,7 @@ def main() -> int:
     accent = ACCENTS.get(a.accent) or tuple(int(v) for v in a.accent.split(","))
     design = json.loads(a.design)
 
-    shots, marks = parse_log(a.log)
+    shots, marks = parse_log(a.log, gen=design.get("mode") == "gen")
     if not shots or not any(s["hit"] for s in shots):
         print("GATE: the log has no landed shot; no clip today", file=sys.stderr)
         return 3
@@ -289,9 +289,8 @@ def main() -> int:
         return 4
     voice = make_voice(hook, work, {"intro": (0.25, cta_t - 0.2), "outro": (cta_t + 0.15, total - 0.1)},
                        log=lambda m: print(m, file=sys.stderr))
-    ai_line = AI_LINE_VOICE if voice else AI_LINE
     segs: list[tuple[float, float, Path]] = []
-    look = {"ai_line": ai_line, "layout": L, "accent": accent}
+    look = {"layout": L, "accent": accent}
 
     def chip_row(upto: int, phase: str) -> list[tuple[str, str]] | None:
         """Tally chips: shots before `upto` resolved, shot `upto` aiming or resolved, the rest pending."""
@@ -301,7 +300,7 @@ def main() -> int:
         for j, s in enumerate(shots):
             res = "kill" if s["kill"] else "hit" if s["hit"] else "miss"
             st = res if j < upto or (j == upto and phase == "r") else "aim" if j == upto else "pending"
-            row.append((chip_label(s, st), st))
+            row.append((f"{s['pct']}%", st))
         return row
 
     p = work / "ov_hook.png"
@@ -309,8 +308,8 @@ def main() -> int:
     first_aim = max(0.0, aims[0]) if aims else 0.0
     segs.append((0.0, first_aim, p))
     caps = []
-    # Each shot gets two captions: the odds while aiming, the result only once the game shows
-    # it (fire + 0.5 s), so the caption never spoils a roll before it happens.
+    # The odds stay up for the whole shot. No result words (Ben 2026-12-25): the game shows the hit, the miss or the
+    # falling wall. Once it does (fire + 0.5 s), only the colour of the big number or of the chip changes.
     for i, s in enumerate(shots):
         t0 = max(0.0, aims[i]) if i < len(aims) else 0.0
         t_res = (s["fire_frame"] / FPS - start + 0.5) if s["fire_frame"] else t0 + 1.0
@@ -318,13 +317,12 @@ def main() -> int:
         if t1 - t0 < 0.4:
             continue
         aim_cap = f"{s['unit']} at {s['target']}: {s['pct']}%"
-        cap = shot_caption(s)
         if a.format == "bigodds":
-            pair = (("a", f"{s['unit']} at {s['target']}", (f"{s['pct']}%", INK)),
-                    ("r", f"{s['unit']} at {s['target']}, {s['pct']}%",
-                     (stamp(s), ORANGE if s["kill"] else accent if s["hit"] else MUTED)))
+            odds, who = f"{s['pct']}%", f"{s['unit']} at {s['target']}"
+            pair = (("a", who, (odds, INK)),
+                    ("r", who, (odds, ORANGE if s["kill"] or s["broke"] else accent if s["hit"] else MUTED)))
         else:
-            pair = (("a", aim_cap, None), ("r", cap, None))
+            pair = (("a", aim_cap, None), ("r", aim_cap, None))
         caps += [c for _, c, _ in pair] + [b[0] for _, _, b in pair if b]
         for (tag, c, big), a0, a1 in ((pair[0], t0, min(t_res, t1)), (pair[1], t_res, t1)):
             if a1 - a0 < 0.2:
@@ -332,24 +330,24 @@ def main() -> int:
             p = work / f"ov_shot{i}{tag}.png"
             overlay_png(p, hook, c, False, big=big, chips=chip_row(i, tag), **look)
             segs.append((a0, a1, p))
-    if a.format == "tally":
-        caps += [chip_label(s, "kill" if s["kill"] else "hit" if s["hit"] else "miss") for s in shots]
     p = work / "ov_cta.png"
     overlay_png(p, hook, None, True, **look)
     segs.append((cta_t, total + 1, p))
 
     # Gate: every word on screen and in the post captions passes the wording lint.
     post = {
-        "tiktok": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. RubbleFront is a turn-based "
+        "tiktok": f"{hook[0]} {hook[1].rstrip('.')}. Real gameplay, the game's own dice. RubbleFront is a turn-based "
                   f"tactics roguelite. Free demo, link in bio. {SEASON}. "
                   f"#RubbleFront #indiegame #tactics #roguelite #gamedev",
-        "yt_title": f"{hook[0]} | RubbleFront turn-based tactics",
-        "yt_description": f"Real gameplay; every hit chance and result is the game's own roll.\n"
-                          f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}.\n{ai_line}",
-        "instagram": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. Free demo for Mac and Windows, "
-                     f"link in bio. {SEASON}. {ai_line} #RubbleFront #indiegame #tactics #roguelite",
-        "facebook": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice.\n"
-                    f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}. {ai_line} #RubbleFront",
+        # The odds go in the title: the hook pool is small, and yt_guard returns (does not upload) a video whose
+        # title matches one from the last 24 h, so a repeated opener cost the 2026-12-08 and 12-17 YouTube posts.
+        "yt_title": f"{hook[0]} {hook[1]} | RubbleFront turn-based tactics",
+        "yt_description": f"Real gameplay. The game works out each hit chance, then rolls to see if the shot hits.\n"
+                          f"Free demo for Mac and Windows: https://rubblefront.com\n{STEAM_SEARCH}.",
+        "instagram": f"{hook[0]} {hook[1].rstrip('.')}. Real gameplay, the game's own dice. Free demo for Mac and Windows, "
+                     f"link in bio. {SEASON}. #RubbleFront #indiegame #tactics #roguelite",
+        "facebook": f"{hook[0]} {hook[1].rstrip('.')}. Real gameplay, the game's own dice.\n"
+                    f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}: {steam_link(a.out)}\n#RubbleFront",
     }
     texts = [*hook, *caps, CTA, SEASON, *post.values()]
     problems = [f"{t!r}: {e}" for t in texts for e in lint(t)]
@@ -357,7 +355,12 @@ def main() -> int:
         print("GATE lint:\n  " + "\n  ".join(problems), file=sys.stderr)
         return 4
 
-    x, y, cw, ch = L["crop"]
+    iw, ih = (int(v) for v in subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+         "-of", "csv=p=0:s=x", str(a.clip)], capture_output=True, text=True, check=True).stdout.strip().split("x"))
+    x, y, cw, ch = fit_crop(L["crop"], iw, ih)
+    if (x, y, cw, ch) != tuple(L["crop"]):
+        print(f"crop {L['crop']} does not fit the {iw}x{ih} capture; using {(x, y, cw, ch)}", file=sys.stderr)
     inputs = ["-ss", f"{start:.3f}", "-t", f"{body:.3f}", "-i", str(a.clip),
               "-ss", f"{start:.3f}", "-t", f"{body:.3f}", "-i", str(a.clip.with_suffix(".wav"))]
     for _, _, png in segs:
@@ -466,7 +469,7 @@ def main() -> int:
     meta = {"hook": hook, "captions": caps, "shots": shots, "start": start, "segments":
             [(round(t0, 2), round(t1, 2)) for t0, t1, _ in segs], "post": post, "gates": gates,
             "synthetic_media": True, "source": {"clip": str(a.clip), "log": str(a.log)},
-            "bed": str(a.bed) if a.bed else None, "voice": voice, "ai_line": ai_line,
+            "bed": str(a.bed) if a.bed else None, "voice": voice,
             "format": a.format, "accent": list(accent), "pick": a.pick, "design": design}
     (a.out / "meta.json").write_text(json.dumps(meta, indent=2))
     ok = gates["lufs_ok"] and gates["peak_ok"] and gates["len_ok"]

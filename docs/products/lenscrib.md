@@ -39,12 +39,29 @@ the Buy button is `disabled`, and the hero says "Not released yet".
 The checkout itself is not gated: `POST /.netlify/functions/checkout {"product":"lenscrib"}` returns a real Stripe session as
 soon as this deploys. Nothing on the site calls it while the buttons are dead.
 
+**Page pictures (2026-12-26):** the hero loop in `site/lenscrib/media/` and the pictures in `site/assets/lenscrib/` are drawn by the app
+itself, version 1.0.3, from Purplelink's own stock photos and their published titles and keywords (the caption on the page says so).
+From 1.1.0 the app draws them with `Lenscrib --render-screenshots OUT PHOTOS` on a test copy with its own bundle id. Retake them at
+that release: the photo list, the editor's Save This Photo bar, the export sheet and Settings all change.
+
 ## Release gate
 
 `site/lenscrib/launch.js` holds the only switch: `window.LENSCRIB_LAUNCH = { live, version, sizeMb, released }`. Until `live` is
 `true` and `version` (x.y.z), `sizeMb` (whole number) and `released` (YYYY-MM-DD) are all valid, the trial link has no `href` and
 is `aria-disabled`, the Buy button is `disabled`, the hero says "Not released yet", and the sticky bar is removed. The
 PRE-LAUNCH GUARD test in `lenscrib-site.test.mjs` pins the shipped state; delete it at launch, as Tapefolio did.
+
+**Launch (2026-12-08, branch `lenscrib-launch`):** `launch.js` says live, `1.0.0`, `17` MB, released `2026-12-08` (the DMG is
+17,203,475 bytes, notarized, build 43, commit a7f313e of the app repo). The static HTML already says the live wording, the PRE-LAUNCH GUARD
+and "nothing links" tests are replaced by a LAUNCHED test and a "linked like the other apps" test, and the page is `index, follow` with a
+hero icon and the share card `assets/og/lenscrib.png` (from `assets/og/_gen.html?t=lenscrib`). Linked from the footer (`apply_layout.py`),
+products (ItemList, chooser, a Buy-only card: Lenscrib is not in the bundles), pricing and `pricing.md`, the sitemap, `llms.txt` and
+`gen_llms_full.py`, the changelog and the support-box topic. Not added: social short links in `netlify.toml` (the redirect tests pin the
+list, and ModernPaper, Lenses and Née have none either) and a home dock tile (ModernPaper has none). The page copy changed with the app:
+1.0.0 ships FTP, FTPS and SFTP uploads, the submission check, Lightroom, Finder, MCP and the portfolio, so the page, Privacy and Terms
+now say that uploads go to the agency server the user sets up, only when started, and give the memory requirement (16 GB, or 8 GB for
+the small model). The free keyword cleaner's notify form now points at the app. On 2026-12-08 PR 1015 (tool rail) was still open, so
+`"stock-keyword-cleaner": "lenscrib"` in `APP_FOR` waits for it.
 
 ## Stripe
 

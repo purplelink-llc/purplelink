@@ -15,6 +15,7 @@
  * a failure to count never blocks the download. Counts are requests served, not confirmed completions.
  */
 import { getStore } from "@netlify/blobs";
+import { writeServedEvent, isRangeContinuation } from "../lib/download-counts.mjs";
 
 const FILE_STORE = "batterymeter-files";
 const STATS_STORE = "batterymeter-stats";
@@ -37,12 +38,14 @@ async function bump(stats, key) {
 async function countDownload(request, name) {
   try {
     const ua = request.headers.get("user-agent") || "";
-    if (!ua || BOT_UA.test(ua)) return;
+    if (!ua || BOT_UA.test(ua) || isRangeContinuation(request)) return;
     const stats = getStore(STATS_STORE);
+    try { await writeServedEvent(stats, STATS_STORE, "public", name); } catch (err) { console.error("batterymeter-download: download event key failed:", err?.name, err?.message); }
     await bump(stats, `downloads:${name}`);
     await bump(stats, `day:${new Date().toISOString().slice(0, 10)}`);
-  } catch {
-    // Counting is best effort.
+  } catch (err) {
+    // Counting is best effort, but a failure is logged.
+    console.error("batterymeter-download: download legacy counter failed:", err?.name, err?.message);
   }
 }
 

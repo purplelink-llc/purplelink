@@ -1,0 +1,33 @@
+[
+ {
+  "id": "unicode-character-long-thumb-A",
+  "kind": "long",
+  "msg": "LaTeX Error: Unicode character not set up",
+  "n": 3,
+  "unit": "causes",
+  "sub": "and the fix for each",
+  "pill": "LaTeX error",
+  "variant": "A"
+ },
+ {
+  "id": "unicode-character-long-thumb-B",
+  "kind": "diff",
+  "hook": "Not set up",
+  "before": "Unicode character β (U+03B2)",
+  "after": "No errors",
+  "variant": "B"
+ },
+ {
+  "id": "unicode-character-long-thumb-C",
+  "kind": "focus",
+  "hook": "Which\none?",
+  "lines": [
+   "LaTeX Error: Unicode",
+   "character (U+202F)",
+   "not set up"
+  ],
+  "hl": "U+202F",
+  "big": "3",
+  "variant": "C"
+ }
+]

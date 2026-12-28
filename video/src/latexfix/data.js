@@ -267,7 +267,230 @@ export const ERRORS = {
     derived: ["! LaTeX Error: File `sections/introduction.tex' not found.", "or enter new name. (Default extension: tex)"],
     ok: { head: "Compiles", sub: "No errors in the log." },
   },
+
+  // ---- The five causes on /latex-errors/missing-dollar-inserted/, for a long tutorial. Cause 1 is the entry above
+  // (the 24-second Short). Causes 2 to 5 use the page's Before/After lines; their log lines are not quoted on the page,
+  // so they sit in `derived`, copied from real pdfLaTeX runs (TeX Live 2026, 2026-12-13, video/latexfix-long/missing-dollar/).
+  // The Before file gives "! Missing $ inserted." and the After file compiles clean in every case.
+  "missing-dollar-math-command": {
+    page: "missing-dollar-inserted",
+    name: "Missing $ inserted (math command)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The coefficient \\beta is positive.", "\\end{document}"],
+    log: ["! Missing $ inserted.", "<inserted text>", "                $", "l.3 The coefficient \\beta", "                          is positive."],
+    mark: { line: 3, token: "\\beta", last: true, beat: 1, cue: "beta" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "\\beta", kind: "bad", beat: 1, cue: "beta" } },
+      { title: SRC, gutter: true, beat: 2, cue: "wrap", lines: ["\\documentclass{article}", "\\begin{document}", "The coefficient $\\beta$ is positive.", "\\end{document}"], hi: { line: 2, token: "$\\beta$", kind: "good" } },
+    ],
+    derived: ["The coefficient $\\beta$ is positive.", "l.3 The coefficient \\beta", "                          is positive."],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "missing-dollar-caret": {
+    page: "missing-dollar-inserted",
+    name: "Missing $ inserted (caret)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The plot covers 20 m^2 of floor area.", "\\end{document}"],
+    log: ["! Missing $ inserted.", "<inserted text>", "                $", "l.3 The plot covers 20 m^", "                         2 of floor area."],
+    mark: { line: 3, token: "^", last: true, beat: 1, cue: "caret" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "m^2", kind: "bad", beat: 1, cue: "caret" } },
+      { title: SRC, gutter: true, beat: 2, cue: "exponent", lines: ["\\documentclass{article}", "\\begin{document}", "The plot covers 20 m$^2$ of floor area.", "\\end{document}"], hi: { line: 2, token: "m$^2$", kind: "good" } },
+    ],
+    derived: ["The plot covers 20 m$^2$ of floor area.", "l.3 The plot covers 20 m^", "                         2 of floor area."],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "missing-dollar-currency": {
+    page: "missing-dollar-inserted",
+    name: "Missing $ inserted (currency dollar)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The fee is $20 per submission.", "\\end{document}"],
+    log: ["! Missing $ inserted.", "<inserted text>", "                $", "l.4 \\end{document}"],
+    mark: { line: 3, token: "\\end{document}", beat: 1, cue: "document" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "$20", kind: "bad", beat: 1, cue: "lone" } },
+      { title: SRC, gutter: true, beat: 2, cue: "backslash", lines: ["\\documentclass{article}", "\\begin{document}", "The fee is \\$20 per submission.", "\\end{document}"], hi: { line: 2, token: "\\$20", kind: "good" } },
+    ],
+    derived: ["The fee is \\$20 per submission.", "l.4 \\end{document}"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "missing-dollar-blank-line": {
+    page: "missing-dollar-inserted",
+    name: "Missing $ inserted (blank line in a formula)",
+    file: ["\\documentclass{article}", "\\begin{document}", "\\[ y = \\alpha + \\beta x", "", "+ \\varepsilon \\]", "\\end{document}"],
+    log: ["! Missing $ inserted.", "<inserted text>", "                $", "l.4"],
+    mark: { line: 3, token: "l.4", beat: 1, cue: "blank" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "\\[", kind: "bad", beat: 1, cue: "blank" } },
+      { title: SRC, gutter: true, beat: 2, cue: "remove", lines: ["\\[ y = \\alpha + \\beta x", "+ \\varepsilon \\]"], hi: { line: 0, token: "\\[ y = \\alpha + \\beta x", kind: "good" } },
+    ],
+    // The page states the fix as removing the blank line; the real log shows the break on the empty source line.
+    derived: ["l.4"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+
+  // ---- The five causes on /latex-errors/tex-capacity-exceeded/, for a long tutorial. Each log excerpt was recorded from
+  // a real pdfLaTeX run (TeX Live 2026, 2026-12-14, video/latexfix-long/tex-capacity/): the Before file gives the capacity
+  // error shown, the After file compiles clean. The log lines the page does not quote sit in `derived`.
+  "tex-capacity-self-redefinition": {
+    page: "tex-capacity-exceeded",
+    name: "TeX capacity exceeded (input stack)",
+    file: ["\\documentclass{article}", "\\newcommand{\\term}{effect size}", "\\renewcommand{\\term}{\\term\\ (ES)}", "\\begin{document}", "The \\term{} is large.", "\\end{document}"],
+    log: ["! TeX capacity exceeded, sorry [input stack size=10000].", "\\term ->\\term", "              \\ (ES)", "l.5 The \\term", "             {} is large."],
+    mark: { line: 0, token: "input stack size=10000", beat: 1, cue: "stack" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "{\\term\\ (ES)}", kind: "bad", beat: 1, cue: "itself" } },
+      { title: SRC, gutter: true, beat: 2, cue: "copy", lines: ["\\newcommand{\\term}{effect size}", "\\NewCommandCopy{\\oldterm}{\\term}", "\\renewcommand{\\term}{\\oldterm\\ (ES)}"], hi: { line: 2, token: "\\oldterm", kind: "good" } },
+    ],
+    derived: ["\\term ->\\term", "l.5 The \\term"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "tex-capacity-group-levels": {
+    page: "tex-capacity-exceeded",
+    name: "TeX capacity exceeded (grouping levels)",
+    size16: 30, // the internal command's log line is long and wraps at the default size, which clips the panels
+    file: ["\\documentclass{article}", "\\newcommand{\\term}{effect size}", "\\renewcommand{\\term}{\\textit{\\term}}", "\\begin{document}", "The \\term{} is large.", "\\end{document}"],
+    log: ["! TeX capacity exceeded, sorry [grouping levels=255].", "\\maybe@load@fontshape ->\\begingroup", "                                    \\let \\typeout \\@font@info \\try@load@font...", "l.5 The \\term", "             {} is large."],
+    mark: { line: 1, token: "\\maybe@load@fontshape", beat: 1, cue: "internal" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "\\textit{\\term}", kind: "bad", beat: 1, cue: "group" } },
+      { title: SRC, gutter: true, beat: 2, cue: "copy", lines: ["\\NewCommandCopy{\\oldterm}{\\term}", "\\renewcommand{\\term}{\\textit{\\oldterm}}"], hi: { line: 1, token: "\\oldterm", kind: "good" } },
+    ],
+    derived: ["! TeX capacity exceeded, sorry [grouping levels=255].", "\\maybe@load@fontshape ->\\begingroup", "                                    \\let \\typeout \\@font@info \\try@load@font...", "l.5 The \\term", "             {} is large."],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "tex-capacity-loop": {
+    page: "tex-capacity-exceeded",
+    name: "TeX capacity exceeded (number of strings)",
+    // the page's loop line needs plain TeX's \loop, \repeat and a counter; the full file defines them, the screen shows the loop line
+    file: ["\\documentclass{article}", "\\newcount\\n", "\\def\\loop#1\\repeat{\\def\\body{#1}\\iterate}", "\\def\\iterate{\\body\\let\\next\\iterate\\else\\let\\next\\relax\\fi\\next}", "\\let\\repeat=\\fi", "\\begin{document}", "\\loop\\advance\\n by 1 \\expandafter\\def\\csname item\\the\\n\\endcsname{x}\\ifnum\\n<2000000 \\repeat", "Done.", "\\end{document}"],
+    log: ["! TeX capacity exceeded, sorry [number of strings=468979].", "\\body ...fter \\def \\csname item\\the \\n \\endcsname", "                                                  {x}\\ifnum \\n <2000000", "l.7 ...\\the\\n\\endcsname{x}\\ifnum\\n<2000000 \\repeat"],
+    mark: { line: 0, token: "number of strings", beat: 1, cue: "strings" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: ["\\loop\\advance\\n by 1 \\expandafter\\def\\csname item\\the\\n\\endcsname{x}\\ifnum\\n<2000000 \\repeat"], hi: { line: 0, token: "\\ifnum\\n<2000000", kind: "bad", beat: 1, cue: "name" } },
+      { title: SRC, gutter: true, beat: 2, cue: "stop", lines: ["\\loop\\advance\\n by 1 \\expandafter\\def\\csname item\\the\\n\\endcsname{x}\\ifnum\\n<200 \\repeat"], hi: { line: 0, token: "\\ifnum\\n<200", kind: "good" } },
+    ],
+    derived: ["! TeX capacity exceeded, sorry [number of strings=468979].", "\\body ...fter \\def \\csname item\\the \\n \\endcsname", "                                                  {x}\\ifnum \\n <2000000", "l.7 ...\\the\\n\\endcsname{x}\\ifnum\\n<2000000 \\repeat"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "tex-capacity-growing-macro": {
+    page: "tex-capacity-exceeded",
+    name: "TeX capacity exceeded (main memory)",
+    file: ["\\documentclass{article}", "\\def\\a{x\\a}", "\\edef\\b{\\a}", "\\begin{document}", "Done.", "\\end{document}"],
+    log: ["! TeX capacity exceeded, sorry [main memory size=5000000].", "\\a ->x", "      \\a", "l.3 \\edef\\b{\\a", "              }"],
+    mark: { line: 0, token: "main memory size", beat: 1, cue: "memory" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 1, token: "x\\a", kind: "bad", beat: 1, cue: "adds" } },
+      { title: SRC, gutter: true, beat: 2, cue: "stop", lines: ["\\def\\a{x}", "\\edef\\b{\\a}"], hi: { line: 0, token: "\\def\\a{x}", kind: "good" } },
+    ],
+    derived: ["! TeX capacity exceeded, sorry [main memory size=5000000].", "Done.", "\\a ->x", "      \\a", "l.3 \\edef\\b{\\a", "              }"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "tex-capacity-big-plot": {
+    page: "tex-capacity-exceeded",
+    name: "TeX capacity exceeded (a very large plot)",
+    file: ["\\documentclass{article}", "\\usepackage{pgfplots}", "\\pgfplotsset{compat=1.18}", "\\begin{document}", "\\begin{tikzpicture}", "\\begin{axis}", "\\addplot[samples=200000, domain=0:100] {sin(deg(x))};", "\\end{axis}", "\\end{tikzpicture}", "\\end{document}"],
+    log: ["! TeX capacity exceeded, sorry [main memory size=5000000].", "\\pgfplotsapplistXXpushback@smallbufoverfl ...toka", "l.7 ...amples=200000, domain=0:100] {sin(deg(x))};"],
+    mark: { line: 0, token: "main memory size", beat: 1, cue: "memory" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: ["\\addplot[samples=200000, domain=0:100] {sin(deg(x))};"], hi: { line: 0, token: "samples=200000", kind: "bad", beat: 1, cue: "points" } },
+      { title: SRC, gutter: true, beat: 2, cue: "fewer", lines: ["\\addplot[samples=2000, domain=0:100] {sin(deg(x))};"], hi: { line: 0, token: "samples=2000", kind: "good" } },
+    ],
+    derived: ["! TeX capacity exceeded, sorry [main memory size=5000000].", "\\pgfplotsapplistXXpushback@smallbufoverfl ...toka", "l.7 ...amples=200000, domain=0:100] {sin(deg(x))};"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+
+  // ---- The four causes on /latex-errors/overfull-hbox/, for a long tutorial. Cause 1 is the Short's entry above (aliased
+  // below). Causes 2 to 4 were recorded from real pdfLaTeX runs (TeX Live 2026, 2026-12-14, video/latexfix-long/overfull-hbox/):
+  // each Before file gives the warning shown, each After file is clean of overfull boxes (a mild Underfull can remain).
+  "overfull-hbox-table": {
+    page: "overfull-hbox",
+    name: "Overfull \\hbox (a wide table)",
+    warning: true,
+    cps: 95,
+    file: ["\\documentclass{article}", "\\begin{document}", "\\begin{tabular}{lll}", "Baseline & Wikipedia and newswire articles collected before 2020 & Reported by the original authors on the public test split \\\\", "\\end{tabular}", "\\end{document}"],
+    log: ["Overfull \\hbox (224.8343pt too wide) in paragraph at lines 3--6", "[][]", " []"],
+    mark: { line: 0, token: "224.8343pt too wide", beat: 1, cue: "224" },
+    stages: [
+      { title: SRC, gutter: true, start: 3, beat: 1, dt: 0, lines: ["\\begin{tabular}{lll}", "Baseline & Wikipedia and newswire articles collected before 2020 & Reported by the original authors on the public test split \\\\"], hi: { line: 0, token: "{lll}", kind: "note", beat: 1, cue: "columns" } },
+      { title: SRC, gutter: false, beat: 2, cue: "fixed", label: "After", lines: ["\\begin{tabular}{lp{4cm}p{4.5cm}}", "Baseline & Wikipedia and newswire articles collected before 2020 & Reported by the original authors on the public test split \\\\"], hi: { line: 0, token: "p{4cm}p{4.5cm}", kind: "good" } },
+    ],
+    derived: ["Overfull \\hbox (224.8343pt too wide) in paragraph at lines 3--6", "[][]", " []"],
+    ok: { head: "Compiles", sub: "No overfull boxes." },
+  },
+  "overfull-hbox-figure": {
+    page: "overfull-hbox",
+    noVerify: "the example includes wide-chart.pdf, an image file the verifier does not write; the run was recorded by hand with that file beside the source",
+    name: "Overfull \\hbox (a wide figure)",
+    warning: true,
+    cps: 95,
+    file: ["\\documentclass{article}", "\\usepackage{graphicx}", "\\begin{document}", "\\begin{figure}", "\\centering", "\\includegraphics{wide-chart.pdf}", "\\end{figure}", "\\end{document}"],
+    log: ["Overfull \\hbox (394.76996pt too wide) in paragraph at lines 6--7", "[][]", " []"],
+    mark: { line: 0, token: "394.76996pt too wide", beat: 1, cue: "394" },
+    stages: [
+      { title: SRC, gutter: true, start: 4, beat: 1, dt: 0, lines: ["\\begin{figure}", "\\centering", "\\includegraphics{wide-chart.pdf}", "\\end{figure}"], hi: { line: 2, token: "\\includegraphics{wide-chart.pdf}", kind: "note", beat: 1, cue: "natural" } },
+      { title: SRC, gutter: false, beat: 2, cue: "scale", label: "After", lines: ["\\begin{figure}", "\\centering", "\\includegraphics[width=\\linewidth]{wide-chart.pdf}", "\\end{figure}"], hi: { line: 2, token: "[width=\\linewidth]", kind: "good" } },
+    ],
+    derived: ["Overfull \\hbox (394.76996pt too wide) in paragraph at lines 6--7", "[][]", " []"],
+    ok: { head: "Compiles", sub: "No overfull boxes." },
+  },
+  "overfull-hbox-word": {
+    page: "overfull-hbox",
+    name: "Overfull \\hbox (a word that cannot be hyphenated)",
+    warning: true,
+    cps: 95,
+    size16: 30,
+    file: ["\\documentclass{article}", "\\begin{document}", "We split the sample by firm and pass each fold to the function", "\\texttt{StratifiedGroupKFoldCrossValidator} before fitting the model.", "\\end{document}"],
+    log: ["Overfull \\hbox (111.24887pt too wide) in paragraph at lines 3--5", "[]\\OT1/cmr/m/n/10 We split the sam-ple by firm and pass each fold to the func-tion \\OT1/cmtt/m/n/10 StratifiedGroupKFoldCrossValidator", " []"],
+    mark: { line: 0, token: "111.24887pt too wide", beat: 1, cue: "111" },
+    stages: [
+      { title: SRC, gutter: true, start: 3, beat: 1, dt: 0, lines: "file", hi: { line: 3, token: "\\texttt{StratifiedGroupKFoldCrossValidator}", kind: "note", beat: 1, cue: "texttt" } },
+      { title: SRC, gutter: false, beat: 2, cue: "emergency", label: "After", lines: ["\\emergencystretch=3em % in the preamble", "\\texttt{StratifiedGroupKFoldCrossValidator} before fitting the model."], hi: { line: 0, token: "\\emergencystretch=3em", kind: "good" } },
+    ],
+    derived: ["Overfull \\hbox (111.24887pt too wide) in paragraph at lines 3--5", "[]\\OT1/cmr/m/n/10 We split the sam-ple by firm and pass each fold to the func-tion \\OT1/cmtt/m/n/10 StratifiedGroupKFoldCrossValidator", " []"],
+    ok: { head: "Compiles", sub: "No overfull boxes." },
+  },
+  "unicode-character-symbol": {
+    page: "unicode-character",
+    name: "Unicode character not set up (a symbol)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The effect was strong (β = 0.42, p < 0.01).", "\\end{document}"],
+    log: ["! LaTeX Error: Unicode character β (U+03B2)", "               not set up for use with LaTeX.", "l.3 The effect was strong (β", "                              = 0.42, p < 0.01)."],
+    mark: { line: 0, token: "U+03B2", beat: 1, cue: "code" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "β", kind: "bad", beat: 1, cue: "beta" } },
+      { title: SRC, gutter: true, beat: 2, cue: "replace", lines: ["\\documentclass{article}", "\\begin{document}", "The effect was strong ($\\beta = 0.42$, $p < 0.01$).", "\\end{document}"], hi: { line: 2, token: "$\\beta = 0.42$", kind: "good" } },
+    ],
+    derived: [],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "unicode-character-minus": {
+    page: "unicode-character",
+    name: "Unicode character not set up (a pasted minus sign)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The score changed by −3 points.", "\\end{document}"],
+    log: ["! LaTeX Error: Unicode character − (U+2212)", "               not set up for use with LaTeX.", "l.3 The score changed by −", "                            3 points."],
+    mark: { line: 0, token: "U+2212", beat: 1, cue: "plus" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "−3", kind: "bad", beat: 1, cue: "hyphen" } },
+      { title: SRC, gutter: true, beat: 2, cue: "hyphen", lines: ["\\documentclass{article}", "\\begin{document}", "The score changed by $-3$ points.", "\\end{document}"], hi: { line: 2, token: "$-3$", kind: "good" } },
+    ],
+    derived: ["! LaTeX Error: Unicode character − (U+2212)", "               not set up for use with LaTeX.", "l.3 The score changed by −", "                            3 points."],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "unicode-character-narrow-space": {
+    page: "unicode-character",
+    name: "Unicode character not set up (narrow spaces)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The sample weighed 12 kg and the control 14 kg.", "\\end{document}"],
+    log: ["! LaTeX Error: Unicode character   (U+202F)", "               not set up for use with LaTeX.", "l.3 The sample weighed 12 ", "                            kg and the control 14 kg."],
+    mark: { line: 0, token: "(U+202F)", beat: 1, cue: "blank" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "12 kg", kind: "bad", beat: 1, cue: "narrow" } },
+      { title: SRC, gutter: true, beat: 2, cue: "thin", lines: ["\\documentclass{article}", "\\begin{document}", "The sample weighed 12\\,kg and the control 14\\,kg.", "\\end{document}"], hi: { line: 2, token: "12\\,kg", kind: "good" } },
+    ],
+    derived: ["! LaTeX Error: Unicode character   (U+202F)", "               not set up for use with LaTeX.", "l.3 The sample weighed 12 ", "                            kg and the control 14 kg."],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
 };
+// cause 1 of the long Overfull hbox video is the Short's example (a long URL)
+ERRORS["overfull-hbox-url"] = { ...ERRORS["overfull-hbox"], page: "overfull-hbox" };
+// cause 1 of the long Missing $ video is the existing underscore example
+ERRORS["missing-dollar-underscore"] = { ...ERRORS["missing-dollar-inserted"], page: "missing-dollar-inserted" };
 // cause 2 is the existing graphicsx example
 ERRORS["file-not-found-name"] = { ...ERRORS["file-not-found"], page: "file-not-found" };
 

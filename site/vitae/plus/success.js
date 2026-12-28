@@ -1,4 +1,4 @@
-// /vitae/plus/success/ — turn a completed Stripe Checkout into a Vitae Plus key.
+// /vitae/plus/success/ — turn a completed Stripe Checkout into a Vitae license key (a one-time purchase, or an old Vitae Plus subscription).
 // Calls vitae-license, then shows the VP2 key with a Copy button. Everything is built
 // with textContent; nothing from the response is parsed as HTML.
 (function () {
@@ -49,7 +49,7 @@
     code.className = "license-key";
     code.id = "license-key";
     code.tabIndex = 0;
-    code.setAttribute("aria-label", "Your Vitae Plus key");
+    code.setAttribute("aria-label", "Your Vitae license key");
     code.textContent = key;
     box.appendChild(code);
 
@@ -78,7 +78,7 @@
     if (email) {
       var note = document.createElement("p");
       note.className = "license-note";
-      note.textContent = "Your subscription is under " + email + ". Stripe sends receipts and billing notices there.";
+      note.textContent = "Your purchase is under " + email + ". Stripe sends the receipt there.";
       box.appendChild(note);
     }
   }
@@ -102,7 +102,7 @@
 
   var sessionId = new URLSearchParams(window.location.search).get("session_id") || "";
   if (!/^cs_[A-Za-z0-9_]{10,200}$/.test(sessionId)) {
-    status("This link is missing its order reference. If you just subscribed, email ben@purplelink.llc from the address you used at checkout and you will get your key.");
+    status("This link is missing its order reference. If you just bought Vitae, email ben@purplelink.llc from the address you used at checkout and you will get your key.");
     return;
   }
 
@@ -123,20 +123,20 @@
         if (r.code === 402) {
           if (pendingTries < MAX_PENDING_RETRIES) {
             pendingTries += 1;
-            status("Your subscription is still being set up. This page will try again in a moment.", true);
+            status("Your payment is still being confirmed. This page will try again in a moment.", true);
             setTimeout(load, RETRY_MS);
           } else {
-            status("Your subscription is still being set up. Try again in a minute; if it does not finish, email ben@purplelink.llc from the address you used at checkout.");
+            status("Your payment is still being confirmed. Try again in a minute; if it does not finish, email ben@purplelink.llc from the address you used at checkout.");
             retryButton();
           }
           return;
         }
-        if (r.code === 410) {
-          status("This subscription is no longer active, so there is no key to show. To subscribe again, go back to the Vitae Plus page.");
+        if (r.code === 410 || r.code === 403) {
+          status("There is no key to show for this order: it was refunded, or an old subscription has ended. To buy Vitae, go back to the Buy Vitae page.");
           return;
         }
         if (r.code === 404 || r.code === 400) {
-          status("We could not find a Vitae Plus subscription for this link. If you were charged, email ben@purplelink.llc from the address you used at checkout.");
+          status("We could not find a Vitae order for this link. If you were charged, email ben@purplelink.llc from the address you used at checkout.");
           return;
         }
         if (r.code === 429) {

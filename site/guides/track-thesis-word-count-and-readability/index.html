@@ -27,10 +27,10 @@
           "@type": "Article",
           "headline": "How to Track Thesis Word Count and Readability While You Write",
           "description": "A workflow for tracking word count, readability scores and writing-style flags across thesis chapters using Purplelink's free Word Counter, with a CSV export to compare drafts over time.",
-          "author": { "@id": "https://purplelink.llc/about/#person" },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-10-01",
-          "dateModified": "2026-10-01",
+          "dateModified": "2026-12-16",
           "mainEntityOfPage": "https://purplelink.llc/guides/track-thesis-word-count-and-readability/"
         },
         {
@@ -82,7 +82,6 @@
     <link rel="stylesheet" href="/motion.css">
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
     <script src="/buddy-chat/loader.js" defer></script>
 </head>
   <body>
@@ -124,7 +123,7 @@
             <p>Click <strong>Analyse.</strong> The full report adds readability scores (Flesch-Kincaid, Gunning Fog, SMOG, ARI), vocabulary diversity, and style flags for passive voice, hedging and clichés.</p>
           </li>
           <li>
-            <p>If the chapter uses recognizable headings, Introduction, Methods, Results, Discussion, Conclusion, the section panel breaks the count down with checkboxes. Everything else groups under Main text.</p>
+            <p>If the chapter uses recognizable headings, Introduction, Methods, Results, Discussion, Conclusion, the section panel breaks the count down with checkboxes. Anything outside the named sections groups under Main text.</p>
           </li>
           <li>
             <p>Click <strong>Download CSV</strong> and save it as, for example, ch3-methods-2026-10-01.csv, your baseline for the next revision.</p>
@@ -154,7 +153,7 @@
         <h3>Can I track word count and readability across an entire thesis, not just one chapter?</h3>
         <p>Run each chapter separately and save the CSV exports in one folder named by chapter and date. The tool doesn't merge files into one report, so a spreadsheet of your own CSVs is the practical way to see the whole document's trend.</p>
 
-        <p>For a LaTeX thesis, see <a href="/guides/latex-word-count/">counting words in a LaTeX document</a>. For the abstract alone, the free <a href="/tools/abstract-checker/">Abstract Checker</a> checks your count against 25 journals' limits. Once length and style are settled, <a href="/guides/check-thesis-formatting-before-submission/">check your thesis formatting before you submit it</a>.</p>
+        <p>For a LaTeX thesis, the <a href="/tools/word-counter/">Word Counter</a> page explains why two counters can disagree on the same file. For the abstract alone, the free <a href="/tools/abstract-checker/">Abstract Checker</a> checks your count against 25 journals' limits. Once length and style are settled, <a href="/guides/check-thesis-formatting-before-submission/">check your thesis formatting before you submit it</a>.</p>
 
         <p>Further reading: Paul Silvia's <a href="https://www.amazon.com/dp/1433829738?tag=purplelinkpl-20" rel="sponsored noopener noreferrer nofollow" target="_blank" data-track="affiliate_click" data-track-meta="9781433829734" data-aff="amazon">How to Write a Lot</a> makes a short case for scheduling writing like a class you teach. Steven Pinker's <a href="https://www.amazon.com/dp/0143127799?tag=purplelinkpl-20" rel="sponsored noopener noreferrer nofollow" target="_blank" data-track="affiliate_click" data-track-meta="9780143127796" data-aff="amazon">The Sense of Style</a> explains why expert writing gets dense, useful once a score flags a passage worth revisiting. More on the <a href="/desk/">research desk</a>.</p>
 
@@ -190,7 +189,7 @@
           <p class="footer-head">Products</p>
           <ul>
             <li><a href="/moderntex/">ModernTex</a></li>
-            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
             <li><a href="/vitae/">Vitae</a></li>
             <li><a href="/legroom/">Legroom</a></li>
             <li><a href="/keyfeel/">Keyfeel</a></li>
@@ -200,6 +199,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>
@@ -241,7 +241,7 @@
             <li><a href="/press/">Press</a></li>
             <li><a href="/photography/">Photography</a></li>
             <li><a href="/support/">Support</a></li>
-            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="/contact/">Contact</a></li>
             <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
             <li><a href="/privacy/">Privacy</a></li>
             <li><a href="/terms/">Terms</a></li>

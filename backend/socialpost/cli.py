@@ -236,6 +236,34 @@ def cmd_studio(a, cfg) -> int:
         return EXIT_FAILED
 
 
+def cmd_onedollar(a, cfg) -> int:
+    """One Dollar daily text post: `onedollar EPISODE_DIR` queues the day's item under the 2026-12-16 standing approval;
+    --dry-run shows the four texts and the gate's verdict and writes nothing."""
+    from pathlib import Path
+    from . import onedollar, text as textmod
+    try:
+        ep = onedollar.load_episode(Path(a.episode))
+        if a.dry_run:
+            pv = onedollar.preview(ep)
+            stamp = ep["date"][2:].replace("-", "")
+            print(f"{'SIMULATION: ' if pv['simulated'] else ''}One Dollar daily text, day {pv['day']} ({pv['date']}), 18:30 ET, nothing queued")
+            for p, t in pv["texts"].items():
+                link = textmod.utm_link(onedollar.LINK, p, onedollar.CAMPAIGN, f"one-dollar-daily-{stamp}-{p}")
+                print(f"\n=== {p.upper()} ===\n{t.replace('{link}', link)}")
+            print("\ngate: " + ("ok" if not pv["problems"] else "; ".join(pv["problems"])))
+            return EXIT_FAILED if pv["problems"] else EXIT_OK
+        from .daily import lib219
+        it = onedollar.queue(Path(a.episode), http=lib219.Http())
+        print(f"social item {it.id} (approved under the standing approval, scheduled {it.meta['scheduled_at']})")
+        return EXIT_OK
+    except onedollar.Skip as e:
+        print(e)
+        return EXIT_OK
+    except onedollar.OneDollarError as e:
+        print(e, file=sys.stderr)
+        return EXIT_FAILED
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="social.py", description="Purplelink company-account social posting")
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -299,6 +327,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dry-run", action="store_true", help="queue: run the gate only")
     p.add_argument("--auto", action="store_true", help="queue: approve under Ben's 2026-11-03 standing approval for "
                    "studio notes (LinkedIn page, Bluesky, Mastodon); a failed check leaves it a draft for Ben")
+    p = add("onedollar", cmd_onedollar, "One Dollar daily text post (LinkedIn page, Bluesky, Threads, Mastodon) for an episode folder")
+    p.add_argument("episode", help="the episode folder holding episode.json")
+    p.add_argument("--dry-run", action="store_true", help="show the texts and the gate's verdict, queue nothing")
     add("pause", cmd_pause, "create the PAUSE file: the scheduler posts nothing")
     add("resume", cmd_resume, "remove the PAUSE file")
     return ap

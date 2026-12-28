@@ -1,0 +1,64 @@
+/* Caption Safe-Zone Checker. External file so the strict CSP permits it. Colors come from the shared tokens. */
+.sz-app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.sz-app [hidden] { display: none; }
+.sz-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--panel); display: grid; gap: 10px; min-width: 0; margin: 0; }
+.sz-box h2, .sz-box h3 { margin: 0; font-family: var(--font-display); }
+.sz-box h2 { font-size: 1.25rem; }
+.sz-box h3 { font-size: 1.05rem; }
+.sz-hint, .sz-note { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.sz-status { margin: 0; min-height: 1.4em; font-weight: 600; overflow-wrap: anywhere; }
+
+.sz-drop {
+  border: 2px dashed var(--line); border-radius: 14px; padding: 28px 20px; text-align: center; background: var(--panel);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center;
+}
+.sz-drop:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+.sz-drop.is-over { border-color: var(--purple); background: var(--purple-xlight); }
+.sz-drop-label { font-size: 1.1rem; cursor: pointer; }
+.sz-drop input[type="file"] { font: inherit; max-width: 100%; min-width: 0; }
+
+.sz-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.sz-view { display: grid; gap: 12px; justify-items: center; }
+.sz-canvas {
+  display: block; width: auto; max-width: 100%; max-height: 70vh; height: auto; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--panel);
+}
+.sz-canvas.is-marking { cursor: crosshair; touch-action: none; }
+.sz-canvas:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; }
+
+.sz-scrub { display: grid; gap: 6px; width: 100%; }
+.sz-scrub label { font-weight: 600; font-size: 0.95rem; }
+.sz-scrub input[type="range"] { width: 100%; accent-color: var(--purple); min-height: 32px; }
+.sz-scrub-time { margin: 0; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+
+.sz-fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.sz-fieldset legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.sz-check { display: flex; gap: 8px; align-items: center; font-size: 0.95rem; min-width: 0; min-height: 32px; }
+.sz-check input { accent-color: var(--purple); flex: none; width: 1.1rem; height: 1.1rem; }
+.sz-sw { display: inline-block; width: 1.6rem; height: 0.9rem; border: 2px solid; border-radius: 3px; flex: none; }
+.sz-sw-tiktok { border-style: solid; border-color: oklch(75% 0.14 190); background: oklch(75% 0.14 190 / 0.3); }
+.sz-sw-reels { border-style: dashed; border-color: oklch(72% 0.17 0); background: oklch(72% 0.17 0 / 0.3); }
+.sz-sw-shorts { border-style: dotted; border-color: oklch(80% 0.15 85); background: oklch(80% 0.15 85 / 0.3); }
+
+.sz-marks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sz-field { display: grid; gap: 4px; min-width: 0; }
+.sz-field label { font-weight: 600; font-size: 0.9rem; }
+.sz-field input[type="number"] {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 0.95rem; padding: 8px 10px;
+  border: 1px solid var(--field-line); border-radius: 10px; background: var(--bg); color: var(--ink);
+}
+.sz-field input:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+
+.sz-results { display: grid; gap: 12px; }
+.sz-list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 0.95rem; overflow-wrap: anywhere; }
+.sz-verdict { margin: 0; font-weight: 600; }
+.sz-verdict.is-warn { color: var(--ink); border-left: 4px solid var(--purple); padding-left: 10px; }
+
+.sz-table-wrap { overflow-x: auto; }
+.sz-table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.sz-table th, .sz-table td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+.sz-table th { font-weight: 600; }
+.sz-numbers ul { margin: 0; padding-left: 1.2em; }
+.tool-howto a, .tool-faq a, .sz-numbers a { color: var(--purple); }
+
+@media (max-width: 640px) { .sz-marks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

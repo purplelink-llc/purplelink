@@ -1,8 +1,11 @@
-# monthly_guide — MuscleOnGLP monthly research-review mini-guide
+# monthly_guide — Lift While You Lose monthly research-review mini-guide
+
+> Retired 2026-12-28. The site now sells one product, so this has no schedule and a live run refuses
+> unless `ALLOW_PAID_REVIEW=1`. The rest of this file describes how it worked.
 
 A Modal monthly cron that synthesizes the just-ended month's weekly research
 roundups into a **new paid $1 PDF mini-guide** and auto-lists it for sale on
-getmuscleonglp.com.
+liftwhileyoulose.com.
 
 This is money-handling automation. Read this whole file before deploying or
 running it live.

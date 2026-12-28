@@ -40,6 +40,24 @@ RULES: list[Rule] = [
        "receives one .tex file and an optional bibliography, so remove \\includegraphics and \\input of other files, "
        "or use \\usepackage[demo]{graphicx} to draw boxes in place of images.",
        has_page=True),
+    # The next three were found by replaying realistic documents through the free tools on 2026-12-09: each one
+    # failed with no explanation the visitor could act on.
+    _r("needs-xelatex", r"requires either XeTeX or\s*LuaTeX|requires either XeTeX or",
+       "This document needs XeLaTeX",
+       "A package in the preamble (usually fontspec, which loads system fonts) works only with XeLaTeX or LuaLaTeX, "
+       "and the document was compiled with pdfLaTeX.",
+       "Choose XeLaTeX as the engine and compile again."),
+    _r("shell-escape-disabled", r"-shell-escap|shell[- ]escape",
+       "Shell escape is not available",
+       "A package (usually minted, or svg, or an externalized TikZ figure) needs to run an outside program during "
+       "the compile. This compiler never runs outside programs, for safety.",
+       "Use the listings package instead of minted, include figures as PDF or PNG, or compile this document on "
+       "your own computer."),
+    _r("file-ended-while-scanning", r"File ended while scanning use of (\S+?)\s*\.?$",
+       "A brace is not closed",
+       "The argument of @1@ was opened with { and never closed, so LaTeX read to the end of the file looking for "
+       "the }.",
+       "Find @1@ in the document and add the } that closes its argument."),
     _r("environment-undefined", r"Environment (\S+?) undefined",
        "Environment undefined",
        "\\begin{@1@} names an environment that no loaded package defines. It is usually a typo, or the "
@@ -85,7 +103,9 @@ RULES: list[Rule] = [
        "There is a } with no { to match it.",
        "Remove the extra }, or add the { it was meant to close.",
        has_page=True),
-    _r("unicode-character", r"Unicode character (.+?) not set up for use with LaTeX|Package inputenc Error",
+    # The parsed log message stops at "(U+2264)": "not set up for use with LaTeX" is on the next log line.
+    _r("unicode-character",
+       r"Unicode character (.+?) (?:not set up for use with LaTeX|\(U\+[0-9A-Fa-f]+\))|Package inputenc Error",
        "Unicode character not supported",
        "The document contains a character (often a smart quote, a dash pasted from a word processor, or a "
        "non-Latin letter) that pdfLaTeX cannot typeset with the loaded fonts.",
@@ -167,6 +187,21 @@ def explain(message: str, warnings: bool = False) -> Optional[dict]:
 def explain_any(message: str) -> Optional[dict]:
     """Errors first, then warnings: for a pasted message whose kind is unknown."""
     return explain(message) or explain(message, warnings=True)
+
+
+def with_hints(errors: list[dict], utm: str = UTM) -> list[dict]:
+    """Copies of parsed compile errors, each with "hint" (what to change) and "learn_more" (a guide URL or None)
+    where a rule matches. Used by the free web tools' /compile and /diff responses; *utm* tags the guide link with
+    the tool that sent the visitor. Errors without a matching rule are returned unchanged."""
+    out = []
+    for e in errors or []:
+        e = dict(e)
+        ex = explain(str(e.get("message", "")))
+        if ex:
+            e["hint"] = ex["fix"]
+            e["learn_more"] = ex["learn_more"].replace(UTM, utm) if ex["learn_more"] else None
+        out.append(e)
+    return out
 
 
 _WARNING_LINE = re.compile(r"^(?:LaTeX|Package \w+) Warning: (.+)$|^(Overfull \\hbox.*)$")

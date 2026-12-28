@@ -1,5 +1,5 @@
 /**
- * Optional Outbound Veil trial emails: one setup email when someone asks for it, and one reminder about
+ * Optional Penpause trial emails: one setup email when someone asks for it, and one reminder about
  * five days later. Nothing else, and never a list: each record is deleted when its reminder is sent.
  *
  * POST /.netlify/functions/outbound-veil-reminder
@@ -29,6 +29,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { lookupKeys } from "../lib/stripe-account.mjs";
+import { readJson } from "../lib/body.mjs";
+import { humanOk } from "../lib/turnstile.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
@@ -45,8 +47,8 @@ export const REMIND_AFTER_DAYS = 5;
 const KEEP_AT_MOST_DAYS = 14;
 const STORE = "ov-trial-reminders";
 const TOKEN_STORE = "ov-trial-reminder-tokens";
-const START_URL = `${SITE_ORIGIN}/outbound-veil/start/`;
-const BUY_URL = `${SITE_ORIGIN}/outbound-veil/#buy`;
+const START_URL = `${SITE_ORIGIN}/penpause/start/`;
+const BUY_URL = `${SITE_ORIGIN}/penpause/#buy`;
 const RECOVER_URL = `${SITE_ORIGIN}/recover/`;
 
 function allowedOrigin(request) {
@@ -112,11 +114,11 @@ function withFooter(to, token, subject, textBody, htmlBody) {
 
 export function setupEmail(to, token) {
   return withFooter(
-    to, token, "Outbound Veil: your setup guide",
-    `Thanks for trying Outbound Veil. The part that trips people up is the macOS Accessibility permission, so here is the setup guide, about ten minutes from the disk image to your first redaction:\n${START_URL}\n\n` +
+    to, token, "Penpause: your setup guide",
+    `Thanks for trying Penpause. The part that trips people up is the macOS Accessibility permission, so here is the setup guide, about ten minutes from the disk image to your first redaction:\n${START_URL}\n\n` +
       `The trial is the complete app for seven days from the first time you open it, with no account. After that the app asks for a license key. If you buy, the key comes in your receipt email and goes into the same copy, so there is no second download. I will send one more short note around day ${REMIND_AFTER_DAYS}, and then nothing.\n\n` +
       `Questions: reply to this email and I will answer.\n\nBenjamin Ampel`,
-    `<p>Thanks for trying Outbound Veil. The part that trips people up is the macOS Accessibility permission, so here is <a href="${START_URL}">the setup guide</a>, about ten minutes from the disk image to your first redaction.</p>` +
+    `<p>Thanks for trying Penpause. The part that trips people up is the macOS Accessibility permission, so here is <a href="${START_URL}">the setup guide</a>, about ten minutes from the disk image to your first redaction.</p>` +
       `<p>The trial is the complete app for seven days from the first time you open it, with no account. After that the app asks for a license key. If you buy, the key comes in your receipt email and goes into the same copy, so there is no second download. I will send one more short note around day ${REMIND_AFTER_DAYS}, and then nothing.</p>` +
       `<p>Questions: reply to this email and I will answer.</p><p>Benjamin Ampel</p>`,
   );
@@ -124,14 +126,14 @@ export function setupEmail(to, token) {
 
 export function reminderEmail(to, token) {
   return withFooter(
-    to, token, "Your Outbound Veil trial",
-    `The Outbound Veil trial runs seven days from the first time you open the app, so if you have been trying it this week it ends soon. When it ends it stops checking and shows one notice; nothing is charged.\n\n` +
+    to, token, "Your Penpause trial",
+    `The Penpause trial runs seven days from the first time you open the app, so if you have been trying it this week it ends soon. When it ends it stops checking and shows one notice; nothing is charged.\n\n` +
       `If it has been useful, keeping it is $29.99 once, with updates included, and there is a 14-day refund:\n${BUY_URL}\n\n` +
-      `Your license key arrives in the receipt email and is shown on the success page. Choose Enter license key\u2026 from the Outbound Veil menu-bar menu and paste it into the copy you already have. If you lose the key, the Find a purchase page sends it again:\n${RECOVER_URL}\n\n` +
+      `Your license key arrives in the receipt email and is shown on the success page. Choose Enter license key\u2026 from the Penpause menu-bar menu and paste it into the copy you already have. If you lose the key, the Find a purchase page sends it again:\n${RECOVER_URL}\n\n` +
       `If it has not, I would like to know why. Reply to this email with one line.\n\nBenjamin Ampel`,
-    `<p>The Outbound Veil trial runs seven days from the first time you open the app, so if you have been trying it this week it ends soon. When it ends it stops checking and shows one notice; nothing is charged.</p>` +
+    `<p>The Penpause trial runs seven days from the first time you open the app, so if you have been trying it this week it ends soon. When it ends it stops checking and shows one notice; nothing is charged.</p>` +
       `<p>If it has been useful, <a href="${BUY_URL}">keeping it is $29.99 once</a>, with updates included, and there is a 14-day refund.</p>` +
-      `<p>Your license key arrives in the receipt email and is shown on the success page. Choose Enter license key\u2026 from the Outbound Veil menu-bar menu and paste it into the copy you already have. If you lose the key, <a href="${RECOVER_URL}">the Find a purchase page</a> sends it again.</p>` +
+      `<p>Your license key arrives in the receipt email and is shown on the success page. Choose Enter license key\u2026 from the Penpause menu-bar menu and paste it into the copy you already have. If you lose the key, <a href="${RECOVER_URL}">the Find a purchase page</a> sends it again.</p>` +
       `<p>If it has not, I would like to know why. Reply to this email with one line.</p><p>Benjamin Ampel</p>`,
   );
 }
@@ -184,10 +186,10 @@ async function unsubscribe(request, token) {
   }
   if (oneClick) return json(200, { ok: true });
   // The same answer whether or not the token matched a record.
-  return page("Unsubscribed", "<p>That address will get no more Outbound Veil trial email, and its record is deleted.</p><p><a href=\"/outbound-veil/\">Back to Outbound Veil</a></p>");
+  return page("Unsubscribed", "<p>That address will get no more Penpause trial email, and its record is deleted.</p><p><a href=\"/penpause/\">Back to Penpause</a></p>");
 }
 
-/** True when this address already bought Outbound Veil or the Mac Suite, so a buyer is never nudged to buy. */
+/** True when this address already bought Penpause or the Mac Suite, so a buyer is never nudged to buy. */
 async function hasBought(email) {
   const keys = lookupKeys();
   if (!keys.length) return null; // unknown: the caller skips this run rather than risk emailing a buyer
@@ -261,13 +263,14 @@ export default async function handler(request) {
   if (request.method !== "POST") return json(405, { error: "method_not_allowed" });
   if (!origin) return json(403, { error: "forbidden_origin" });
 
-  const body = await request.json().catch(() => null);
+  const body = await readJson(request);
   if (!body || typeof body !== "object") return json(400, { error: "invalid_json" }, origin);
   // Honeypot: a filled "website" field is a bot. Answer as if it worked.
   if (typeof body.website === "string" && body.website.trim()) return json(200, { ok: true }, origin);
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (email.length > 254 || !EMAIL_PATTERN.test(email)) return json(400, { error: "invalid_email" }, origin);
+  if (!(await humanOk(body.human, { action: "trial-reminder", ip: clientIpOf(request) }))) return json(403, { error: "human_check" }, origin);
 
   try {
     if ((await overLimit("ip", clientIpOf(request), PER_IP_DAILY)) || (await overLimit("email", email, PER_EMAIL_DAILY))) {

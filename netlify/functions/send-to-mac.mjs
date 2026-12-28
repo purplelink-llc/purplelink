@@ -38,7 +38,9 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { SITE_ORIGIN, POSTAL_ADDRESS } from "../lib/trial-reminder.mjs";
+import { gpcRequested } from "../lib/visitor-cookie.mjs";
 import { signConfirmToken } from "../lib/confirm-token.mjs";
+import { humanOk } from "../lib/turnstile.mjs";
 
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
 const RESEND_API_URL = "https://api.resend.com/emails";
@@ -54,7 +56,7 @@ const HMAC_PATTERN = /^[a-f0-9]{64}$/;
 const CHANNEL_RE = /^[\w.\-:+/ ]{1,40}$/;
 const TAG_RE = /^[\w.\-]{1,60}$/;
 const RDT_RE = /^[\w.\-:=]{1,128}$/;
-export const MAX_BODY_BYTES = 2048;
+export const MAX_BODY_BYTES = 4096; // a Turnstile token alone can be 2048
 export const PER_IP_DAILY = 5;
 export const PER_EMAIL_DAILY = 2;
 export const ALL_DAILY = 150;
@@ -101,21 +103,21 @@ export const PRODUCTS = {
     }),
   },
   "outbound-veil": {
-    name: "Outbound Veil",
+    name: "Penpause",
     email: (link) => ({
-      subject: "Outbound Veil: the download link for your Mac",
+      subject: "Penpause: the download link for your Mac",
       text:
-        `You asked for this on the Outbound Veil page. Open this email on your Mac and use the link below to download the free trial:\n${link("/outbound-veil/", "buy")}\n\n` +
+        `You asked for this on the Penpause page. Open this email on your Mac and use the link below to download the free trial:\n${link("/penpause/", "buy")}\n\n` +
         `The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. After that, keeping it is $29.99 once, and it is refunded if you email within 14 days of purchase.\n\n` +
-        `Outbound Veil needs macOS 14 or later, on Apple silicon or Intel.\n\n` +
-        `The first ten minutes, from install to first use:\n${link("/outbound-veil/start/")}\n\n` +
+        `Penpause needs macOS 14 or later, on Apple silicon or Intel.\n\n` +
+        `The first ten minutes, from install to first use:\n${link("/penpause/start/")}\n\n` +
         `Questions: reply to this email and I will answer.\n\nBenjamin Ampel`,
       html:
-        `<p>You asked for this on the Outbound Veil page. Open this email on your Mac and use the link below to download the free trial.</p>` +
-        `<p><a href="${link("/outbound-veil/", "buy")}">Download the Outbound Veil trial</a></p>` +
+        `<p>You asked for this on the Penpause page. Open this email on your Mac and use the link below to download the free trial.</p>` +
+        `<p><a href="${link("/penpause/", "buy")}">Download the Penpause trial</a></p>` +
         `<p>The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. After that, keeping it is $29.99 once, and it is refunded if you email within 14 days of purchase.</p>` +
-        `<p>Outbound Veil needs macOS 14 or later, on Apple silicon or Intel.</p>` +
-        `<p><a href="${link("/outbound-veil/start/")}">The first ten minutes</a>, from install to first use.</p>` +
+        `<p>Penpause needs macOS 14 or later, on Apple silicon or Intel.</p>` +
+        `<p><a href="${link("/penpause/start/")}">The first ten minutes</a>, from install to first use.</p>` +
         `<p>Questions: reply to this email and I will answer.</p><p>Benjamin Ampel</p>`,
     }),
   },
@@ -348,6 +350,7 @@ export default async function handler(request) {
   if (email.length > 254 || CONTROL.test(email) || !EMAIL_PATTERN.test(email)) return json(400, { error: "invalid_email" }, origin);
   const product = typeof body.product === "string" ? body.product : "";
   if (!Object.hasOwn(PRODUCTS, product)) return json(400, { error: "invalid_product" }, origin);
+  if (!(await humanOk(body.human, { action: "send-to-mac", ip: clientIpOf(request) }))) return json(403, { error: "human_check" }, origin);
   const wantsNews = body.news === true;
   const key = email.toLowerCase();
 
@@ -371,7 +374,9 @@ export default async function handler(request) {
       console.error("send-to-mac: SUBSCRIBE_SECRET not set, news link left out");
     }
   }
-  const failure = await sendMail(buildEmail(product, email, attributionQuery(cleanAttribution(body)), newsConfirmLink));
+  const attribution = cleanAttribution(body);
+  if (gpcRequested(request)) Object.assign(attribution, { ft: "", fc: "", rdt: "" }); // Global Privacy Control: no arrival label, no ad click id
+  const failure = await sendMail(buildEmail(product, email, attributionQuery(attribution), newsConfirmLink));
   if (failure) {
     console.error("send-to-mac: email failed", failure);
     return json(502, { error: "send_failed" }, origin);

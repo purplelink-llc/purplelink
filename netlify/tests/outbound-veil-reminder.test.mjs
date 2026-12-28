@@ -1,4 +1,4 @@
-// Outbound Veil trial emails: the signup, the one-click unsubscribe, and the daily reminder run
+// Penpause trial emails: the signup, the one-click unsubscribe, and the daily reminder run
 // (due, not yet due, already bought, buyer check unavailable, too old). Blobs, Resend and Stripe are stubbed.
 //
 // Run with: node --experimental-test-module-mocks --test netlify/tests/outbound-veil-reminder.test.mjs
@@ -59,7 +59,7 @@ test("a signup stores a record and sends the setup email with an unsubscribe lin
   assert.deepEqual(await res.json(), { ok: true });
   const [mail] = mails();
   assert.deepEqual(mail.to, ["reader@example.org"]);
-  assert.match(mail.text, /outbound-veil\/start\//);
+  assert.match(mail.text, /penpause\/start\//);
   assert.match(mail.text, /outbound-veil-reminder\?u=[a-f0-9]{48}/);
   assert.match(mail.headers["List-Unsubscribe-Post"], /One-Click/);
   // One download: the trial copy takes the key itself, so the email never sends anyone to a second download.

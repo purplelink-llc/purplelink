@@ -20,5 +20,7 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: backend/requirements-dev.txt
+      # The LaTeX to Word tests run the real pandoc and skip without it.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq pandoc
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q

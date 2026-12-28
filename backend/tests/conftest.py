@@ -3,6 +3,10 @@ from pathlib import Path
 import pytest
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "real_stores: inspects the app's own store objects without writing to them")
+
+
 @pytest.fixture
 def fixtures_dir() -> Path:
     return Path(__file__).parent / "fixtures"
@@ -23,6 +27,50 @@ def _isolate_usage_ledger(monkeypatch):
         return
     monkeypatch.setattr(backend_app, "usage_ledger_dict", {})
     monkeypatch.setattr(backend_app, "preview_counts_dict", {})
+
+
+class MemDict(dict):
+    """In-memory stand-in for the modal.Dict calls app.py makes, including `.aio`."""
+
+    @staticmethod
+    def _method(fn):
+        async def aio(*a, **k):
+            return fn(*a, **k)
+
+        def call(*a, **k):
+            return fn(*a, **k)
+        call.aio = aio
+        return call
+
+    def __init__(self):
+        super().__init__()
+
+        def put(key, value, *, skip_if_exists=False):
+            if skip_if_exists and key in self:
+                return False
+            self[key] = value
+            return True
+        self.put = self._method(put)
+        self.get = self._method(super().get)
+        self.pop = self._method(super().pop)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_paid_job_stores(monkeypatch, request):
+    """Keep tests out of the live purchase, job and claim stores.
+
+    A pipeline test that patched the jobs but not the claims wrote "reissue:tok-..." keys into the live
+    claims store (2026-12-21). A test may still set its own fakes on top of these. `real_stores` marks a test that
+    inspects the store objects themselves and never writes to them.
+    """
+    if request.node.get_closest_marker("real_stores"):
+        return
+    try:
+        import app as backend_app
+    except Exception:
+        return
+    for name in ("paper_tokens_dict", "paper_token_index_dict", "paper_jobs_dict", "paper_token_claims_dict"):
+        monkeypatch.setattr(backend_app, name, MemDict())
 
 
 class MemVolume:

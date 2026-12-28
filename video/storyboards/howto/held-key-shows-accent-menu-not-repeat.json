@@ -1,0 +1,113 @@
+{
+ "id": "howto-held-key-shows-accent-menu-not-repeat",
+ "app": "keyfeel",
+ "title": "Held key shows accents, won't repeat on Mac (turn off press and hold)",
+ "short_title": "Mac key won't repeat when you hold it? One command fixes it",
+ "url": "purplelink.llc/keyfeel",
+ "page": "https://purplelink.llc/keyfeel/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://discussions.apple.com/thread/3646726",
+  "https://discussions.apple.com/thread/6677447"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "defaults read -g ApplePressAndHoldEnabled",
+    "output": "Error: Could not find key 'ApplePressAndHoldEnabled' in domain 'kCFPreferencesAnyApplication'."
+   },
+   {
+    "cmd": "defaults write /tmp/howto-press-and-hold ApplePressAndHoldEnabled -bool false; defaults read /tmp/howto-press-and-hold ApplePressAndHoldEnabled",
+    "output": "0"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/mac-help/enter-characters-with-accent-marks-on-mac-mh27474/mac",
+   "https://support.apple.com/guide/mac-help/change-keyboard-settings-kbdm162/mac"
+  ],
+  "notes": "Run on macOS 27.2.1 on 2026-12-17. The first run shows the setting has never been set on this Mac, so macOS uses its default (press and hold opens the accent menu). The second run writes the same key with the same flags to a scratch plist in /tmp only, to confirm the command syntax; the global domain on this Mac was not changed. Apple's 'Enter characters with accent marks on Mac' says pressing and holding a letter key opens the accent menu, and that the menu is not shown if a key has no accent marks. Apple's 'Change Keyboard settings' describes Key repeat rate and Delay until repeat. The two Apple Community threads are people whose held keys stopped repeating; replies there give defaults write -g ApplePressAndHoldEnabled -bool false and a restart of the app. Keyfeel's page states it plays a recording of a real switch on each press and picks a different recording each time, so a repeated key does not sound like one sample on a loop."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Typing on a Mac",
+   "title": "Held key won't repeat",
+   "sub": "An accent menu opens instead.",
+   "narration": "If you hold down a letter key on your Mac and get a menu of accents instead of a row of letters, here is the fix."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ defaults read -g ApplePressAndHoldEnabled",
+    "Error: Could not find key 'ApplePressAndHoldEnabled' in domain 'kCFPreferencesAnyApplication'."
+   ],
+   "narration": "Terminal shows why. The press and hold setting has never been set on this Mac, so macOS uses its default, and the default is the accent menu."
+  },
+  {
+   "type": "cause",
+   "text": "Holding a letter key opens the accent menu. Keys with no accents, like the arrows, still repeat.",
+   "narration": "By default, holding a letter key opens the accent menu. Keys with no accent marks, like the arrows and delete, still repeat. That is why only letters seem stuck."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ defaults write -g ApplePressAndHoldEnabled -bool false",
+    "Quit and reopen the app you type in"
+   ],
+   "ui": "Apps read this setting when they open. If one still shows the menu, log out and back in.",
+   "narration": "Open Terminal and run this command. It turns off press and hold for accents. Then quit and reopen the app you type in. If it still shows the menu, log out and back in."
+  },
+  {
+   "type": "steps",
+   "label": "Undo or adjust",
+   "lines": [
+    "To undo: same command, with true instead of false",
+    "System Settings, then Keyboard",
+    "Key repeat rate and Delay until repeat"
+   ],
+   "ui": "If Key repeat rate is set to Off, no key repeats at all.",
+   "narration": "To get the accent menu back, run it again with true. To change how fast a held key repeats, open System Settings, then Keyboard. If Key repeat rate is set to Off, no key repeats at all."
+  },
+  {
+   "type": "app",
+   "name": "Keyfeel",
+   "line": "Plays a real switch sound on each key press, with a different recording each time.",
+   "url": "purplelink.llc/keyfeel",
+   "img": "site/keyfeel/img/keyboard-typing.webp",
+   "icon": "site/assets/keyfeel-icon.webp",
+   "narration": "Keyfeel plays a recording of a real switch each time you press a key. It picks a different recording each time, so the same key does not sound like one sample on a loop."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Won't repeat?",
+   "after": "ApplePressAndHoldEnabled -bool false",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Held key\nwon't repeat?",
+   "lines": [
+    "Accent menu opens",
+    "-bool false"
+   ],
+   "hl": "-bool false"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Keyfeel",
+   "line": "A real switch sound on every key",
+   "img": "site/keyfeel/img/keyboard-typing.webp",
+   "icon": "site/assets/keyfeel-icon.webp",
+   "zoom": 1.2,
+   "pos": "50% 50%"
+  }
+ }
+}

@@ -1,5 +1,5 @@
-// /vitae/plus/recover/ — ask vitae-license to email a current Vitae Plus key to the
-// address used at checkout. The answer is the same whether or not a subscription matched.
+// /vitae/plus/recover/ — ask vitae-license to email a Vitae license key to the
+// address used at checkout. The answer is the same whether or not a purchase matched.
 (function () {
   var form = document.getElementById("recover-form");
   var status = document.getElementById("recover-status");
@@ -20,15 +20,19 @@
     }
     button.disabled = true;
     show("Sending…", true);
-    fetch("/.netlify/functions/vitae-license", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ recover: email })
-    })
+    var check = window.plHuman ? window.plHuman(form, "vitae-recover") : Promise.resolve("");  // newsletter.js
+    check
+      .then(function (human) {
+        return fetch("/.netlify/functions/vitae-license", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ recover: email, human: human })
+        });
+      })
       .then(function (resp) {
         return resp.json().catch(function () { return {}; }).then(function (body) {
           if (resp.ok) {
-            show("If that address has a Vitae Plus subscription, a current key is on its way. It can take a few minutes.", true);
+            show("If that address has a Vitae purchase, the key is on its way. It can take a few minutes.", true);
           } else {
             show(body.detail || "Something went wrong. Please try again later.", false);
           }

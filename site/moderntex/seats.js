@@ -79,4 +79,11 @@
 
   form.querySelector('input[value="5"]').checked = true;
   refresh();
+
+  // Back from Stripe: the browser can restore this page as it was left, with the button still disabled.
+  window.addEventListener("pageshow", function (ev) {
+    if (!ev.persisted) return;
+    setStatus("", false);
+    refresh();
+  });
 })();

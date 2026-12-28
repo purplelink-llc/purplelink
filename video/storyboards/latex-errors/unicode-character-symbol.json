@@ -1,0 +1,47 @@
+{
+ "id": "unicode-character-symbol",
+ "series": "latex-errors-long",
+ "title": "Fix Unicode character not set up, cause 1: a symbol typed as a character",
+ "source": "https://purplelink.llc/latex-errors/unicode-character/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "scenes": [
+  {
+   "narration": "Cause one: a letter or symbol typed as a character.",
+   "tag": "Cause 1 of 3",
+   "caption": "A symbol typed as a character."
+  },
+  {
+   "narration": "The log names the character and its code, U plus zero three B two. That is a Greek beta. The l dot line breaks right after it.",
+   "tag": "The log",
+   "caption": "The log names the character."
+  },
+  {
+   "narration": "Replace it with its command, inside dollar signs.",
+   "tag": "The fix",
+   "caption": "$\\beta$ in math mode"
+  },
+  {
+   "narration": "The error is gone.",
+   "tag": "Result",
+   "caption": "The error is gone."
+  },
+  {
+   "narration": ""
+  }
+ ],
+ "end": {
+  "lines": [
+   "The full explanation: purplelink.llc/latex-errors",
+   "ModernTex flags this as you type. purplelink.llc/moderntex"
+  ]
+ },
+ "bumper": {
+  "open": 2.2,
+  "close": 2.5,
+  "xf": 0.4,
+  "intro": "assets/sting-intro.wav",
+  "outro": "assets/sting-outro.wav",
+  "note": "Purplelink LLC brand bumper at start and end; narration never overlaps the bumpers."
+ }
+}

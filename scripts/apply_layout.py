@@ -29,6 +29,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tools_rail import with_tool_rail  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 
@@ -49,7 +52,7 @@ SKIP_PATHS = {
 # footer ("Daily games" under Free tools, "Blog" and "Changelog" under Learn),
 # so pages in those sections simply have no highlighted header item.
 NAV = [
-    ("Products", "/products/", ("products/", "moderntex/", "outbound-veil/", "suite/", "pricing/", "legroom/", "keyfeel/", "tapefolio/", "lenscrib/", "nee/", "lenses/", "modernpaper/", "panely/", "summonly/", "batterymeter/", "buddy/", "vitae/", "globepin/", "circled-hoops/",
+    ("Products", "/products/", ("products/", "moderntex/", "penpause/", "suite/", "pricing/", "legroom/", "keyfeel/", "tapefolio/", "lenscrib/", "nee/", "lenses/", "rubblefront/", "modernpaper/", "panely/", "summonly/", "batterymeter/", "buddy/", "vitae/", "globepin/", "circled-hoops/",
                                 "haea/", "binnacle/", "kits/", "sheets/", "scholar-utility-belt/", "labs/", "recover/")),
     ("Publication suite", "/publication-suite/", ("publication-suite/",)),
     ("Tools", "/tools/", ("tools/", "format/")),
@@ -60,7 +63,7 @@ NAV = [
 FOOTER_COLUMNS = [
     ("Products", [
         ("ModernTex", "/moderntex/"),
-        ("Outbound Veil", "/outbound-veil/"),
+        ("Penpause", "/penpause/"),
         ("Vitae", "/vitae/"),
         ("Legroom", "/legroom/"),
         ("Keyfeel", "/keyfeel/"),
@@ -70,6 +73,7 @@ FOOTER_COLUMNS = [
         ("Née", "/nee/"),
         ("Lenses", "/lenses/"),
         ("ModernPaper", "/modernpaper/"),
+        ("Lenscrib", "/lenscrib/"),
         ("BatteryMeter", "/batterymeter/"),
         ("Publication suite", "/publication-suite/"),
         ("Paper Review", "/tools/paper-review/"),
@@ -102,7 +106,7 @@ FOOTER_COLUMNS = [
         ("Press", "/press/"),
         ("Photography", "/photography/"),
         ("Support", "/support/"),
-        ("Contact", "mailto:ben@purplelink.llc"),
+        ("Contact", "/contact/"),
         ("LinkedIn", "https://www.linkedin.com/company/purplelink-llc/", ' rel="noopener"'),
         ("Privacy", "/privacy/"),
         ("Terms", "/terms/"),
@@ -352,6 +356,21 @@ def with_motion(html: str) -> str:
                   lambda m: m.group(1) + MOTION_JS, out, count=1) if "motion.js" not in out else out
 
 
+# Visit counts (site/analytics.js): every page this script stamps, at the end of <body>, except those named here.
+# not-now tells the visitor its answer is stored with no identifier attached, so no page view is sent beside it.
+# site-tests/test_analytics_on_every_page.py checks the pages this script skips as well.
+ANALYTICS_TAG = '    <script src="/analytics.js" defer></script>\n'
+ANALYTICS_EXCLUDED = {"moderntex/not-now/index.html"}
+
+
+def with_analytics(rel: str, html: str) -> str:
+    if "/analytics.js" in html or rel in ANALYTICS_EXCLUDED or "</body>" not in html:
+        return html
+    at = html.rfind("</body>")
+    at = html.rfind("\n", 0, at) + 1
+    return html[:at] + ANALYTICS_TAG + html[at:]
+
+
 # Buddy, the site chat (docs/designs/buddy-chat.md, Boundaries): every page this script stamps except the account and
 # payment flows (Ben, 2026-11-03: "Everywhere except checkout"). A page in any folder named here goes without it.
 CHAT_EXCLUDED_DIRS = {"checkout", "success", "upload", "manage", "recover", "account", "stats", "digest"}
@@ -408,7 +427,7 @@ def render(rel: str, html: str) -> str:
 
     out = NAV_RE.sub(nav_sub, html, count=1)
     out = FOOTER_RE.sub(lambda m: footer_html(m.group(1), locale_of(rel)), out, count=1)
-    return with_chat(rel, with_theme(with_motion(out)))
+    return with_tool_rail(rel, with_analytics(rel, with_chat(rel, with_theme(with_motion(out)))))
 
 
 def pages():

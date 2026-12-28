@@ -1,0 +1,119 @@
+{
+ "id": "howto-misplaced-noalign-hline-missing-row-end",
+ "app": "moderntex",
+ "title": "Misplaced \\noalign in LaTeX on Mac (add \\\\ before \\hline)",
+ "short_title": "Misplaced \\noalign? End the table row before \\hline",
+ "url": "purplelink.llc/moderntex",
+ "page": "https://purplelink.llc/moderntex/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://texwelt.de/fragen/806/misplaced-noalign-hline-noalign-was-verursacht-diesen-fehler",
+  "https://tug.org/pipermail/pracjourn-forum/2006q3/000101.html"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- '\\documentclass{article}' '\\begin{document}' '\\begin{tabular}{lr}' 'Group & Score \\\\ \\hline' 'Control & 42' '\\hline' '\\end{tabular}' '\\end{document}' > main.tex; pdflatex -interaction=nonstopmode main.tex > out.txt; grep -n 'Control' main.tex; grep '^!' main.log; grep -m1 '^l.6' main.log; grep -c '^!' main.log; grep -o 'Output written on main.pdf (1 page' main.log",
+    "output": "5:Control & 42\n! Misplaced \\noalign.\nl.6 \\hline\n4"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- '\\documentclass{article}' '\\begin{document}' '\\begin{tabular}{lr}' 'Group & Score \\\\ \\hline' 'Control & 42 \\\\' '\\hline' '\\end{tabular}' '\\end{document}' > main.tex; pdflatex -interaction=nonstopmode main.tex > out.txt; grep -n 'Control' main.tex; grep '^!' main.log; grep -m1 '^l.6' main.log; grep -c '^!' main.log; grep -o 'Output written on main.pdf (1 page' main.log",
+    "output": "5:Control & 42 \\\\\n0\nOutput written on main.pdf (1 page"
+   }
+  ],
+  "docs": [
+   "https://tug.org/errors.html",
+   "https://latexref.xyz/tabular.html"
+  ],
+  "notes": "Each run writes an eight-line article with one table in a fresh temporary folder and runs pdfLaTeX (TinyTeX, TeX Live 2026). Without \\\\ at the end of line 5 the \\hline on line 6 gives Misplaced \\noalign and three follow-on errors; with \\\\ there are none. tug.org/errors.html gives the same cause, and the same for booktabs rules. A second cause is \\centering in the last cell, which redefines \\\\; \\tabularnewline ends the row there (tex.stackexchange.com question 109206, read through the Stack Exchange API; the site answers 403 to the gate's link check, so it is not in sources)."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "LaTeX on a Mac",
+   "title": "Misplaced \\noalign",
+   "sub": "Usually the row above \\hline needs \\\\ at the end.",
+   "narration": "If a LaTeX table stops with misplaced no align, the table is usually missing two characters."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ grep -n 'Control' main.tex",
+    "5:Control & 42",
+    "$ pdflatex main.tex",
+    "! Misplaced \\noalign.",
+    "l.6 \\hline"
+   ],
+   "narration": "Here is a small table. Line five is the last row, and line six draws the rule under it. LaTeX stops, and blames line six. The mistake is on line five."
+  },
+  {
+   "type": "cause",
+   "text": "\\hline only works at the start of a new row. Without \\\\ on the line above, the old row is still open.",
+   "narration": "H line can only come at the start of a new row. The row above never ended, because it has no double backslash. The last row of a table can do without one, until you put a rule under it."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Fix the row",
+   "lines": [
+    "Go to the row above the error line",
+    "Add \\\\ at the end of that row",
+    "Build again",
+    "\\centering cell? Use \\tabularnewline"
+   ],
+   "ui": "Booktabs rules, such as \\bottomrule, need it too.",
+   "narration": "Go to the row just above the line in the error. Add two backslashes at the end, and build again. If the last cell uses centering, end that row with tabular new line instead. The book tabs rules, like bottom rule, need the same row ending."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "No errors",
+   "lines": [
+    "$ grep -n 'Control' main.tex",
+    "5:Control & 42 \\\\",
+    "$ pdflatex main.tex",
+    "$ grep -c '^!' main.log",
+    "0"
+   ],
+   "narration": "The row now ends properly. Build it again, count the errors in the log, and there are none."
+  },
+  {
+   "type": "app",
+   "name": "ModernTex",
+   "line": "Explains each compile error in plain language, and its table editor writes the LaTeX for you.",
+   "url": "purplelink.llc/moderntex",
+   "img": "site/assets/moderntex-screens/08-table-editor.webp",
+   "icon": "site/assets/moderntex-icon.png",
+   "narration": "ModernTex is a LaTeX editor for the Mac. It explains each compile error in plain language, with a suggested fix. Its table editor lets you fill in the cells, and generates the LaTeX underneath."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Table error",
+   "before": "5:Control & 42",
+   "after": "5:Control & 42 \\\\"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Misplaced\n\\noalign?",
+   "lines": [
+    "Misplaced \\noalign.",
+    "l.6 \\hline"
+   ],
+   "hl": "\\noalign"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernTex",
+   "line": "LaTeX table error? Fixed",
+   "img": "site/assets/moderntex-screens/08-table-editor.webp",
+   "icon": "site/assets/moderntex-icon.png"
+  }
+ }
+}

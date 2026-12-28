@@ -18,13 +18,55 @@ import modal
 
 app = modal.App("purplelink-citation-mcp")
 
+# Debian security fixes for packages that come with Modal's base image (libpng, expat, freetype, zlib, OpenSSL ...):
+# apt_install only fetches the packages it names. Modal caches a layer by its text, so change the date to refresh it.
+# It goes after pip_install: a layer placed before it would reinstall the Python packages, and loose pins would move.
+SYSTEM_PATCH_DATE = "2026-12-24"
+SYSTEM_PATCH = (
+    f"echo system packages as of {SYSTEM_PATCH_DATE}"
+    " && apt-get update -qq"
+    " && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq -o Dpkg::Options::=--force-confold"
+    " && rm -rf /var/lib/apt/lists/*"
+)
+
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install(
         "mcp==1.30.0",
         "httpx==0.27.2",
-        "bibtexparser>=1.3,<2",
+        "bibtexparser==1.4.4",
+        # Everything those packages bring in, so a rebuild cannot move a version and a dependency scan sees them all.
+        "annotated-types==0.8.0",
+        "anyio==4.16.0",
+        "attrs==26.1.0",
+        "certifi==2026.11.20",
+        "cffi==2.1.1",
+        "click==8.5.1",
+        "cryptography==51.0.1",
+        "h11==0.16.0",
+        "httpcore==1.0.9",
+        "httpx-sse==0.4.3",
+        "idna==3.22",
+        "jsonschema==4.26.0",
+        "jsonschema-specifications==2025.9.1",
+        "pycparser==3.12",
+        "pydantic==2.14.4",
+        "pydantic-settings==2.16.4",
+        "pydantic_core==2.50.5",
+        "PyJWT==2.15.1",
+        "pyparsing==3.3.4",
+        "python-dotenv==1.2.4",
+        "python-multipart==0.0.35",
+        "referencing==0.37.0",
+        "rpds-py==2026.9.1",
+        "sniffio==1.3.1",
+        "sse-starlette==4.0.1",
+        "starlette==1.11.2",
+        "typing-inspection==0.4.5",
+        "typing_extensions==4.16.0",
+        "uvicorn==0.58.0",
     )
+    .run_commands(SYSTEM_PATCH)
     .add_local_python_source("latextools")
 )
 

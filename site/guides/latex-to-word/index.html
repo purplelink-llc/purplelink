@@ -74,7 +74,7 @@
           "@type": "Article",
           "headline": "How to convert a LaTeX paper to Word",
           "description": "How to convert a LaTeX .tex paper into a Word .docx manuscript for free - what survives the conversion, what to check, and a free in-browser converter.",
-          "author": { "@id": "https://purplelink.llc/about/#person" },
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
           "publisher": { "@type": "Organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/", "logo": { "@type": "ImageObject", "url": "https://purplelink.llc/assets/purplelink-logo.png" } },
           "mainEntityOfPage": "https://purplelink.llc/guides/latex-to-word/",
           "datePublished": "2026-05-28",
@@ -87,7 +87,7 @@
         { "@type": "Question", "name": "Is the LaTeX to Word converter free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The converter is free. Files are converted on our server and deleted once the result is built." } },
         { "@type": "Question", "name": "Will my equations survive the conversion?", "acceptedAnswer": { "@type": "Answer", "text": "Most inline and display math converts to native Word equations. Very complex or custom-macro math should be spot-checked after conversion." } },
         { "@type": "Question", "name": "How do I keep my citations?", "acceptedAnswer": { "@type": "Answer", "text": "Include your .bib file by uploading a ZIP of your project. The converter resolves cite commands and builds the bibliography in the Word document." } },
-        { "@type": "Question", "name": "Can I anonymize the paper for blind review?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The converter has an optional anonymize step that strips author identifying information for double-blind submissions." } },
+        { "@type": "Question", "name": "Can I anonymize the paper for blind review?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The converter has an optional anonymize step that removes the author block, its footnotes and the author details in the file's properties. Names in your own text stay (e.g., the acknowledgements, self-citations or a title page you built by hand), so read the file before you submit it." } },
         { "@type": "Question", "name": "Why does my bibliography look different in Word or LibreOffice?", "acceptedAnswer": { "@type": "Answer", "text": "Pandoc formats citations with a CSL style, not with your .bst file or biblatex style. Without a .csl file it uses Chicago author-date. Pick the matching style from the Zotero style repository and pass it with --csl, or use make4ht with the odt format, which keeps the biblatex output." } },
         { "@type": "Question", "name": "Can I convert LaTeX to ODT for LibreOffice Writer?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Pandoc writes an .odt with pandoc main.tex --citeproc -o main.odt, and LibreOffice Writer opens it. Fonts and margins come out as LibreOffice defaults, so set them after converting." } }
           ]
@@ -112,7 +112,6 @@
     <link rel="stylesheet" href="/motion.css">
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
     <script src="/buddy-chat/loader.js" defer></script>
 </head>
   <body>
@@ -162,6 +161,7 @@
         <p>Without that extension, make4ht runs LaTeX but not biber. In my test the cite keys appeared as raw text (knuth84) and there was no reference list. With it, the author-year citations and the reference list matched the PDF.</p>
         <p>Both routes have the same limits. The page size, margins and fonts come out as LibreOffice defaults, not the layout of your class file, so set them in Writer after converting. Check tables, equations and figures the same way you would after a .docx conversion.</p>
         <p>The <a href="/tools/latex-to-word/">free converter</a> on this site writes .docx only. It uses Pandoc with citeproc, so the bibliography note above applies to it too.</p>
+        <p>If a co-author wants live Word citations instead of plain-text references, convert your .bib to Word (Sources.xml) in the <a href="/tools/reference-converter/">Reference Converter</a> and import it through Manage Sources in Word for Windows. I have not tested the import in Word for Mac.</p>
         <p>In ModernTex, the Pandoc menu in the Submission Checker writes .docx and .odt as well as .rtf and Markdown. It needs Pandoc installed on the Mac (<code>brew install pandoc</code>), and it runs Pandoc with citeproc and no choice of CSL file yet, so the same bibliography caveat applies.</p>
 
         <h2>What converts well</h2>
@@ -193,7 +193,7 @@
         <details><summary>Is the LaTeX to Word converter free?</summary><div class="faq-body">Yes. The <a href="/tools/latex-to-word/">converter</a> is free, runs on our server, and your files are deleted once the result is built.</div></details>
         <details><summary>Will my equations survive the conversion?</summary><div class="faq-body">Most inline and display math converts to native Word equations. Very complex or custom-macro math should be spot-checked after conversion.</div></details>
         <details><summary>How do I keep my citations?</summary><div class="faq-body">Include your <code>.bib</code> file by uploading a ZIP of your project. The converter resolves <code>\cite</code> commands and builds the bibliography in the Word document.</div></details>
-        <details><summary>Can I anonymize the paper for blind review?</summary><div class="faq-body">Yes. The converter has an optional anonymize step that strips author identifying information for double-blind submissions.</div></details>
+        <details><summary>Can I anonymize the paper for blind review?</summary><div class="faq-body">Yes. The converter has an optional anonymize step that removes the author block, its footnotes and the author details in the file's properties. Names in your own text stay (e.g., the acknowledgements, self-citations or a title page you built by hand), so read the file before you submit it.</div></details>
         <details><summary>Why does my bibliography look different in Word or LibreOffice?</summary><div class="faq-body">Pandoc formats citations with a CSL style, not with your <code>.bst</code> file or biblatex style. Without a <code>.csl</code> file it uses Chicago author-date. Pick the style that matches your journal from the <a href="https://www.zotero.org/styles" rel="noopener">Zotero style repository</a> and pass it with <code>--csl</code>, or use make4ht with the odt format, which keeps the biblatex output.</div></details>
         <details><summary>Can I convert LaTeX to ODT for LibreOffice Writer?</summary><div class="faq-body">Yes. <code>pandoc main.tex --citeproc -o main.odt</code> writes an .odt that Writer opens. Fonts and margins come out as LibreOffice defaults, so set them after converting. The section above also shows the make4ht route.</div></details>
       </section>
@@ -216,10 +216,9 @@
         <ul>
           <li><a href="/tools/latex-to-word/">Open the LaTeX to Word converter</a></li>
           <li><a href="/tools/word-to-latex/">Convert Word back to LaTeX</a></li>
-          <li><a href="/guides/latex-word-count/">Count words in a LaTeX document</a></li>
           <li><a href="/blog/the-co-author-who-writes-in-word/"><span class="rel-kind">Blog</span>The co-author who writes in Word</a></li>
           <li><a href="/guides/word-to-latex/">How to Convert a Word Manuscript to LaTeX</a></li>
-          <li><a href="/guides/csv-to-latex-table/">How to Turn CSV Data into a LaTeX Table</a></li>
+          <li><a href="/tools/latex-table-generator/">LaTeX Table Generator: paste a CSV, get the table</a></li>
         </ul>
       </nav>
     </main>
@@ -251,7 +250,7 @@
           <p class="footer-head">Products</p>
           <ul>
             <li><a href="/moderntex/">ModernTex</a></li>
-            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
             <li><a href="/vitae/">Vitae</a></li>
             <li><a href="/legroom/">Legroom</a></li>
             <li><a href="/keyfeel/">Keyfeel</a></li>
@@ -261,6 +260,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>
@@ -302,7 +302,7 @@
             <li><a href="/press/">Press</a></li>
             <li><a href="/photography/">Photography</a></li>
             <li><a href="/support/">Support</a></li>
-            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="/contact/">Contact</a></li>
             <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
             <li><a href="/privacy/">Privacy</a></li>
             <li><a href="/terms/">Terms</a></li>

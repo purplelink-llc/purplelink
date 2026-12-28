@@ -104,6 +104,6 @@ GAMES = {
 HUB = dict(
     title="Free daily games: Linkle, Quadlink, crossword and more",
     desc="Free daily puzzles from Purplelink: a word game, a four-board word game and a mountain guessing game, new every midnight, plus a crossword and unlimited chess puzzles.",
-    answer="Purplelink's daily games are a set of free puzzles that change every day at midnight: Linkle, Quadlink and Peaklink (guess the mountain). Lockerlink, which links two NBA players through their teammates, now lives on Circled Hoops. There is also a themeless crossword; new crosswords stop after November 14, 2026, and the last one stays to play again. You can play without an account. The daily games have no third-party ads. Chess Puzzles adds unlimited rated puzzles and leaderboards, and shows Google ads.",
+    answer="Purplelink's daily games are a set of free puzzles that change every day at midnight: Linkle, Quadlink and Peaklink (guess the mountain). Lockerlink, which links two NBA players through their teammates, now lives on Circled Hoops. There is also a themeless crossword; new crosswords stop after November 14, 2026, and the last one stays to play again. You can play without an account. The daily games have no third-party ads. Chess Puzzles adds unlimited rated puzzles and leaderboards, with no ads.",
     og_photo="dsc-3940",
 )

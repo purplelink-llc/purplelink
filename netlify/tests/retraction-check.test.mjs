@@ -156,6 +156,11 @@ test("a record that is itself a retraction notice counts as a retraction", () =>
 
 test("the publisher title flag counts only as a prefix, not when a paper is about retraction", () => {
   assert.equal(core.retractionOf({ title: ["RETRACTED: Some result"] }).types[0], "title_flag");
+  // Springer Nature, Taylor & Francis and Thieme prefix "RETRACTED ARTICLE:"; 21 of 144 sampled such records had no
+  // retraction in updated-by (2026-12-09), e.g. 10.1055/a-2595-1472 "Retracted Article: Die Thoraxdrainage".
+  assert.equal(core.retractionOf({ title: ["RETRACTED ARTICLE: Stimulus-triggered fate conversion"] }).types[0], "title_flag");
+  assert.equal(core.retractionOf({ title: ["Retracted Article: Die Thoraxdrainage"] }).kind, "retracted");
+  assert.equal(core.retractionOf({ title: ["Retracted articles in medicine: a review"] }), null);
   assert.equal(core.retractionOf({ title: ["Retraction notices in medical journals"] }), null);
   assert.equal(core.retractionOf({ title: ["Withdrawn consent in clinical trials"] }), null);
 });

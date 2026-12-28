@@ -8,6 +8,7 @@
 // A suggestion is skipped when the code could not be used on it: the same product family as the order, an app the
 // order already includes (a bundle's parts), or a product codes never apply to (bundles, seats, subscriptions).
 
+import { ownedProducts } from "./bundles.mjs";
 import { RECOVERY_PRODUCTS } from "./checkout-recovery.mjs";
 import { EXCLUDED, PERCENT_OFF, familyOf } from "./buyer-codes.mjs";
 
@@ -16,7 +17,8 @@ export const MAX_SUGGESTIONS = 2;
 // Product key -> its page. Only products listed here can be suggested.
 export const PAGES = Object.freeze({
   "moderntex": "/moderntex/",
-  "outbound-veil": "/outbound-veil/",
+  "modernpaper": "/modernpaper/",
+  "outbound-veil": "/penpause/",
   "legroom": "/legroom/",
   "keyfeel": "/keyfeel/",
   "tapefolio": "/tapefolio/",
@@ -42,7 +44,10 @@ const MAC_UTILITIES = ["legroom", "keyfeel", "panely", "summonly"];
 
 // Source product (or family) -> candidates in order; the first MAX_SUGGESTIONS that pass the rules are shown.
 export const UPSELL = Object.freeze({
-  "moderntex": ["paper-review-standard", "sheet-submission", "tapefolio"],
+  // ModernTex and ModernPaper first for each other (business review 2026-12-21: ModernTex buyers saw one app add-on,
+  // Tapefolio, and never the PDF reader built for the same researchers)
+  "moderntex": ["modernpaper", "paper-review-standard", "sheet-submission", "tapefolio"],
+  "modernpaper": ["moderntex", "paper-review-standard", "tapefolio"],
   "paper-review": ["moderntex", "response-review", "sheet-submission"],
   "response-review": ["paper-review-standard", "moderntex"],
   "response-draft": ["paper-review-standard", "moderntex"],
@@ -52,6 +57,8 @@ export const UPSELL = Object.freeze({
   "journal-check": ["moderntex", "response-review"],
   "citation-gap": ["paper-review-standard", "moderntex"],
   "resume-review": ["paper-review-standard", "moderntex"],
+  "prose-review": ["paper-review-standard", "moderntex"],
+  "prose-review-long": ["paper-review-standard", "moderntex"],
   "sheet-submission": ["moderntex", "paper-review-standard"],
   "sheet-tenure": ["moderntex", "sheet-submission"],
   "sheet-jobmarket": ["moderntex", "paper-review-standard"],
@@ -68,6 +75,7 @@ export const UPSELL = Object.freeze({
   "lenscrib": ["nee", "keyfeel", "legroom"],
   "bundle-2": [...ACADEMIC, ...MAC_UTILITIES, "nee"],
   "bundle-3": [...ACADEMIC, ...MAC_UTILITIES, "nee"],
+  "bundle-4": [...ACADEMIC, ...MAC_UTILITIES, "nee"],
   "app-suite": ACADEMIC,
 });
 
@@ -85,7 +93,7 @@ export function suggestionsFor(rec) {
   if (!source) return [];
   const list = UPSELL[source] || UPSELL[familyOf(source)] || [];
   const family = (rec && rec.family) || familyOf(source);
-  const owned = new Set(Array.isArray(rec.owned_parts) ? rec.owned_parts : []);
+  const owned = new Set(ownedProducts(rec.owned_parts));
   const out = [];
   for (const product of list) {
     if (out.length >= MAX_SUGGESTIONS) break;

@@ -600,3 +600,28 @@ body.shop-tray-open main { padding-bottom: calc(var(--shop-tray-h) + 24px); }
   .shop-shelf-wide { grid-template-columns: minmax(0, 1fr); }
   .shop-item > .shop-actions { padding: 0 20px 20px; }
 }
+
+/* ── Named sets above the Mac apps (products/shop.js fills the tray from them) ── */
+.shop-set-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.shop-set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.shop-set h3 { margin: 0; }
+.shop-set p { margin: 0; color: var(--muted); }
+.shop-set .shop-set-price { margin-top: auto; color: var(--ink); font-weight: 600; }
+.shop-set .shop-set-price s { font-weight: 400; color: var(--muted); }
+.shop-set .shop-set-price:empty { display: none; }
+.shop-set-btn { align-self: flex-start; margin-top: 4px; }

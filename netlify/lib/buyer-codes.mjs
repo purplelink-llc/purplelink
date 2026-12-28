@@ -22,7 +22,7 @@
  *   session/<cs_id> -> CODE (the order that earned it; makes issuing idempotent)
  */
 import { createHmac } from "node:crypto";
-import { entitledParts } from "./bundles.mjs";
+import { entitledParts, ownedProducts } from "./bundles.mjs";
 import { emailHash } from "./followup.mjs";
 import { RECOVERY_PRODUCTS } from "./checkout-recovery.mjs";
 
@@ -33,7 +33,7 @@ const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const CODE_RE = /^PL-[2-9A-HJKMNP-Z]{8}$/;
 
 export const EXCLUDED = new Set([
-  "bundle-2", "bundle-3", "app-suite", "moderntex-seats", "sheet-bundle", "photo-calendar-bundle", "kit-bundle",
+  "bundle-2", "bundle-3", "bundle-4", "app-suite", "moderntex-seats", "sheet-bundle", "photo-calendar-bundle", "kit-bundle",
 ]);
 
 export function familyOf(product) {
@@ -146,7 +146,7 @@ export async function checkCode(store, code, product, entry, nowMs = Date.now())
   if (rec.family && rec.family === familyOf(product)) {
     return { ok: false, detail: `Your code is for a different product than ${nameOf(rec.source_product)}, the one you bought.` };
   }
-  if (Array.isArray(rec.owned_parts) && rec.owned_parts.includes(product)) {
+  if (ownedProducts(rec.owned_parts).includes(product)) {
     return { ok: false, detail: `You already own ${nameOf(product)} through your purchase.` };
   }
   return { ok: true, coupon: rec.coupon, code: c };

@@ -155,9 +155,11 @@ async function handleRequest(request) {
     // confirmed install. Separate keys keep updates out of the "downloads" numbers.
     const ua = request.headers.get("user-agent") || "";
     if (ua && !BOT_UA.test(ua)) {
-      const stats = getStore(STATS_STORE);
-      await bump(stats, `updates:${updateFile}`);
-      await bump(stats, `updates-day:${new Date().toISOString().slice(0, 10)}`);
+      try {
+        const stats = getStore(STATS_STORE);
+        await bump(stats, `updates:${updateFile}`);
+        await bump(stats, `updates-day:${new Date().toISOString().slice(0, 10)}`);
+      } catch (err) { console.error("update count failed, serving the update:", err?.message); }
     }
     return streamBlob(store, updateFile);
   }
@@ -181,15 +183,20 @@ async function handleRequest(request) {
     // Bandwidth guard, same as the ModernTex trial door: a generous per-address cap.
     const rl = getStore("rate-limits");
     const rlKey = `rl:vitae:${day}:${createHash("sha256").update(ip).digest("hex").slice(0, 16)}`;
-    const n = parseInt((await rl.get(rlKey)) || "0", 10) || 0;
-    if (n >= DAILY_LIMIT) return json(429, { error: "rate_limited", detail: "Too many downloads from this address today." });
-    await rl.set(rlKey, String(n + 1));
+    // Best effort: a rate-limit store fault must not refuse the download.
+    try {
+      const n = parseInt((await rl.get(rlKey)) || "0", 10) || 0;
+      if (n >= DAILY_LIMIT) return json(429, { error: "rate_limited", detail: "Too many downloads from this address today." });
+      await rl.set(rlKey, String(n + 1));
+    } catch (err) { console.error("rate limit store unavailable, serving the download:", err?.message); }
   }
 
   const stats = getStore(STATS_STORE);
   if (counted) {
-    await bump(stats, `downloads:${name}`);
-    await bump(stats, `day:${day}`);
+    try {
+      await bump(stats, `downloads:${name}`);
+      await bump(stats, `day:${day}`);
+    } catch (err) { console.error("download count failed, serving the download:", err?.message); }
   }
   try {
     const ts = Date.now();

@@ -1,6 +1,6 @@
 {
   "id": "outbound-veil-promo",
-  "title": "Outbound Veil promo",
+  "title": "Penpause promo",
   "voice": "en-GB-SoniaNeural",
   "rate": "-4%",
   "scenes": [
@@ -8,7 +8,7 @@
       "narration": "Pasting client details into an AI chat takes a second."
     },
     {
-      "narration": "Outbound Veil watches the field you are typing in, on your Mac, and marks personal details as you type."
+      "narration": "Penpause watches the field you are typing in, on your Mac, and marks personal details as you type."
     },
     {
       "narration": "Names, birth dates, Social Security, phone, email and card numbers are marked right where they are."

@@ -3,7 +3,7 @@
 Flow: create a container (TEXT or IMAGE; a carousel is child containers then a CAROUSEL container), wait until it is
 FINISHED, publish, then read the permalink. Images must be public URLs: see media.py. The long-lived token
 (60 days) is in the keychain as `access_token`; `social.py refresh threads` renews it. Credentials travel in the
-Authorization header or a POST body, never in a URL.
+Authorization header or a POST body, never in a URL (the token refresh call is the one exception).
 """
 from __future__ import annotations
 
@@ -29,11 +29,13 @@ class Threads(Adapter):
 
     def refresh(self) -> None:
         """Renew the long-lived token (allowed once it is 24 hours old and before it expires)."""
+        # Meta documents this endpoint as GET with the token as a query parameter and answers 400 "The parameter
+        # access_token is required" to a POST body or an Authorization header (checked 2026-12-07; the old POST-then-
+        # header version failed every run). It is the one call here where the token must travel in the URL.
+        from urllib.parse import urlencode
         tok = self.secret("access_token")
         url = "https://graph.threads.net/refresh_access_token"
-        r = self.http.request("POST", url, form={"grant_type": "th_refresh_token", "access_token": tok})
-        if r.status >= 400:
-            r = self.http.request("GET", f"{url}?grant_type=th_refresh_token", self._auth())
+        r = self.http.request("GET", f"{url}?{urlencode({'grant_type': 'th_refresh_token', 'access_token': tok})}")
         self.ok(r, "token refresh")
         new = (r.json() or {}).get("access_token")
         if not new:

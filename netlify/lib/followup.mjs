@@ -28,7 +28,7 @@ const DAY_S = 86400;
  */
 export const FOLLOWUP_PRODUCTS = {
   "moderntex-seats": "ModernTex",
-  "outbound-veil": "Outbound Veil",
+  "outbound-veil": "Penpause",
   legroom: "Legroom",
   keyfeel: "Keyfeel",
   tapefolio: "Tapefolio",
@@ -41,6 +41,7 @@ export const FOLLOWUP_PRODUCTS = {
   "app-suite": "the Mac Suite",
   "bundle-2": "your Mac Suite bundle",
   "bundle-3": "your Mac Suite bundle",
+  "bundle-4": "your Mac Suite bundle",
 };
 
 /**

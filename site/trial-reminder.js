@@ -3,6 +3,8 @@
 // browser. Each form says which function it posts to (data-reminder-api) and which download link reveals it
 // (data-reminder-link). See netlify/lib/trial-reminder.mjs for what the server stores and for how long.
 (function () {
+  // The spam check lives in newsletter.js, which is on every page with this form.
+  function human(form, action) { return window.plHuman ? window.plHuman(form, action) : Promise.resolve(""); }
   var forms = Array.prototype.slice.call(document.querySelectorAll("[data-reminder-signup]"));
   if (!forms.length) return;
   var linkKey = forms[0].getAttribute("data-reminder-link");
@@ -30,10 +32,12 @@
       }
       btn.disabled = true;
       status.textContent = "Sending…";
-      fetch(api, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, website: form.website.value }),
+      human(form, "trial-reminder").then(function (token) {
+        return fetch(api, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email, website: form.website.value, human: token }),
+        });
       })
         .then(function (r) {
           if (r.status === 429) throw new Error("rate");

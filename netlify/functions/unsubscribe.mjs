@@ -28,6 +28,7 @@ import { getStore } from "@netlify/blobs"
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { escapeHtml, page } from "../lib/fn-page.mjs"
 import { stripeFetchAny } from "../lib/stripe-account.mjs"
+import { readForm } from "../lib/body.mjs"
 
 const STRIPE_API = "https://api.stripe.com/v1"
 
@@ -107,7 +108,7 @@ export default async function handler(request) {
 
   // The confirm page's form posts the same two fields in the body; one-click posts carry them in the URL.
   if (request.method === "POST") {
-    const body = Object.fromEntries(new URLSearchParams(await request.text().catch(() => "")))
+    const body = await readForm(request)
     if (typeof body.email === "string" && body.email) email = body.email.toLowerCase().trim()
     if (typeof body.token === "string" && body.token) token = body.token
   }

@@ -58,7 +58,7 @@ test("a hung buyer email times out, the operator is alerted with the link, and t
   assert.equal(body.emailed, false);
   assert.equal(alerts.length, 1);
   assert.match(alerts[0].subject, /Download email failed/);
-  assert.match(alerts[0].text, /outbound-veil\/success\/\?session_id=cs_live_ov_abcdefghij12/);
+  assert.match(alerts[0].text, /penpause\/success\/\?session_id=cs_live_ov_abcdefghij12/);
 });
 
 test("every Resend call carries a timeout signal", async () => {
@@ -113,7 +113,7 @@ test("a stale pending marker (killed mid-delivery): operator alerted with the li
   assert.equal(mails.length, 1);
   assert.equal(mails[0].to[0], "ops@example.com");
   assert.match(mails[0].subject, /delivery was interrupted/);
-  assert.match(mails[0].text, /outbound-veil\/success\/\?session_id=cs_live_ov_abcdefghij12/);
+  assert.match(mails[0].text, /penpause\/success\/\?session_id=cs_live_ov_abcdefghij12/);
   assert.match(store.get(KEY), /^done:/);
 });
 

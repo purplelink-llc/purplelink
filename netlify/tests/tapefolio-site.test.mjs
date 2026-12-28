@@ -73,9 +73,9 @@ test("the page has every section the brief asks for", () => {
 test("LAUNCHED: launch.js ships live with valid facts, and the static page already says the live wording", () => {
   const src = read("tapefolio/launch.js");
   assert.match(src, /live: true,/);
-  assert.match(src, /version: "1\.7\.0",/);
-  assert.match(src, /sizeMb: "44",/);
-  assert.match(src, /released: "2026-11-29"/);
+  assert.match(src, /version: "1\.8\.0",/);
+  assert.match(src, /sizeMb: "45",/);
+  assert.match(src, /released: "2026-12-26"/);
   const cfg = JSON.parse(src.match(/window\.TAPEFOLIO_LAUNCH = (\{[\s\S]*?\});/)[1].replace(/(\w+):/g, '"$1":'));
   assert.equal(cfg.live, true);
   assert.match(cfg.version, /^\d+\.\d+\.\d+$/);
@@ -89,17 +89,17 @@ test("LAUNCHED: launch.js ships live with valid facts, and the static page alrea
     assert.doesNotMatch(tag, /aria-disabled/);
   }
   assert.doesNotMatch(html, /<button\b[^>]*id="checkout-btn"[^>]*\sdisabled/);
-  assert.match(html, /id="checkout-btn" data-product="tapefolio"[^>]*>Buy Tapefolio<\/button>/);
+  assert.match(html, /id="checkout-btn" data-product="tapefolio"[^>]*>Buy Tapefolio, \$29\.99<\/button>/);
   assert.doesNotMatch(html, /Not released yet|opens at release|are listed here when|data-tf-pre-only/);
   assert.doesNotMatch(html, /data-tf-live-only hidden/);
-  assert.match(html, /<span data-tf-facts>Version 1\.7\.0, released November 29, 2026\. 44 MB disk image\.<\/span>/);
+  assert.match(html, /<span data-tf-facts>Version 1\.8\.0, released December 26, 2026\. 45 MB disk image\.<\/span>/);
   assert.equal([...html.matchAll(/>Try it free for 7 days<\/a>/g)].length, 2);
   // What launch.js would write into the page is exactly what the static page already says.
-  assert.equal(`Version ${cfg.version}, released November 29, 2026. ${cfg.sizeMb} MB disk image.`, "Version 1.7.0, released November 29, 2026. 44 MB disk image.");
-  // The size is the published DMG's: 1.7.0 is 44,313,538 bytes, 44 MB to the nearest whole megabyte.
-  assert.equal(Math.round(44313538 / 1e6), Number(cfg.sizeMb));
+  assert.equal(`Version ${cfg.version}, released December 26, 2026. ${cfg.sizeMb} MB disk image.`, "Version 1.8.0, released December 26, 2026. 45 MB disk image.");
+  // The size is the published DMG's: 1.8.0 is 44,510,669 bytes, 45 MB to the nearest whole megabyte.
+  assert.equal(Math.round(44510669 / 1e6), Number(cfg.sizeMb));
   const llms = read("llms.txt");
-  assert.match(llms.slice(llms.indexOf("### Tapefolio")), /\*\*Status:\*\* Shipping, version 1\.7\.0/);
+  assert.match(llms.slice(llms.indexOf("### Tapefolio")), /\*\*Status:\*\* Shipping, version 1\.8\.0/);
   assert.doesNotMatch(llms, /Not yet released/);
   const log = read("changelog/index.html");
   assert.match(log, /<span class="changelog-date">October 20, 2026<\/span>\s*<div class="changelog-content">\s*<span class="changelog-tag tag-update">Update<\/span>\s*<h2>Tapefolio 1\.1\.0<\/h2>/);
@@ -153,7 +153,7 @@ function runLaunch(config) {
 }
 
 test("with live false the gated controls stay dead and the sticky bar is removed", () => {
-  const { els } = runLaunch({ live: false, version: "1.0.0", sizeMb: "140", released: "2026-10-20" });
+  const { els } = runLaunch({ live: false, version: "1.0.0", sizeMb: "45", released: "2026-10-20" });
   assert.equal(els.trial.getAttribute("href"), null);
   assert.equal(els.trial.getAttribute("aria-disabled"), "true");
   assert.equal(els.buy.disabled, true);
@@ -162,7 +162,7 @@ test("with live false the gated controls stay dead and the sticky bar is removed
 });
 
 test("live true with every fact valid enables the trial link and Buy button and fills in the facts", () => {
-  const { els } = runLaunch({ live: true, version: "1.0.0", sizeMb: "140", released: "2026-10-20" });
+  const { els } = runLaunch({ live: true, version: "1.0.0", sizeMb: "45", released: "2026-10-20" });
   assert.equal(els.trial.getAttribute("href"), "/.netlify/functions/tapefolio-download?download=1");
   assert.equal(els.trial.getAttribute("aria-disabled"), null);
   assert.equal(els.trial.textContent, "Try it free for 7 days");
@@ -170,19 +170,19 @@ test("live true with every fact valid enables the trial link and Buy button and 
   assert.equal(els.buy.textContent, "Buy Tapefolio");
   assert.equal(els.live.hidden, false);
   assert.equal(els.pre.hidden, true);
-  assert.equal(els.facts.textContent, "Version 1.0.0, released October 20, 2026. 140 MB disk image.");
+  assert.equal(els.facts.textContent, "Version 1.0.0, released October 20, 2026. 45 MB disk image.");
   assert.ok(!els.sticky.removed);
 });
 
 test("live true with a missing or malformed fact stays switched off and says why", () => {
   for (const bad of [
-    { live: true, version: "", sizeMb: "140", released: "2026-10-20" },
-    { live: true, version: "1.0", sizeMb: "140", released: "2026-10-20" },
+    { live: true, version: "", sizeMb: "45", released: "2026-10-20" },
+    { live: true, version: "1.0", sizeMb: "45", released: "2026-10-20" },
     { live: true, version: "1.0.0", sizeMb: "", released: "2026-10-20" },
     { live: true, version: "1.0.0", sizeMb: "140 MB", released: "2026-10-20" },
-    { live: true, version: "1.0.0", sizeMb: "140", released: "" },
-    { live: true, version: "1.0.0", sizeMb: "140", released: "20 Oct 2026" },
-    { live: "true", version: "1.0.0", sizeMb: "140", released: "2026-10-20" },
+    { live: true, version: "1.0.0", sizeMb: "45", released: "" },
+    { live: true, version: "1.0.0", sizeMb: "45", released: "20 Oct 2026" },
+    { live: "true", version: "1.0.0", sizeMb: "45", released: "2026-10-20" },
   ]) {
     const { els, warnings } = runLaunch(bad);
     assert.equal(els.trial.getAttribute("href"), null, JSON.stringify(bad));
@@ -236,7 +236,7 @@ test("the page never claims anonymization, guaranteed compliance, or anything th
   // Every percentage on the page is one the README states.
   // (The captions under the screenshots quote what the captures show; they are checked in their own test.)
   const allowed = new Set(["21%", "29%", "39%", "83%", "84%", "11.3%", "1.9%", "8.5%", "1.7%", "1.1%", "1.4%", "0.5%", "0.0%", "1.5%"]);
-  const withoutCaptions = visibleText(html.replace(/<section class="flair-scene flair-scene--swap" id="review"[\s\S]*?aria-labelledby="more-h">[\s\S]*?<\/section>/, "")).replace(/Add any second Mac Suite app[^.]*\./, "");
+  const withoutCaptions = visibleText(html.replace(/<section class="tf-section" id="review"[\s\S]*?<\/section>/, "")).replace(/Add any second Mac Suite app[^.]*\./, "").replace(/Pairs well with [^.]*\./, "");
   for (const m of withoutCaptions.matchAll(/\d+(?:\.\d+)?%/g)) assert.ok(allowed.has(m[0]), `unexpected figure ${m[0]}`);
   // Features that are not built are not named. (Draft summaries are built since 1.1.0; "Microsoft Teams" is a call app, not a team feature.)
   const named = text.replace(/Microsoft Teams/g, "");
@@ -272,7 +272,7 @@ test("every image on the page exists, has a size and alt text, and none is an in
 
 test("the hero shows the real app icon, sized, with alt text, and the icon files are square webp at 240 and 128", () => {
   const html = read("tapefolio/index.html");
-  assert.match(html, /<img class="app-hero-icon" src="\/assets\/tapefolio-icon\.webp" width="120" height="120" fetchpriority="high" alt="Tapefolio app icon">/);
+  assert.match(html, /<img class="app-hero-icon tf-icon" src="\/assets\/tapefolio-icon\.webp" width="44" height="44" alt="">/);
   for (const [f, px] of [["assets/tapefolio-icon.webp", 240], ["assets/tapefolio-icon-128.webp", 128]]) {
     const b = readFileSync(join(SITE, f));
     assert.equal(b.subarray(0, 4).toString(), "RIFF");
@@ -369,7 +369,7 @@ test("every shared footer that links Keyfeel also links Tapefolio, and the layou
 test("the home page dock has a tile for Tapefolio with its icon, and the dock CSS groups the tiles by platform and lays up to five in a row", () => {
   const home = read("index.html");
   const tiles = [...home.matchAll(/<a class="dock-app" href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tiles, ["/moderntex/", "/outbound-veil/", "/legroom/", "/keyfeel/", "/tapefolio/", "/panely/", "/summonly/", "/nee/", "/lenses/", "/vitae/", "/globepin/", "/circled-hoops/", "/haea/", "/scholar-utility-belt/"]);
+  assert.deepEqual(tiles, ["/moderntex/", "/penpause/", "/legroom/", "/keyfeel/", "/tapefolio/", "/panely/", "/summonly/", "/nee/", "/lenses/", "/modernpaper/", "/lenscrib/", "/vitae/", "/globepin/", "/circled-hoops/", "/haea/", "/scholar-utility-belt/"]);
   assert.match(home, /<a class="dock-app" href="\/tapefolio\/" data-track="home_cta" data-track-meta="dock-tapefolio">\s*<span class="dock-art"><img src="\/assets\/dock\/tapefolio-icon\.webp" alt="" width="96" height="96"(?: loading="lazy")? decoding="async"><\/span>\s*<strong class="dock-name">Tapefolio<\/strong>/);
   assert.match(home, /Free for 7 days, \$29\.99/);
   const css = read("home.css");
@@ -398,7 +398,7 @@ test("the Terms carry Tapefolio's own section: price, refund, two Macs, drafts, 
   assert.match(section, /does not anonymize a transcript/);
   assert.match(section, /Consent/);
   assert.match(section, /Liability cap for Tapefolio/);
-  assert.match(html, /the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Lenscrib, Née, Panely and Summonly Mac apps/);
+  assert.match(html, /the ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Lenscrib, Née, Panely and Summonly Mac apps/);
 });
 
 test("the Privacy page says what Tapefolio sends and does not send, and names its trial emails and recovery", () => {
@@ -481,7 +481,7 @@ test("the Suite page lists Tapefolio with its own price and card, keeps the $99.
   assert.doesNotMatch(html, /\bfive Mac apps\b|Five Mac apps/i);
   assert.match(html, /<img class="suite-app-icon" src="\/assets\/tapefolio-icon\.webp" alt="" width="56" height="56" loading="lazy">\s*<h3>Tapefolio<\/h3>/);
   assert.match(html, /<img src="\/assets\/tapefolio-icon\.webp" alt="" width="72" height="72">/);
-  assert.equal([...html.matchAll(/class="suite-icons"[\s\S]*?<\/div>/g)][0][0].match(/<img /g).length, 10, "ten icons in the row");
+  assert.equal([...html.matchAll(/class="suite-icons"[\s\S]*?<\/div>/g)][0][0].match(/<img /g).length, 11, "eleven icons in the row, one per app");
   assert.ok(existsSync(join(SITE, "assets/tapefolio-icon.webp")));
   const app = jsonLd(html).find((n) => n["@type"] === "Product").hasPart.find((a) => a.name === "Tapefolio");
   assert.equal(app.operatingSystem, "macOS 26+");
@@ -489,15 +489,15 @@ test("the Suite page lists Tapefolio with its own price and card, keeps the $99.
 });
 
 test("every page that names the Suite's contents names Tapefolio, and none still says the old total or app count", () => {
-  for (const p of ["suite/index.html", "terms/index.html", "llms.txt", "index.html", "products/index.html", "site.js", "vitae/plus/index.html", "outbound-veil/index.html", "outbound-veil/start/index.html", "moderntex/index.html", "legroom/index.html", "keyfeel/index.html", "tapefolio/index.html"]) {
+  for (const p of ["suite/index.html", "terms/index.html", "llms.txt", "index.html", "products/index.html", "site.js", "vitae/plus/index.html", "penpause/index.html", "penpause/start/index.html", "moderntex/index.html", "legroom/index.html", "keyfeel/index.html", "tapefolio/index.html"]) {
     const src = read(p);
-    for (const m of src.matchAll(/[^.<>]{0,120}Keyfeel[^.<>]{0,40}Vitae Plus[^.<>]{0,40}/g)) {
+    for (const m of src.matchAll(/[^.<>]{0,120}Keyfeel[^.<>]{0,40}Vitae[^.<>]{0,40}/g)) {
       assert.match(m[0], /Tapefolio/, `${p}: ${m[0].trim()}`);
     }
   }
-  assert.match(read("products/index.html"), /Bought separately they come to \$213 the first year/);
+  assert.match(read("products/index.html"), /Bought separately they come to \$214/);
   assert.doesNotMatch(read("products/index.html"), /come to \$94 the first year/);
-  assert.match(read("suite/index.html"), /\$213/);
+  assert.match(read("suite/index.html"), /\$214/);
 });
 
 test("the Suite success page has a Tapefolio section and the script shows its key with the right label", async () => {
@@ -554,7 +554,7 @@ test("the update check is described the same way everywhere: app name, version, 
   assert.match(text, /the app's name, its version, the macOS version and the app's update token to purplelink\.llc/);
   assert.match(text, /come from Hugging Face, once each/);
   assert.match(text, /macOS itself may download Apple's own speech model once if you use Apple's speech recognition/);
-  assert.match(text, /There is no analytics and no account/);
+  assert.match(text, /There is no analytics apart from the trial counts ?, and no account/);
   assert.doesNotMatch(text, /carries the app's name and version and nothing/);
   const faq = jsonLd(page).find((n) => n["@type"] === "FAQPage").mainEntity.find((q) => q.name === "Do my recordings leave my Mac?");
   assert.match(faq.acceptedAnswer.text, /app's name, its version, the macOS version and the app's update token/);
@@ -565,7 +565,7 @@ test("the update check is described the same way everywhere: app name, version, 
   const para = privacy.slice(privacy.indexOf("<strong>Tapefolio</strong> has no account"), privacy.indexOf("<strong>Find a purchase.</strong>"));
   assert.match(para, /no account and no analytics/);
   assert.match(para, /which come from Hugging Face/);
-  assert.match(para, /Apart from three things it does not use the network/);
+  assert.match(para, /Apart from three things and the trial counts, it does not use the network/);
   assert.match(para, /macOS may download Apple's own speech model once/);
   assert.match(para, /Nothing you open in the app is in any of these requests/);
   assert.match(para, /the app's name, its version, the macOS version and an update token/);
@@ -624,7 +624,6 @@ test("no Tapefolio text says a speech model is built in, works with no download,
   assert.doesNotMatch(features, /built in|no download/i);
   // The first-run wait is per model.
   assert.match(text, /The first time each model runs on a Mac, it can take a few minutes while macOS prepares the model for the Neural Engine/);
-  assert.match(text, /macOS prepares a speech model for the Neural Engine the first time that model runs on a Mac/);
   assert.match(read("tapefolio/success/index.html"), /The first time each model runs on a Mac, it can take a few minutes while macOS prepares it for the Neural Engine/);
   // The speaker models that ship with the app are named as such; Nemotron stays optional.
   assert.match(text, /standard speaker-separation models that come with the app/);
@@ -671,14 +670,13 @@ function webpSize(file) {
   throw new Error(`${file}: unknown WebP chunk ${kind}`);
 }
 
-const SHOTS = ["review-main", "review-decisions", "review-preview", "export-sheet", "ocr-results", "settings-models"];
-// Order of first appearance in the gallery: the review tour (main, decisions, export), the codes
-// before/after (decisions, preview), then OCR and the model settings.
-const GALLERY_ORDER = ["review-main", "review-decisions", "export-sheet", "review-decisions", "review-preview", "ocr-results", "settings-models"];
+const SHOTS = ["review-main", "review-decisions", "review-preview", "export-sheet", "ocr-results"];
+// In page order: the draft, the before/after of the codes, the export sheet, Batch OCR.
+const GALLERY_ORDER = ["review-main", "review-decisions", "review-preview", "export-sheet", "ocr-results"];
 
-test("the six captures are on the page in order, with real dimensions, lazy loading, specific alt text and a caption each", () => {
+test("the five captures are on the page in order, with real dimensions, lazy loading, specific alt text and a caption each", () => {
   const html = read("tapefolio/index.html");
-  const gallery = html.match(/<section class="flair-scene flair-scene--swap" id="review"[\s\S]*?aria-labelledby="more-h">[\s\S]*?<\/section>/)[0];
+  const gallery = html.match(/<section class="tf-section" id="review"[\s\S]*?<\/section>/)[0];
   const pictures = [...gallery.matchAll(/<picture>([\s\S]*?)<\/picture>/g)].map((m) => m[1]);
   assert.equal(pictures.length, GALLERY_ORDER.length);
   pictures.forEach((pic, i) => {
@@ -699,39 +697,34 @@ test("the six captures are on the page in order, with real dimensions, lazy load
     }
   });
   // Every figure in the gallery carries a real caption.
-  const figures = [...gallery.matchAll(/<figure class="(?:flair-step-shot|flair-compare tf-compare|tf-shot)"[^>]*>([\s\S]*?)<\/figure>/g)].map((m) => m[1]);
-  assert.equal(figures.length, 6);
+  const figures = [...gallery.matchAll(/<figure class="(?:flair-compare tf-compare|tf-shot)"[^>]*>([\s\S]*?)<\/figure>/g)].map((m) => m[1]);
+  assert.equal(figures.length, 4);
   for (const fig of figures) assert.match(fig, /<figcaption>[^<]{60,}/);
   for (const stem of SHOTS) assert.ok(gallery.includes(`/assets/tapefolio-screens/${stem}`), `${stem} is on the page`);
 });
 
-test("the hero picture is the review screen, loads eagerly, and its caption says the interview is invented", () => {
+test("the hero is a sentence headline beside the silent loop of the review screen, and its caption says the interview is invented", () => {
   const html = read("tapefolio/index.html");
+  assert.match(html, /<h1 class="app-hero-name tf-headline">[^<]{30,80}<\/h1>/);
   const hero = html.match(/<figure class="app-hero-window tf-hero-window">([\s\S]*?)<\/figure>/)[1];
-  // A <picture> (AVIF, then WebP) of the full review screen. It is below the fold on a phone, so it loads
-  // eagerly without fetchpriority, which would compete with the stylesheets there.
-  assert.match(hero, /<div class="frame-soft">\s*<picture>\s*<source type="image\/avif" srcset="[^"]*review-main[^"]*" sizes="[^"]+">\s*<img src="\/assets\/tapefolio-screens\/review-main-1200\.webp" srcset="[^"]+" sizes="[^"]+" alt="[^"]{120,}" width="1600" height="1130" decoding="async">/);
-  assert.doesNotMatch(hero, /loading="lazy"/);
+  assert.match(hero, /<div class="frame-soft hero-media" data-motion="video">/);
+  assert.match(hero, /<img src="\/assets\/video\/tapefolio-hero-poster\.webp" alt="[^"]{120,}" width="1280" height="720" fetchpriority="high" decoding="async">/);
+  assert.match(hero, /<source data-src="\/assets\/video\/tapefolio-hero\.webm" type="video\/webm">\s*<source data-src="\/assets\/video\/tapefolio-hero\.mp4" type="video\/mp4">/);
+  assert.match(hero, /data-motion-toggle hidden>Pause video</);
   assert.match(hero, /invented interview read by two computer voices/);
   assert.match(hero, /did not mark every identifier/);
-  assert.ok(html.indexOf("tf-hero-window") > html.indexOf("app-hero-copy") && html.indexOf("tf-hero-window") < html.indexOf('id="tour-h"'));
-  assert.match(read("tapefolio/tapefolio.css"), /\.tf-hero:has\(\.tf-hero-window\) \.tf-hero-window \{ grid-column: 1 \/ -1; \}/);
-  const css = read("tapefolio/tapefolio.css");
-  assert.match(css, /@media \(min-width: 1100px\) \{[^}]*\.tf-hero:has\(\.tf-hero-window\) \{ grid-template-columns: auto minmax\(0, 5fr\) minmax\(0, 6fr\); \}/);
 });
 
 test("the captions say what the captures show: the invented demo, the errors, and what the first pass missed", () => {
   const html = read("tapefolio/index.html");
-  const section = html.match(/<section class="flair-scene flair-scene--swap" id="review"[\s\S]*?aria-labelledby="more-h">[\s\S]*?<\/section>/)[0];
+  const section = html.match(/<section class="tf-section" id="review"[\s\S]*?<\/section>/)[0];
   const text = visibleText(section).replace(/&[lr]dquo;/g, '"').replace(/&rsquo;/g, "'");
   assert.match(text, /invented interview read by two computer voices/);
-  assert.match(text, /The letters in the OCR capture are generated test files/);
-  assert.match(text, /the first pass missed some identifiers/);
-  assert.match(text, /in this first pass the app did not mark .Decatur. \(transcribed there as .Indecator.\) or .Brightwater Clinic. as identifiers/);
+  assert.match(text, /nine generated test files, 11 pages\. The names and numbers in the letter are invented/);
+  assert.match(text, /In this first pass the app did not mark .Decatur. \(transcribed there as .Indecator.\) or .Brightwater Clinic. as identifiers/);
   assert.match(text, /Brightwater Clinic Indecator. is still readable because it was never marked/);
   assert.match(text, /Detection misses some identifiers, so you read the result/);
-  assert.match(text, /5 to replace|five identifiers to replace/);
-  assert.match(text, /97% for the receipt, 100% for the rest/);
+  assert.match(text, /97% for the receipt and 100% for the rest/);
   // Only the figures the captures show.
   for (const m of text.matchAll(/\d+(?:\.\d+)?%/g)) assert.ok(["97%", "100%"].includes(m[0]), `unexpected figure ${m[0]}`);
   // No claim that detection is complete, anywhere on the page.

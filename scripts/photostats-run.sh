@@ -75,15 +75,14 @@ cd "$VOL" || exit 1
 # its session server-side within hours, so a sign-in each day is expected. Later attempts
 # never open a window, so Chrome does not keep popping up.
 if [ "$n" -eq 0 ]; then LOGIN_FLAG=""; else LOGIN_FLAG="--no-auto-login"; fi
-# With a Keychain entry (scripts/faa-autologin.py), sign in to Fine Art America first. A no-op when already
-# signed in or when there is no entry, and it never blocks the sweep.
+# Fine Art America left the sweep 2026-12-18 (monthly hand entry), so the faa-autologin.py step is gone.
 #
 # The sweep drives a Chrome with 11 sites in parallel. Run beside a video render or a model run (load ~280 on
 # 2026-10-20), every page timed out and 10 of 11 platforms were not read, so the FAA sale of 10-19 was missed.
 # Like every other heavy job it goes through the shared queue (render lane): it waits for the lock and the memory
 # gate, runs at reduced priority, and pauses while a daily pipeline is busy.
 HEAVY="$HOME/.purplelink/nightq/heavy"
-SWEEP='"$1" -u "$2/scripts/faa-autologin.py" --if-needed || true; exec "$1" -u "$2/scripts/stats-collect.py" --headed $3'
+SWEEP='exec "$1" -u "$2/scripts/stats-collect.py" --headed $3'
 if [ -x "$HEAVY" ]; then
   NIGHTQ_LANE=render "$HEAVY" photostats -- /bin/bash -c "$SWEEP" sweep "$PY" "$VOL" "$LOGIN_FLAG" >> "$LOG" 2>&1
 else

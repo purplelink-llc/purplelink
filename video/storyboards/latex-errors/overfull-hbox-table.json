@@ -1,0 +1,47 @@
+{
+ "id": "overfull-hbox-table",
+ "series": "latex-errors-long",
+ "title": "Fix Overfull hbox, cause 2: a table wider than the text block",
+ "source": "https://purplelink.llc/latex-errors/overfull-hbox/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "scenes": [
+  {
+   "narration": "Cause two: a table wider than the text block.",
+   "tag": "Cause 2 of 4",
+   "caption": "A table that is too wide."
+  },
+  {
+   "narration": "The log says 224 points too wide. The l, c and r columns never wrap, so long cells push the table past the margin.",
+   "tag": "The log",
+   "caption": "l, c and r columns never wrap."
+  },
+  {
+   "narration": "Give the long columns a fixed width with p. The widths must add up to less than the text block: with four and a half and five centimetres, this table was still twelve points too wide.",
+   "tag": "The fix",
+   "caption": "Fixed-width p columns."
+  },
+  {
+   "narration": "The overfull warning is gone.",
+   "tag": "Result",
+   "caption": "The overfull warning is gone."
+  },
+  {
+   "narration": ""
+  }
+ ],
+ "end": {
+  "lines": [
+   "The full explanation: purplelink.llc/latex-errors",
+   "ModernTex flags this as you type. purplelink.llc/moderntex"
+  ]
+ },
+ "bumper": {
+  "open": 2.2,
+  "close": 2.5,
+  "xf": 0.4,
+  "intro": "assets/sting-intro.wav",
+  "outro": "assets/sting-outro.wav",
+  "note": "Purplelink LLC brand bumper at start and end; narration never overlaps the bumpers."
+ }
+}

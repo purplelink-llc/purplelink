@@ -16,6 +16,7 @@
  */
 import { clientIp, overDailyLimit } from "../lib/ratelimit.mjs"
 import { escapeHtml, page } from "../lib/fn-page.mjs"
+import { readForm } from "../lib/body.mjs"
 
 const MODAL_BASE = "https://ben-ampel--purplelink-latextools-web.modal.run"
 const PLAN_URL = "/tools/paper-review/plan/"
@@ -109,7 +110,7 @@ export default async function handler(request, context) {
   if (!secret) return new Response("Server misconfigured", { status: 500 })
 
   if (request.method === "POST") {
-    const body = Object.fromEntries(new URLSearchParams(await request.text().catch(() => "")))
+    const body = await readForm(request)
     const action = String(body.action ?? "")
 
     if (action === "link") {

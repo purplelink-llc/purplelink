@@ -20,7 +20,9 @@
  */
 
 import { createHash } from "node:crypto";
+import { getStore } from "@netlify/blobs";
 import { ownerToken, safeEqual } from "../lib/auth.mjs";
+import { HEARD_STORE, heardAnswers } from "../lib/heard.mjs";
 import { lookupKeys } from "../lib/stripe-account.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
@@ -28,6 +30,7 @@ const STRIPE_API = "https://api.stripe.com/v1";
 // whatever the account's default API version becomes.
 const STRIPE_VERSION = "2024-06-20";
 const LIFECYCLE_STATS_URL = "https://ben-ampel--purplelink-latextools-web.modal.run/lifecycle/stats";
+const LIFECYCLE_TIMEOUT_MS = 10000;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10; // 1000 rows per list; `truncated` says when that was not enough
 
@@ -40,10 +43,10 @@ const SITE_OF_PRODUCT = new Map(Object.entries({
   "paper-review-pack-20": "purplelink", "cover-letter": "purplelink",
   "anonymity-check": "purplelink", "journal-check": "purplelink", "citation-gap": "purplelink",
   "revision-review": "purplelink", "response-review": "purplelink", "response-draft": "purplelink",
-  "resume-review": "purplelink", "kit-faceless": "purplelink",
+  "resume-review": "purplelink", "prose-review": "purplelink", "prose-review-long": "purplelink", "kit-faceless": "purplelink",
   "kit-monetization": "purplelink", "kit-bundle": "purplelink",
-  "kit-clip": "purplelink", "moderntex": "purplelink", "moderntex-seats": "purplelink", "outbound-veil": "purplelink", "legroom": "purplelink", "keyfeel": "purplelink", "tapefolio": "purplelink", "lenscrib": "purplelink", "lenses": "purplelink", "nee": "purplelink", "modernpaper": "purplelink", "panely": "purplelink", "summonly": "purplelink", "freeboard": "purplelink", "app-suite": "purplelink", "bundle-2": "purplelink", "bundle-3": "purplelink",
-  "vitae-plus-monthly": "purplelink", "vitae-plus-annual": "purplelink",
+  "kit-clip": "purplelink", "moderntex": "purplelink", "moderntex-seats": "purplelink", "outbound-veil": "purplelink", "legroom": "purplelink", "keyfeel": "purplelink", "tapefolio": "purplelink", "lenscrib": "purplelink", "lenses": "purplelink", "rubblefront": "purplelink", "nee": "purplelink", "modernpaper": "purplelink", "panely": "purplelink", "summonly": "purplelink", "freeboard": "purplelink", "app-suite": "purplelink", "bundle-2": "purplelink", "bundle-3": "purplelink",
+  "vitae": "purplelink", "vitae-plus-monthly": "purplelink", "vitae-plus-annual": "purplelink",
   "digest-monthly": "purplelink", "digest-annual": "purplelink",
   "sheet-submission": "purplelink", "sheet-tenure": "purplelink", "sheet-jobmarket": "purplelink", "sheet-grantpipeline": "purplelink", "sheet-reviewmatrix": "purplelink", "sheet-bundle": "purplelink",
   "live-scholar": "purplelink", "live-funding": "purplelink",
@@ -196,14 +199,28 @@ export default async function handler(request) {
     const first = touch(md && md.attr_first), last = touch(md && md.attr_last);
     return first || last ? { first, last } : null;
   };
-  // The optional "How did you first hear about us?" answer (checkout.mjs), as
-  // its short code, or null when the buyer skipped it or it was not asked.
+  // The optional "How did you first hear about us?" answer as its short code, or null when the buyer skipped it or it
+  // was not asked. Orders up to 2026-12-21 carry it in the session's custom_fields; later ones answer on the thank-you
+  // page (netlify/functions/heard.mjs), so those come from its store.
+  let heardLater = new Map();
+  try {
+    heardLater = await heardAnswers(getStore(HEARD_STORE));
+  } catch (err) {
+    console.error("sales: heard answers unavailable:", String(err).slice(0, 200));
+  }
   const heardOf = (sess) => {
     const f = (sess.custom_fields || []).find((x) => x && x.key === "heard");
     const v = f && f.dropdown && f.dropdown.value;
-    return typeof v === "string" && /^[a-z0-9]{1,20}$/.test(v) ? v : null;
+    if (typeof v === "string" && /^[a-z0-9]{1,20}$/.test(v)) return v;
+    return heardLater.get(sess.id) || null;
   };
   const attrOfSub = new Map(subs.rows.map((s) => [s.id, attrOf(s.metadata)]));
+
+  // The Checkout Session that started each subscription. A free trial's first charge is an invoice, so this is how the daily
+  // reconciliation finds the session whose order record should exist.
+  const sessionOfSub = new Map(sessions.rows
+    .filter((s) => typeof s.subscription === "string" && s.subscription && s.status === "complete")
+    .map((s) => [s.subscription, { id: s.id, ts: s.created }]));
 
   // --- one ledger: first purchases and subscription renewals --------------------
   const paid = [];
@@ -248,6 +265,7 @@ export default async function handler(request) {
       amount: inv.amount_paid, currency: inv.currency || "usd",
       email: inv.customer_email || "",
       attr: attrOfSub.get(inv.subscription) || null,
+      checkout: sessionOfSub.get(inv.subscription) || null,
       ...chargeFacts(inv.charge),
     });
   }
@@ -373,16 +391,23 @@ export default async function handler(request) {
   let lifecycle = null;
   const backendSecret = Netlify.env.get("BACKEND_WEBHOOK_SECRET");
   if (backendSecret) {
-    try {
-      const r = await fetch(LIFECYCLE_STATS_URL, {
-        headers: { "x-webhook-secret": backendSecret },
-        signal: AbortSignal.timeout(5000),
-      });
-      if (r.ok) lifecycle = await r.json();
-      else console.error(`sales: lifecycle stats answered ${r.status}`);
-    } catch (err) {
-      // The sales figures stand on their own (lifecycle stays null), but the log says why it is missing.
-      console.error("sales: lifecycle stats unreachable:", String(err).slice(0, 200));
+    // The Modal backend scales to zero between the hourly dashboard reads; a cold container took 4.6 s to answer
+    // (2026-12-21) against the old 5 s limit, so every read timed out and lifecycle stayed null. Allow a cold start,
+    // and on a timeout try once more: the first attempt has warmed the container.
+    for (let attempt = 1; attempt <= 2 && !lifecycle; attempt++) {
+      try {
+        const r = await fetch(LIFECYCLE_STATS_URL, {
+          headers: { "x-webhook-secret": backendSecret },
+          signal: AbortSignal.timeout(LIFECYCLE_TIMEOUT_MS),
+        });
+        if (r.ok) { lifecycle = await r.json(); break; }
+        console.error(`sales: lifecycle stats answered ${r.status}`);
+        break;
+      } catch (err) {
+        // The sales figures stand on their own (lifecycle stays null), but the log says why it is missing.
+        console.error("sales: lifecycle stats unreachable:", String(err).slice(0, 200));
+        if (err?.name !== "TimeoutError") break;
+      }
     }
   }
 
@@ -407,6 +432,8 @@ export default async function handler(request) {
       cust: custKey(p.email), attr: p.attr, heard: p.heard,
       app: p.app || null, td: p.td || null, recovered: !!p.recovered, reddit: p.reddit || null,
       ...(p.purchase ? { purchase: p.purchase, pr_preview: !!p.pr_preview } : {}),
+      // Renewals only: the Checkout Session that started the subscription (id, and its time in seconds).
+      ...(p.checkout ? { checkout: p.checkout.id, checkoutTs: p.checkout.ts } : {}),
     })),
     comps: {
       orders: comps.length,

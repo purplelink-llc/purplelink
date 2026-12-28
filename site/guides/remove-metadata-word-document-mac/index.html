@@ -27,12 +27,8 @@
       "@type": "Article",
       "headline": "How to remove metadata from a Word document on a Mac",
       "description": "Word for Mac has no Document Inspector. What a .docx file carries, the order to clean it in (tracked changes and comments first), and how to verify.",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-10-28",
       "dateModified": "2026-10-28",
       "image": "https://purplelink.llc/assets/og/metadata-cleaner.png",
@@ -90,10 +86,10 @@
         },
         {
           "@type": "Question",
-          "name": "Does Outbound Veil remove metadata?",
+          "name": "Does Penpause remove metadata?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Outbound Veil, which I make, checks the text you type for personal details. It does not open or clean files. Use the free cleaner for the file."
+            "text": "No. Penpause, which I make, checks the text you type for personal details. It does not open or clean files. Use the free cleaner for the file."
           }
         }
       ]
@@ -111,7 +107,6 @@
     <link rel="stylesheet" href="/motion.css">
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
     <script src="/buddy-chat/loader.js" defer></script>
 </head>
     <body>
@@ -141,7 +136,7 @@
       </div>
 
       <article class="post-body">
-        <p><strong>Disclosure up front:</strong> Purplelink, which publishes this site, makes the free <a href="/tools/metadata-cleaner/">Metadata Cleaner</a> used in step 4 and the paid Mac app <a href="/outbound-veil/">Outbound Veil</a>, mentioned once near the end. Steps 1 to 3 need only Word. I read the option names below in Word 16.114.3 on my Mac on October 28, 2026, and the pages cited on the same day. This is not legal advice; your bar&#x27;s guidance on metadata decides what you must do.</p>
+        <p><strong>Disclosure up front:</strong> Purplelink, which publishes this site, makes the free <a href="/tools/metadata-cleaner/">Metadata Cleaner</a> used in step 4 and the paid Mac app <a href="/penpause/">Penpause</a>, mentioned once near the end. Steps 1 to 3 need only Word. I read the option names below in Word 16.114.3 on my Mac on October 28, 2026, and the pages cited on the same day. This is not legal advice; your bar&#x27;s guidance on metadata decides what you must do.</p>
 
         <h2>The short answer</h2>
         <p>Accept or reject every tracked change and delete every comment, because no metadata setting removes those. Then turn on Remove personal information from this file on save under Tools, Protect Document, and save. Then check the saved file, in Word or with a free cleaner, before it goes to anyone outside your office.</p>
@@ -189,15 +184,14 @@
         <p>No. Metadata tools remove the names and dates on them, not the edits and comments themselves. Accept or reject every change and delete every comment in Word first, then remove the metadata.</p>
         <h3>Is a PDF safer to send than a Word file?</h3>
         <p>Usually, because a PDF made with File, Save As, PDF does not carry Word&#x27;s revision history. It still has its own properties, such as the author, so clean or check those too. If the other side needs a Word file, clean the Word file.</p>
-        <h3>Does Outbound Veil remove metadata?</h3>
-        <p>No. Outbound Veil, which I make, checks the text you type for personal details. It does not open or clean files. Use the free cleaner for the file.</p>
+        <h3>Does Penpause remove metadata?</h3>
+        <p>No. Penpause, which I make, checks the text you type for personal details. It does not open or clean files. Use the free cleaner for the file.</p>
 
         <h2>Related guides</h2>
         <ul>
           <li><a href="/guides/remove-pdf-metadata-before-double-blind-review/">Remove PDF metadata before double-blind review</a>: the same idea for a manuscript PDF.</li>
-          <li><a href="/guides/stop-sending-email-to-the-wrong-person-mac/">Sent to the wrong person: what Apple Mail can and cannot catch</a>: the other common way client details leave an office.</li>
           <li><a href="/guides/before-you-paste-client-notes-into-chatgpt/">Before you paste client notes into ChatGPT</a>: five checks, including the Apple Intelligence settings on a Mac.</li>
-          <li><a href="/tools/metadata-cleaner/">Metadata Cleaner</a>, <a href="/outbound-veil/">Outbound Veil</a> and <a href="/guides/">all guides</a>.</li>
+          <li><a href="/tools/metadata-cleaner/">Metadata Cleaner</a>, <a href="/penpause/">Penpause</a> and <a href="/guides/">all guides</a>.</li>
         </ul>
       </article>
 
@@ -232,7 +226,7 @@
               <p class="footer-head">Products</p>
               <ul>
                 <li><a href="/moderntex/">ModernTex</a></li>
-                <li><a href="/outbound-veil/">Outbound Veil</a></li>
+                <li><a href="/penpause/">Penpause</a></li>
                 <li><a href="/vitae/">Vitae</a></li>
                 <li><a href="/legroom/">Legroom</a></li>
                 <li><a href="/keyfeel/">Keyfeel</a></li>
@@ -242,6 +236,7 @@
                 <li><a href="/nee/">Née</a></li>
                 <li><a href="/lenses/">Lenses</a></li>
                 <li><a href="/modernpaper/">ModernPaper</a></li>
+                <li><a href="/lenscrib/">Lenscrib</a></li>
                 <li><a href="/batterymeter/">BatteryMeter</a></li>
                 <li><a href="/publication-suite/">Publication suite</a></li>
                 <li><a href="/tools/paper-review/">Paper Review</a></li>
@@ -283,7 +278,7 @@
                 <li><a href="/press/">Press</a></li>
                 <li><a href="/photography/">Photography</a></li>
                 <li><a href="/support/">Support</a></li>
-                <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+                <li><a href="/contact/">Contact</a></li>
                 <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
                 <li><a href="/privacy/">Privacy</a></li>
                 <li><a href="/terms/">Terms</a></li>

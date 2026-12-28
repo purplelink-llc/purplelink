@@ -34,6 +34,7 @@ import { latestReleasedDmg } from "../lib/release-pick.mjs";
 import { issueLenscribLicense } from "../lib/lenscrib-license.mjs";
 import { revocationFor, REVOKED_DETAIL } from "../lib/refunds.mjs";
 import { stripeFetchAny } from "../lib/stripe-account.mjs";
+import { orderSettled } from "../lib/order-settled.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const FILE_STORE = "lenscrib-files";
@@ -76,7 +77,7 @@ async function loadSession(sessionId) {
   }
   if (!resp.ok) return { error: json(403, { error: "session_not_found", detail: "That download link is not valid for this store." }) };
   const session = await resp.json();
-  if (session.payment_status !== "paid") return { error: json(403, { error: "not_paid", detail: "This order has not been paid." }) };
+  if (!orderSettled(session)) return { error: json(403, { error: "not_paid", detail: "This order has not been paid." }) };
   // A fully refunded or disputed order no longer gets the file (netlify/lib/refunds.mjs).
   if (await revocationFor(session)) return { error: json(403, { error: "refunded", detail: REVOKED_DETAIL }) };
   // Lenscrib is sold on its own; it is not part of the Mac Suite or the custom bundles.
@@ -157,9 +158,12 @@ async function handleRequest(request) {
     const day = new Date().toISOString().slice(0, 10);
     const rl = getStore("rate-limits");
     const key = `rl:trial:${day}:${createHash("sha256").update(ip).digest("hex").slice(0, 16)}`;
-    const n = parseInt((await rl.get(key)) || "0", 10) || 0;
-    if (n >= TRIAL_DAILY_LIMIT) return json(429, { error: "rate_limited", detail: "Too many downloads from this address today." });
-    await rl.set(key, String(n + 1));
+    // The cap is best effort: a Blobs hiccup in the rate-limit store must not refuse a download.
+    try {
+      const n = parseInt((await rl.get(key)) || "0", 10) || 0;
+      if (n >= TRIAL_DAILY_LIMIT) return json(429, { error: "rate_limited", detail: "Too many downloads from this address today." });
+      await rl.set(key, String(n + 1));
+    } catch (err) { console.error("rate limit store unavailable, serving the download:", err?.message); }
     const name = await latestDmgName(store);
     if (!name) return json(404, { error: "no_release", detail: "No download is available right now." });
     const res = await streamBlob(store, name, "application/x-apple-diskimage", `attachment; filename="${name}"`);

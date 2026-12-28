@@ -58,20 +58,22 @@ class PhotographyPlaces(unittest.TestCase):
 
 
 class Kits(unittest.TestCase):
-    """Ben's call on 2026-10-12: the kits stay indexable (the report suggested noindex)."""
+    """Ben's call on 2026-12-11 (AdSense "enabling dishonest behavior" review): the kits are unlisted.
+    They stay buyable by direct link, but are noindexed, out of the sitemap and not linked from products.
+    (Replaces the 2026-10-12 call that kept them indexable.)"""
 
-    def test_kits_stay_indexable_and_in_sitemap(self):
+    def test_kits_noindexed_and_out_of_sitemap(self):
         paths = sitemap_paths()
         pages = kit_pages()
-        self.assertEqual(len(pages), 4)
+        self.assertTrue(pages)
         for f in pages:
-            self.assertFalse(has_noindex(f.read_text(encoding="utf-8")), f)
+            self.assertTrue(has_noindex(f.read_text(encoding="utf-8")), f)
             url = "/" + f.parent.relative_to(SITE).as_posix() + "/"
-            self.assertIn(url, paths)
+            self.assertNotIn(url, paths)
 
-    def test_still_linked_from_products(self):
+    def test_not_linked_from_products(self):
         text = (SITE / "products" / "index.html").read_text(encoding="utf-8")
-        self.assertRegex(text, r'href="/kits/')
+        self.assertNotRegex(text, r'href="/kits/')
 
 
 class DigestPolicy(unittest.TestCase):

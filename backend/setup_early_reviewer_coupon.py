@@ -1,4 +1,4 @@
-# NOTE: runs against the key in STRIPE_SECRET_KEY; after the Stripe account cutover, re-run it with the new account's key exported as STRIPE_SECRET_KEY.
+# NOTE: runs against the account checkout uses (Modal secret stripe-secret-new, STRIPE_SECRET_KEY_NEW).
 # One-off setup script: a limited run of free Paper Review reviews for early users.
 #
 # Creates a 100%-off Stripe coupon that applies ONLY to the Stripe products you name, and one promotion code
@@ -18,7 +18,7 @@
 import modal
 
 app = modal.App("purplelink-early-reviewer-setup")
-stripe_secret = modal.Secret.from_name("stripe-secret")
+stripe_secret = modal.Secret.from_name("stripe-secret-new")
 image = modal.Image.debian_slim().pip_install("httpx")
 
 
@@ -30,7 +30,7 @@ def run(create: bool, product_ids: str, code: str, max_redemptions: int, expires
 
     import httpx
 
-    key = os.environ["STRIPE_SECRET_KEY"]
+    key = os.environ["STRIPE_SECRET_KEY_NEW"]
     auth = (key, "")
 
     def get(path: str, params: dict | None = None) -> dict:

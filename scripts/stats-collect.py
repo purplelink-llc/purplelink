@@ -193,6 +193,39 @@ ADOBE_TABS = (("", "pending_new"),               # "New" = uploaded, NOT submitt
               ("/logs/failure", "upload_issues"))
 
 
+def settled_read(page, parse, complete, error, tries=6, pause_ms=2500):
+    """Read the page until `parse` gives the same complete answer twice in a row, else raise `error`.
+
+    A half-loaded page used to count as a good read: on 2026-12-27 Adobe gave 2 downloads and no earnings
+    (6 and $4.31 the day before and after), and Alamy's sales came back empty on 12-26 and 12-27, all marked ok.
+    `error` should say "didn't render": the sweep then retries once and otherwise reports the platform as failed,
+    so the last good figure is kept."""
+    last = None
+    for i in range(tries):
+        got = parse(re.sub(r"[ \t]+", " ", page.inner_text("body")))
+        if complete(got) and got == last:
+            return got
+        last = got
+        if i < tries - 1:
+            page.wait_for_timeout(pause_ms)
+    raise RuntimeError(error)
+
+
+def adobe_tiles(text):
+    """The label-then-value tiles on Adobe's portfolio page."""
+    out = {}
+    for label, key in (("DOWNLOADS", "downloads"), ("EARNINGS", "balance"),
+                       ("AVAILABLE EARNINGS", "available_earnings")):
+        m = re.search(rf"^{label}\s*\n\s*\$?([\d,]+\.?\d*)\s*$", text, re.M)
+        if m:
+            out[key] = num(m.group(1))
+    # A dash means Adobe has nothing to report yet, which is a real zero.
+    if "downloads" not in out and re.search(r"^DOWNLOADS\s*\n\s*-\s*$", text, re.M):
+        out["downloads"] = 0
+        out["balance"] = 0.0
+    return out
+
+
 def collect_adobe(page):
     """Portfolio pipeline plus sales.
 
@@ -222,16 +255,8 @@ def collect_adobe(page):
     # /en/portfolio prints the figures as plain label-then-value tiles.
     page.goto("https://contributor.stock.adobe.com/en/portfolio", wait_until="domcontentloaded")
     page.wait_for_timeout(9000)
-    dash = re.sub(r"[ \t]+", " ", page.inner_text("body"))
-    for label, key in (("DOWNLOADS", "downloads"), ("EARNINGS", "balance"),
-                       ("AVAILABLE EARNINGS", "available_earnings")):
-        m = re.search(rf"^{label}\s*\n\s*\$?([\d,]+\.?\d*)\s*$", dash, re.M)
-        if m:
-            stats[key] = num(m.group(1))
-    # A dash means Adobe has nothing to report yet, which is a real zero.
-    if "downloads" not in stats and re.search(r"^DOWNLOADS\s*\n\s*-\s*$", dash, re.M):
-        stats["downloads"] = 0
-        stats["balance"] = 0.0
+    stats.update(settled_read(page, adobe_tiles, lambda t: "downloads" in t and "balance" in t,
+                              "Adobe portfolio figures didn't render"))
 
     for suffix, key in ADOBE_TABS:
         page.goto(f"https://contributor.stock.adobe.com/en/uploads{suffix}",
@@ -361,7 +386,11 @@ def collect_alamy_sales(page):
         raise RuntimeError("sales history page didn't render")
     page.select_option("#drpPeriod", label="All")
     page.wait_for_timeout(4000)
-    t = re.sub(r"[ \t]+", " ", page.inner_text("body"))
+    return settled_read(page, alamy_sales_figures, bool, "Alamy sales figures didn't render")
+
+
+def alamy_sales_figures(t):
+    """The sale count and money on Alamy's sales-history page; empty when neither line is there."""
     out = {}
     # The "Sales to date: $X" header rounds to whole dollars ($6.66 -> "$7").
     # With the period forced to All, the itemized summary line covers the
@@ -372,9 +401,12 @@ def collect_alamy_sales(page):
         out["sales_count"] = int(m.group(1))
         out["lifetime_sales_amount"] = num(m.group(2))
     else:
+        # The header is rounded to whole dollars, so it must never land in lifetime_sales_amount: on 2026-12-05 it
+        # read $16 against an exact $15.92 and moved net revenue up and back down by 8 cents. Keep it under its own
+        # name (no money lookup reads it); the dashboard then carries the last exact figure forward.
         m = re.search(r"Sales to date:\s*\$\s*([\d,]+\.?\d*)", t)
         if m:
-            out["lifetime_sales_amount"] = num(m.group(1))
+            out["sales_to_date_rounded"] = num(m.group(1))
     return out
 
 
@@ -886,7 +918,9 @@ def collect_depositphotos(page):
       const s = await get('/sales.html');
       const rows = [...s.doc.querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.innerText.trim()))
                      .filter(c => c.length >= 8 && /\\d{4}/.test(c.join(' ')) && /\\$/.test(c.join(' ')));
-      return {files_url: f.url, files: f.text, sales_url: s.url, sales: s.text, rows: rows};
+      const earned = s.doc.querySelector('.earned-money-menu');
+      return {files_url: f.url, files: f.text, sales_url: s.url, sales: s.text, rows: rows,
+              earned: earned ? earned.innerText.trim() : ''};
     }""")
     t = re.sub(r"[ \t]+", " ", r["files"])
     if "/login" in r["files_url"].lower() or "Seller's Menu" not in t:
@@ -900,10 +934,22 @@ def collect_depositphotos(page):
         if m:
             out[key] = int(m.group(1))
     if "sales.html" in r["sales_url"]:
-        # Last cell is NET EARNED; rows are one sale each.
+        # Last cell is NET EARNED; rows are one sale each. The "Balance: $0.00" in the page header is the BUYER
+        # credit balance, not contributor earnings: reading it kept the balance at $0.00 through four sales
+        # (2026-10-28 to 2026-12-01), so none reached the dashboard. Earnings are the sum of the Net Earned cells.
         out["sales"] = len(r["rows"])
-        mb = re.search(r"Balance\s*:?\s*\$\s*([\d,]+\.?\d*)", t)
-        out["balance"] = num(mb.group(1)) if mb else round(sum(num(row[-1]) or 0 for row in r["rows"]), 2)
+        out["balance"] = round(sum(num(row[-1]) or 0 for row in r["rows"]), 3)
+        # The account bar (.earned-money-menu) carries Depositphotos' own earnings total. The Sold table shows one page
+        # of rows behind a "Load More" button, so once sales outgrow that page the row sum falls short. Keep the total
+        # beside the sum and flag a gap over 10 cents (on 2026-12-10 the bar said $0.65 against a $0.612 row sum,
+        # with every row shown) so a truncated table shows up instead of silently under-counting.
+        earned = num(r.get("earned") or "")
+        if earned is not None and re.search(r"\d", r.get("earned") or ""):
+            out["earned_total"] = earned
+            if earned - out["balance"] > 0.10:
+                out["rows_gap"] = round(earned - out["balance"], 3)
+                print(f"  WARN depositphotos: Sold table sums ${out['balance']} but the account bar says ${earned};"
+                      " rows may be hidden behind Load More", file=sys.stderr, flush=True)
     return out
 
 
@@ -983,7 +1029,10 @@ def collect_etsy(page):
     return out
 
 
-PLATFORMS = [("fineartamerica", collect_faa), ("adobe_stock", collect_adobe),
+# Fine Art America (collect_faa) left the daily crawl 2026-12-18 (Ben, photo overhaul plan): $0 since October, and its
+# session ends server-side within hours, so it cost a sign-in a day. Each month's order profit is entered by hand with
+# scripts/record-photo-month.py fineartamerica, on the same monthly reminder as Getty. collect_faa is kept.
+PLATFORMS = [("adobe_stock", collect_adobe),
              ("alamy", collect_alamy), ("alamy_qc", collect_alamy_qc),
              ("alamy_measures", collect_alamy_measures),
              ("alamy_sales", collect_alamy_sales),
@@ -1054,6 +1103,15 @@ def launch_chrome(headless=True):
                 return "busy"            # someone else is driving it — leave it alone
             return "dead"
 
+    # A Chrome that holds the profile but never answers is hung: clear it first (at most a normal quit, then a force
+    # quit), instead of failing every sweep until someone notices (2026-12-24).
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from cdp_tab import may_launch, profile_in_use, stop_browsers
+    try:
+        may_launch()
+    except SystemExit as e:
+        raise RuntimeError(str(e)) from None
+
     state = probe()
     if state == "dead" and up():
         # One failure is not enough to justify killing a browser that may hold
@@ -1087,9 +1145,13 @@ def launch_chrome(headless=True):
         except Exception:
             pass
         # Genuinely a zombie: port open, no usable browser, revival failed.
-        subprocess.run(["pkill", "-f", f"remote-debugging-port={CDP_PORT}"],
-                       capture_output=True)
-        _t.sleep(6)
+        stop_browsers()
+        _t.sleep(2)
+    # A Chrome stuck in the kernel survives the kill and keeps the port (2026-12-20). Look for the process: the
+    # hung port sometimes accepts a connection and sometimes resets it, so up() cannot tell.
+    if profile_in_use():
+        raise RuntimeError(f"the automation Chrome is hung and still holds port {CDP_PORT}. "
+                           "Quit it; if it will not quit, restart the Mac.")
     args = [CHROME, f"--remote-debugging-port={CDP_PORT}",
             f"--user-data-dir={PROFILE}", "--no-first-run",
             "--no-default-browser-check",
@@ -1740,9 +1802,14 @@ def append_snapshots(entry):
     import csv as _csv
     ANALYTICS.mkdir(parents=True, exist_ok=True)
     rows = []
+    # Replace only the swept platforms' rows for the day. Rows for platforms entered by hand
+    # (record-photo-month.py: getty, vecteezy, fineartamerica) are kept even when dated today;
+    # dropping every row of the day would erase a month total entered before that day's sweep.
+    swept = set(entry["platforms"])
     if SNAPSHOTS.exists():
         rows = [r for r in _csv.DictReader(open(SNAPSHOTS))
-                if r["snapshot_date"] != entry["date"]]
+                if r["snapshot_date"] != entry["date"] or r["platform"] not in swept
+                or r["metric"] == "statement_month_total" or r["note"].endswith("entered by hand")]
     for platform, data in entry["platforms"].items():
         if not data.get("ok"):
             rows.append({"snapshot_date": entry["date"], "platform": platform,
@@ -1765,13 +1832,29 @@ def append_snapshots(entry):
     print(f"wrote {SNAPSHOTS} ({len(rows)} rows)")
 
 
+def _faa_signed_in(ctx):
+    """True when FAA's control panel opens without bouncing to a sign-in page (own tab, closed after)."""
+    page = ctx.new_page()
+    try:
+        page.goto(LOGIN_URLS["fineartamerica"], wait_until="domcontentloaded", timeout=30_000)
+        page.wait_for_timeout(3000)
+        u = page.url.lower()
+        return "fineartamerica.com/controlpanel" in u and "login" not in u and "signin" not in u
+    except Exception as e:
+        print(f"  (FAA check: {type(e).__name__}; treating as not signed in)")
+        return False
+    finally:
+        page.close()
+
+
 def login():
     from playwright.sync_api import sync_playwright
     # One tab per platform, taken from LOGIN_URLS so this list can never drift from
     # the collectors again (the old hard-coded list sent FAA to a dead login.html
     # and never opened 123RF, Depositphotos or Etsy). getty_stats shares the
     # getty ESP login, so it gets no tab of its own.
-    tabs = [(k, u) for k, u in LOGIN_URLS.items() if k != "getty_stats"]
+    swept = {k for k, _ in PLATFORMS}
+    tabs = [(k, u) for k, u in LOGIN_URLS.items() if k != "getty_stats" and (k != "fineartamerica" or k in swept)]
     print("Opening a SEPARATE browser profile (~/.photo-automation-chrome), not your\n"
           "everyday Chrome. Signing in to your normal browser does NOT give the\n"
           "collector a session -- they keep different cookie stores.\n\n"
@@ -1789,7 +1872,20 @@ def login():
             except Exception as e:   # a redirecting sign-in page (Adobe) aborts the first navigation; the tab is still open
                 print(f"  (tab for {url}: {type(e).__name__}, leaving it open)")
         input("\nPress Enter here once you've signed in to all of them...")
-    save_session_cookies(["fineartamerica", "getty"])
+        # FAA's login lives in one session-only cookie (PHPSESSID) that this script copies to
+        # ~/.purplelink/session-cookies.json for the daily run. It used to copy it without looking,
+        # so a signed-out FAA tab overwrote a good saved login and still printed "saved" (2026-12-14:
+        # the very next run was "not signed in"). Check first; save only a login that works.
+        while any(k == "fineartamerica" for k, _ in PLATFORMS) and not _faa_signed_in(ctx):
+            ans = input("\nFine Art America is NOT signed in. Sign in on its tab (choose Artist),\n"
+                        "then press Enter to check again, or type s and Enter to skip FAA: ")
+            if ans.strip().lower().startswith("s"):
+                print("  FAA skipped: its saved login was left as it was.")
+                break
+        else:
+            if any(k == "fineartamerica" for k, _ in PLATFORMS):
+                print("  FAA: signed in")
+                save_session_cookies(["fineartamerica"])
     # graceful quit so the cookies actually reach disk
     quit_chrome(proc)
     print("sessions saved to", PROFILE)

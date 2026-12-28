@@ -27,14 +27,10 @@
       "@type": "Article",
       "headline": "Migration Assistant says there is not enough space: what it counts and what to do",
       "description": "Migration Assistant says there is not enough space, even on a bigger new Mac. What it counts, what to rule out on the old Mac, and what to do, least risky first.",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-12-07",
-      "dateModified": "2026-12-07",
+      "dateModified": "2026-12-27",
       "image": "https://purplelink.llc/assets/og/purplelink-card.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/migration-assistant-not-enough-space/"
     },
@@ -102,7 +98,7 @@
       "name": "Will Legroom fix this error?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. Legroom does not run Migration Assistant, does not touch iCloud and cannot change what Migration Assistant counts. On the old Mac it shows where the startup disk's space went, so you can decide what to leave behind."
+        "text": "No. Legroom does not run Migration Assistant, does not delete anything from iCloud and cannot change what Migration Assistant counts. On the old Mac it shows where the startup disk's space went, so you can decide what to leave behind."
       }
     }
   ]
@@ -137,7 +133,7 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">Migration Assistant says there is not enough space: what it counts and what to do</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-07">December 7, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-07">December 7, 2026</time>, updated <time datetime="2026-12-27">December 27, 2026</time></p>
         <p class="post-lede">Migration Assistant adds up everything you ticked to move, and it stops when that total is larger than the new Mac can hold. A bigger disk does not guarantee a pass. Start by unticking categories, then rule out the three things that can inflate the total on the old Mac: files kept only in iCloud, local snapshots and the Trash.</p>
       </div>
 
@@ -173,7 +169,7 @@
         <h2 id="legroom">Where Legroom fits</h2>
         <p>Legroom is a menu-bar app that shows free space on the startup disk and cleans the folders you choose. It is $9.99 once after a free 7-day trial, and I make it. Run it on the old Mac, because that is where you decide what to leave behind. Two features apply.</p>
         <ul>
-          <li><strong>Where your space went.</strong> It lists the whole startup disk as parts that add up to its size, with the reason each part is there and the safe next step.</li>
+          <li><strong>Where Your Space Went.</strong> This report, on the Overview tab under What's Using Space, lists the whole startup disk as parts that add up to its size, with the reason each part is there and the safe next step.</li>
           <li><strong>What Grew.</strong> Since version 1.14.0 it names the oldest and newest local Time Machine snapshot.</li>
         </ul>
         <p>Legroom does not run Migration Assistant, does not change iCloud settings and cannot shrink what Migration Assistant counts. It does not scan as an administrator, so it reports local snapshot size as not reported. The <code>tmutil</code> command above is free and needs no app. Legroom's page has <a href="/legroom/">the details</a>.</p>
@@ -186,7 +182,7 @@
         <h3>Does Migration Assistant delete anything on my old Mac?</h3>
         <p>No. Apple says it does not delete information from your old Mac.</p>
         <h3>Will Legroom fix this error?</h3>
-        <p>No. Legroom does not run Migration Assistant, does not touch iCloud and cannot change what Migration Assistant counts. On the old Mac it shows where the startup disk's space went, so you can decide what to leave behind.</p>
+        <p>No. Legroom does not run Migration Assistant, does not delete anything from iCloud and cannot change what Migration Assistant counts. On the old Mac it shows where the startup disk's space went, so you can decide what to leave behind.</p>
 
         <h2>Related guides</h2>
         <ul>
@@ -228,7 +224,7 @@
               <p class="footer-head">Products</p>
               <ul>
                 <li><a href="/moderntex/">ModernTex</a></li>
-                <li><a href="/outbound-veil/">Outbound Veil</a></li>
+                <li><a href="/penpause/">Penpause</a></li>
                 <li><a href="/vitae/">Vitae</a></li>
                 <li><a href="/legroom/">Legroom</a></li>
                 <li><a href="/keyfeel/">Keyfeel</a></li>
@@ -238,6 +234,7 @@
                 <li><a href="/nee/">Née</a></li>
                 <li><a href="/lenses/">Lenses</a></li>
                 <li><a href="/modernpaper/">ModernPaper</a></li>
+                <li><a href="/lenscrib/">Lenscrib</a></li>
                 <li><a href="/batterymeter/">BatteryMeter</a></li>
                 <li><a href="/publication-suite/">Publication suite</a></li>
                 <li><a href="/tools/paper-review/">Paper Review</a></li>
@@ -279,7 +276,7 @@
                 <li><a href="/press/">Press</a></li>
                 <li><a href="/photography/">Photography</a></li>
                 <li><a href="/support/">Support</a></li>
-                <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+                <li><a href="/contact/">Contact</a></li>
                 <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
                 <li><a href="/privacy/">Privacy</a></li>
                 <li><a href="/terms/">Terms</a></li>

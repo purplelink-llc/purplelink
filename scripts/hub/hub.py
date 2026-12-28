@@ -219,6 +219,44 @@ def vtuple(v: str) -> tuple:
 
 # --- assets -------------------------------------------------------------------------------------------------------
 
+# A renamed product keeps one id here. Old posts, links, orders and funnel rows still carry the old one.
+RENAMED = {"outbound-veil": "penpause"}
+OLD_NAMES = {"penpause": ["outbound veil"]}
+
+
+def current_id(aid: str) -> str:
+    """The product's id today; a "-not-mac" or "-s2m" ending is kept."""
+    for old, new in RENAMED.items():
+        if aid == old or aid.startswith(old + "-"):
+            return new + aid[len(old):]
+    return aid
+
+
+def rename_funnel(funnel: dict) -> dict:
+    """The same funnel with old product ids and paths added into the current ones."""
+    def merge(d, key):
+        out: dict = {}
+        for k, n in (d or {}).items():
+            out[key(k)] = out.get(key(k), 0) + n
+        return out
+
+    def path(x):
+        parts = x.split("/")
+        if len(parts) > 1 and parts[1] in RENAMED:
+            parts[1] = RENAMED[parts[1]]
+        return "/".join(parts)
+
+    for block in ("windows", "content"):
+        for rows in (funnel.get(block) or {}).values():
+            for v in rows.values():
+                for f in ("trial", "trialSuspect", "checkout", "freeDownload"):
+                    if isinstance(v.get(f), dict):
+                        v[f] = merge(v[f], current_id)
+                if isinstance(v.get("pageviewsByPath"), dict):
+                    v["pageviewsByPath"] = merge(v["pageviewsByPath"], path)
+    return funnel
+
+
 def asset_id_for_path(path: str) -> tuple[str, str] | None:
     parts = [p for p in path.strip("/").split("/") if p]
     if not parts:
@@ -227,7 +265,7 @@ def asset_id_for_path(path: str) -> tuple[str, str] | None:
         return f"{parts[0].rstrip('s')}:{parts[1]}", parts[0].rstrip("s")
     if parts[0] in ("guides", "tools", "blog"):
         return None
-    return parts[0], "page"
+    return current_id(parts[0]), "page"
 
 
 def load_assets(p: dict) -> dict:
@@ -247,7 +285,9 @@ def load_assets(p: dict) -> dict:
             tgt = assets[cur] if cur and cur in assets and not product else pending
             if line.startswith("- **Status:**"):
                 # The newest version the status line names (BatteryMeter's reads "Version 1.2.0 added ...; 1.2.1 is ...").
-                vs = re.findall(r"(?<![\d.])(\d+\.\d+(?:\.\d+)?)(?![\d.]*\d)", line.split("http")[0])
+                # The Sparkle updater's own version is not the app's ("1.19.1 updates the Sparkle updater to 2.11.1").
+                own = re.sub(r"\bSparkle(?: updater)?(?: to)? \d+(?:\.\d+)+", "", line.split("http")[0])
+                vs = re.findall(r"(?<![\d.])(\d+\.\d+(?:\.\d+)?)(?![\d.]*\d)", own)
                 if vs:
                     tgt["version"] = max(vs, key=vtuple)
             pr = re.search(r"\*\*Pricing:\*\*.*?\$(\d+(?:\.\d\d)?)", line)
@@ -282,8 +322,8 @@ def load_assets(p: dict) -> dict:
                 assets[got[0]] = {"kind": got[1], "name": got[0].split(":", 1)[1].replace("-", " "), "product": None, "url": u}
     # Photo licensing pitches market the stock photography line, which has no page of its own.
     assets["photo-licensing"] = {"kind": "line", "name": "Photo licensing", "product": None, "url": ""}
-    for a in assets.values():
-        a["names"] = [a["name"].lower()] if a["kind"] in ("product", "tool") else []
+    for aid, a in assets.items():
+        a["names"] = [a["name"].lower()] + OLD_NAMES.get(aid, []) if a["kind"] in ("product", "tool") else []
     return assets
 
 
@@ -372,6 +412,7 @@ def from_queue(p: dict) -> list:
                 "approval": fm.get("id", ""), "contact_ref": "", "notes": mask(result)[:300],
                 "_text": " ".join([target, section(body, "Ask"), draft]),
                 "_assets": [a.strip() for a in str(fm.get("assets") or "").split(",") if a.strip()],
+                "_ledger": str(fm.get("ledger") or ""),
                 "_contents": contents,
             })
     return out
@@ -645,9 +686,9 @@ CHANNEL_KEYS = {
     "reddit-ads": ("paid:reddit",),
 }
 PAID_MEDIA = {"cpc", "ppc", "paid", "paidsocial"}
-# "How did you first hear about us?" codes (netlify/functions/checkout.mjs HEARD_OPTIONS) -> channel, where one fits.
-HEARD_CHANNEL = {"reddit": "reddit", "youtube": "youtube", "macupdate": "macupdate", "directory": "directory",
-                 "email": "email", "library": "libguide"}
+# "How did you first hear about us?" codes (netlify/lib/heard.mjs HEARD_OPTIONS) -> channel, where one fits.
+HEARD_CHANNEL = {"reddit": "reddit", "linkedin": "linkedin", "youtube": "youtube", "macupdate": "macupdate",
+                 "directory": "directory", "email": "email", "library": "libguide"}
 
 
 def stats_token(p: dict) -> str:
@@ -896,9 +937,20 @@ def placement_results(pls: list, links: dict, assets: dict, funnel: dict, orders
     return rows
 
 
+def rf_followups_off() -> bool:
+    """True when RubbleFront outreach drafts no follow-ups: its settings.json has an empty followup_note (the
+    rf_outreach tool's own switch, scripts/rf_outreach/config.py). A missing or unreadable file also counts as off."""
+    home = Path(os.environ.get("RF_OUTREACH_HOME") or Path.home() / ".purplelink" / "rubblefront-outreach")
+    try:
+        return not str(json.loads((home / "settings.json").read_text()).get("followup_note") or "").strip()
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
 def follow_up(pl: dict, today: dt.date) -> tuple:
     """(status, follow_up_due) for one-to-one outreach: one follow-up from day 4 to day 14, no-response after day 28.
-    Past day 14 the follow-up window has closed, so nothing is listed as due."""
+    Past day 14 the follow-up window has closed, so nothing is listed as due. RubbleFront outreach is never listed as
+    due while its own follow-up switch is off (Ben 2026-12-19: skip those follow-ups); it is still marked no-response."""
     if (pl["channel"] not in OUTREACH_CHANNELS or pl["status"] != "live" or not pl.get("date")
             or "photo-licensing" in pl.get("_assets", [])):
         return pl["status"], ""
@@ -908,8 +960,12 @@ def follow_up(pl: dict, today: dt.date) -> tuple:
         return pl["status"], ""
     if re.search(r"follow-?up sent|followed up|replied|reply", (pl.get("notes") or "").lower()):
         return pl["status"], ""
+    if (pl.get("notes") or "").lower().startswith("superseded"):
+        return pl["status"], ""  # the item was replaced by another send path; nothing went out under this id
     if age > NO_RESPONSE_DAY:
         return "no-response", ""
+    if pl.get("_ledger") == "rubblefront-outreach" and rf_followups_off():
+        return pl["status"], ""
     if age > FOLLOW_UP_LAST:
         return pl["status"], ""
     return pl["status"], (dt.date.fromisoformat(pl["date"]) + dt.timedelta(days=FOLLOW_UP_DAY)).isoformat()
@@ -1919,7 +1975,7 @@ def build(p: dict) -> dict:
     for pl in placements:
         if pl["id"] in links:
             continue
-        ids = [a for a in pl.get("_assets", []) if a in assets] or match_assets(pl["_text"] + " " + pl["landing_url"], assets)
+        ids = [a for a in map(current_id, pl.get("_assets", [])) if a in assets] or match_assets(pl["_text"] + " " + pl["landing_url"], assets)
         links[pl["id"]] = ids
         unmatched += not ids
         uniq.append(pl)
@@ -1933,8 +1989,8 @@ def build(p: dict) -> dict:
             pl["check_state"] = listing_check(seen, assets[prods[0]])
         elif pl["channel"] in LISTING_CHANNELS and pl["status"] in ("live", "replied") and prods:
             pl["check_state"] = "unchecked" if pl["url"].startswith("http") else "no-link"
-    funnel = load_json(p["funnel"], {})
-    orders = orders_from_ledger(p)
+    funnel = rename_funnel(load_json(p["funnel"], {}))
+    orders = [{**o, "product": current_id(o["product"] or "")} for o in orders_from_ledger(p)]
     results += placement_results(uniq, links, assets, funnel, orders, load_json(p["social_metrics"], {}), today)
     results += campaign_spend_results(uniq, p)
     chan = channel_stats(uniq, links, assets, funnel, orders, today)

@@ -1,9 +1,10 @@
-// Weekly Vitae report: downloads and updates, Vitae Plus subscriptions, and live endpoint checks.
+// Weekly Vitae report: downloads and updates, one-time purchases ($24.99 since 2026-12-19), the retired Vitae Plus
+// subscriptions, and live endpoint checks.
 // Prints Markdown. Run with the site's environment injected, so no key is ever typed or printed:
 //
 //   netlify dev:exec --context production node scripts/vitae-weekly-report.mjs
 //
-// Reads STRIPE_SECRET_KEY, VITAE_STATS_TOKEN and SALES_EXCLUDE_EMAILS (your own test purchases).
+// Reads STATS_TOKEN (the sales function), STRIPE_SECRET_KEY, VITAE_STATS_TOKEN and SALES_EXCLUDE_EMAILS (your own test purchases).
 const SITE = "https://purplelink.llc";
 const DAY = 86400;
 const now = Math.floor(Date.now() / 1000);
@@ -44,14 +45,44 @@ try {
 }
 say();
 
-// --- Vitae Plus -------------------------------------------------------------------------
+// --- Stripe -------------------------------------------------------------------------------
+// Vitae Plus subscriptions were all sold on the old Stripe account (STRIPE_SECRET_KEY).
 const key = process.env.STRIPE_SECRET_KEY;
 async function stripe(path) {
   const r = await fetch(`https://api.stripe.com/v1${path}`, { headers: { Authorization: `Bearer ${key}` } });
   if (!r.ok) throw new Error(`Stripe ${r.status}`);
   return r.json();
 }
-say("## Vitae Plus");
+
+// --- One-time purchases ($24.99 once since 2026-12-19) -----------------------------------
+// Read from the site's own sales function, not Stripe directly: it runs with both Stripe accounts' keys (the new
+// account's key is a secret env var that `netlify dev:exec` cannot see), and its ledger already leaves out your own
+// test orders and 100%-off comps. "vitae" is Vitae bought alone; a Mac Suite carries a lifetime Vitae key too.
+// The ledger has no bundle app list, so custom bundles are counted on their own line (some include Vitae).
+const LAUNCH = Math.floor(Date.parse("2026-12-19T00:00:00Z") / 1000);
+say("## Purchases");
+try {
+  const r = await fetch(`${SITE}/.netlify/functions/sales?days=7&token=${encodeURIComponent(process.env.STATS_TOKEN || "")}`);
+  if (!r.ok) throw new Error(`sales HTTP ${r.status}`);
+  const sales = await r.json();
+  const ledger = (sales.ledger || []).filter((x) => x.kind === "purchase" && x.ts >= LAUNCH);
+  const of = (pred) => ledger.filter((x) => pred(x.product));
+  const week = (list) => list.filter((x) => x.ts >= weekAgo);
+  const dollars = (list) => (list.reduce((a, x) => a + (x.gross || 0), 0) / 100).toFixed(2);
+  const alone = of((p) => p === "vitae");
+  const suites = of((p) => p === "app-suite");
+  const bundles = of((p) => /^bundle-/.test(p));
+  say(`- Vitae bought alone, last 7 days: **${week(alone).length}** ($${dollars(week(alone))}); since launch: **${alone.length}** ($${dollars(alone)})`);
+  const refunded = alone.filter((x) => x.refunded > 0 || x.disputed);
+  if (refunded.length) say(`- Refunded or disputed since launch: ${refunded.length}`);
+  say(`- Mac Suite orders (each includes Vitae) since launch: ${suites.length}; custom bundles (some include Vitae): ${bundles.length}`);
+  if (sales.comps?.orders) say(`- Free copies (100%-off codes), all products, all time: ${sales.comps.orders}`);
+} catch (e) {
+  say(`Sales unavailable (${e.message}).`);
+}
+say();
+
+say("## Vitae Plus (retired 2026-12-19; existing subscriptions only)");
 try {
   let subs = [];
   for (const product of ["vitae-plus-monthly", "vitae-plus-annual"]) {
@@ -90,7 +121,7 @@ const checks = [
   ["Update feed", `${SITE}/.netlify/functions/vitae-download?feed=1`, async (r) => r.ok && (await r.text()).includes("sparkle:edSignature")],
   ["License service", `${SITE}/.netlify/functions/vitae-license?refresh=0000000000000000`, async (r) => r.status === 404],
   ["Rate list", `${SITE}/vitae/venue_rates.json`, (r) => r.ok],
-  ["Plus page", `${SITE}/vitae/plus/`, (r) => r.ok],
+  ["Buy page", `${SITE}/vitae/plus/`, async (r) => r.ok && (await r.text()).includes("24.99")],
 ];
 let problems = 0;
 for (const [name, url, ok] of checks) {

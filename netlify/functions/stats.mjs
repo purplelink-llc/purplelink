@@ -14,14 +14,29 @@
  * include them, and are read on their own with ?host=<host>, which returns only that host's records in the same shape
  * plus per-day counts of the event types in HOST_EVENT_FIELDS and the breakdowns byCountry, device, scrollDepth and
  * engagedTime (never in the default response). Without the filter the response says how many records
- * it left out, in `excludedHosts`.
+ * it left out, in `excludedHosts`. Events from the YouTube link scanner (see youtubeScannerVids) and the LinkedIn link
+ * checker (see linkedinCheckerVids) are left out of every count and tallied by event type in `excludedScanner`.
+ * `quietByDay` counts, per UTC day, the visitors with one page view, no source and no action (see quietVisits), grouped by
+ * country, system and site section. They stay in every total; the dashboard compares each group with its usual level to
+ * estimate automated visits that pass BOT_RE.
  *
  * GET ...stats?section=signals&weeks=8 returns only the count-only answers signal.mjs stores (why-not and
  * trial-download poll), per ISO week, newest first. No analytics records are read for it.
  *
  * GET ...stats?section=tools&weeks=8 returns, per ISO week (newest first) and per free tool, the counts tool-counts stores
- * (runs, ok, error, limit, offerViews, offerClicks; see lib/tool-counts.mjs), plus what visitors whose first touch was that
+ * (runs, ok, error, limit, userInput, server, offerViews, offerClicks, railClicks; see lib/tool-counts.mjs), plus what visitors whose first touch was that
  * tool's offer link went on to do (page views, daily visitors, trial downloads, buy clicks, read from the event records).
+ *
+ * GET ...stats?section=behaviour&days=7 returns, per purplelink.llc page (most viewed first), the behaviour counts
+ * lib/behaviour.mjs stores: clicks by element with a 3 x 3 position grid, a page click grid and a sampled cursor grid
+ * (GRID_COLS x GRID_ROWS), scroll depth, rage and dead clicks, dwell on the price, buy button and trial link, time to
+ * the first buy or trial click, and how often a mouse rested on them without a click. Since 2026-12-22 also every buy and
+ * trial link on its own, the order of steps on the page, and input and screen class.
+ * &day=YYYY-MM-DD returns that one UTC day instead. No event records are read for it.
+ *
+ * GET ...stats?section=journeys&days=7[&through=YYYY-MM-DD] returns where browsers with a visitor cookie went, in order
+ * (lib/journeys.mjs): entries, page-to-page moves, turn-backs, and which entries led to a product page, trial, checkout
+ * or purchase. Totals only: no visitor code leaves the server, and a move made once is counted but not listed.
  *
  * Gated by STATS_TOKEN (set it on the Netlify site). Scale note: this
  * lists+reads one blob per event, fine at early-stage volume; if daily events
@@ -33,6 +48,9 @@ import { createHash } from "node:crypto";
 import { ownerToken, safeEqual } from "../lib/auth.mjs";
 import { readSignals, recentWeeks, isoWeek } from "../lib/signals.mjs";
 import { TOOL_SLUGS, COUNT_FIELDS, emptyCounts, readToolCounts } from "../lib/tool-counts.mjs";
+import { APP_SLUGS_ALL, GLOBEPIN_EVENTS, readEventsV2, LATE_ARRIVAL_DAYS } from "../lib/app-events.mjs";
+import { STORE as BX_STORE, readBehaviour, reportPages, GRID_COLS, GRID_ROWS, TTFC_BUCKETS } from "../lib/behaviour.mjs";
+import { journeyReport } from "../lib/journeys.mjs";
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
@@ -41,6 +59,10 @@ function json(status, body) {
   });
 }
 function bump(obj, key, n = 1) { if (key) obj[key] = (obj[key] || 0) + n; }
+// Games review (2026-12-21): which game a page belongs to (/games/chess/analysis/ counts as chess), and which site
+// section a house-promo event came from (/games/, /guides/, / for the home page).
+const GAME_PATH_RE = /^\/games\/([a-z0-9-]+)\//;
+const sectionOf = (path) => { const m = /^\/([a-z0-9-]+)\//.exec(String(path || "")); return m ? `/${m[1]}/` : "/"; };
 
 // LinkedIn arrives under several names: any linkedin.com host, lnkd.in, the Android app referrer
 // (android-app://com.linkedin.android, or com.linkedin.android as a bare host) and utm_source=linkedin in any
@@ -83,13 +105,15 @@ export const freeApp = (m) => String(m || "download").split(":")[0].slice(0, 40)
 export const foldSource = (v) => toolChannel(v) || foldChannel(v);
 
 // Sites other than purplelink.llc that beacon to this collector. Their records are never mixed into the default numbers.
-export const EXTERNAL_HOSTS = ["rubblefront.com"];
+// cambiumgoods.com (the wood-dial watch concept site) joined 2026-12-19 with its own analytics.js, h="cambiumgoods.com".
+export const EXTERNAL_HOSTS = ["rubblefront.com", "cambiumgoods.com"];
 // Event types counted per day in a ?host= response (the host's own funnel), keyed to the byDay / totals field they feed.
 export const HOST_EVENT_FIELDS = {
   steam_click: "steamClicks",
   outbound_click: "outboundClicks",
   download: "downloads",
   newsletter_submit: "newsletterSubmits",
+  waitlist_submit: "waitlistSubmits",   // cambiumgoods.com: the waitlist accepted an address (meta "top" or "bottom")
 };
 // Values the rubblefront beacon sends as meta. Anything else is ignored by the ?host= breakdowns.
 export const DEVICE_CLASSES = ["mobile", "tablet", "desktop"];
@@ -101,17 +125,38 @@ const zeroed = (keys) => Object.fromEntries(keys.map((k) => [k, 0]));
 // anything else, how many viewed a product page later that day, and which one. Built from the daily-salted visitor
 // hash already on every record, so a journey never spans two days and nothing new is stored.
 export const PRODUCT_PAGES = ["moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "lenscrib", "lenses", "nee", "modernpaper", "panely", "summonly", "suite", "vitae", "batterymeter"];
-const PRODUCT_RE = new RegExp(`^/(${PRODUCT_PAGES.join("|")})/`);
+// Penpause was Outbound Veil until its rename. Its page moved to /penpause/; its count keeps the old key.
+const PAGE_KEYS = { penpause: "outbound-veil" };
+const PRODUCT_RE = new RegExp(`^/(${[...PRODUCT_PAGES, ...Object.keys(PAGE_KEYS)].join("|")})/`);
 export const entryKind = (path) => (/^\/guides\//.test(path) ? "guide" : /^\/tools\//.test(path) ? "tool" : PRODUCT_RE.test(path) ? "product" : "other");
-export const productOf = (path) => { const m = PRODUCT_RE.exec(path || ""); return m ? m[1] : ""; };
+export const productOf = (path) => { const m = PRODUCT_RE.exec(path || ""); return m ? PAGE_KEYS[m[1]] || m[1] : ""; };
 // The ten paid Mac-app pages where the Buddy chat holdout is read (docs/designs/buddy-chat.md, "Conversion pass",
 // section 3): the page itself, localized or not, and not its success or buy subpages.
-const CHAT_APP_PAGE_RE = /^\/(?:(?:de|fr|ja|pt-br|zh-cn)\/)?(?:moderntex|outbound-veil|legroom|keyfeel|tapefolio|panely|summonly|lenscrib|lenses|nee|modernpaper|suite)\/?$/;
+const CHAT_APP_PAGE_RE = /^\/(?:(?:de|fr|ja|pt-br|zh-cn)\/)?(?:moderntex|penpause|outbound-veil|legroom|keyfeel|tapefolio|panely|summonly|lenscrib|lenses|nee|modernpaper|suite)\/?$/;
 export const isChatAppPage = (path) => CHAT_APP_PAGE_RE.test(path || "");
 // Pages the Scholar Belt Chrome extension opens by itself on install and uninstall (mostly Windows Chrome). They stay
 // in pageviews; extensionPageviews lets a reader take them back out of site traffic, per day.
 const EXTENSION_PAGE_RE = /^\/scholar-utility-belt\/(?:start|uninstalled)\/?$/;
 export const isExtensionPage = (path) => EXTENSION_PAGE_RE.test(path || "");
+// In-app Buy presses in ModernTex (2026-12-08), read from the landing they open; the app itself sends nothing. The
+// expired-trial screen opens /moderntex/buy/?utm_source=moderntex-app&..., which analytics.js records as utm
+// "moderntex-app"; the trial bar, the day 5-6 note and Settings open /moderntex/?from=trial&d=N, recorded as utm
+// "from:trial". Unlike the first-touch channel (funnelByChannel["from:trial"]), this counts a trial user who first came
+// from Google too. Returns "expired", "bar" or "" (not an app landing; self-test metas "__" are not one either).
+// The two anonymous counts a trial copy of ModernTex sends itself (track.mjs appRecord, from the first beta after 3.5.0): per day,
+// apart from every site series (no pageview, unique, event or host count), keyed to the byDay / totals field they feed.
+// Version 0.0.0 is reserved for the end-to-end check after a deploy (a real post to /track): stored, never counted.
+export const APP_EVENT_FIELDS = { app_first_launch: "appFirstLaunches", app_trial_screen: "appTrialScreen" };
+// Every app count, per app and event ("<app>:<event>", e.g. "modernpaper:app_first_launch"), in the appEvents count map
+// and per UTC day in appEventsByDay. appFirstLaunches and appTrialScreen above stay ModernTex-only, as they were.
+export const APP_COUNT_EVENTS = ["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click", "app_active_day", ...GLOBEPIN_EVENTS];
+export const APP_COUNT_META_RE = /^([a-z-]{1,24}):[A-Za-z0-9.-]{1,24}$/;
+export const APP_SELFTEST_META = "moderntex:0.0.0";
+export const APP_LANDING_RE = /^\/moderntex\/(?:buy\/)?$/;
+export function appTrialSource(rec) {
+  if (!rec || !APP_LANDING_RE.test(rec.path || "") || String(rec.meta || "").startsWith("__")) return "";
+  return rec.utm === "moderntex-app" ? "expired" : rec.utm === "from:trial" ? "bar" : "";
+}
 /** visits: Map of vid -> [{ ts, path }] for one day. Returns { guide|tool|product|other: { visitors, reachedProduct, byProduct } }. */
 export function journeysOf(visits) {
   const out = {};
@@ -217,6 +262,16 @@ async function toolsSection(weeks) {
     }
   });
 
+  // One failure total plus its split. Before 2026-12-11 every failed run was a bare "error" (kept here as `unclassified`);
+  // `error` stays the total of all failures, so a reader of the old field sees the same kind of number, and `userInput`
+  // (the document itself failed) and `server` (5xx or network) say why.
+  for (const w of Object.values(out)) {
+    for (const r of Object.values(w)) {
+      r.unclassified = r.error;
+      r.error = r.unclassified + r.userInput + r.server;
+    }
+  }
+
   if (errs.days || errs.records) console.error(`stats: tools section could not read ${errs.days} day(s) and ${errs.records} record(s)`);
   return {
     generatedAt: new Date().toISOString(),
@@ -224,8 +279,8 @@ async function toolsSection(weeks) {
     weeks: weekLabels,
     tools: Object.fromEntries(weekLabels.filter((w) => out[w]).map((w) => [w, Object.fromEntries(Object.entries(out[w]).sort())])),
     notes: [
-      "runs counts tool_use beacons; ok, error and limit count how a backend run ended and are only sent by tools that call the compile and convert API, so they can sum to less than runs.",
-      "The oldest week listed may be only partly covered. offerViews counts a page view once when half the offer card was on screen; offerClicks counts clicks on its link.",
+      "runs counts tool_use beacons; ok, limit, userInput and server count how a backend run ended and are only sent by tools that call the compile and convert API, so they can sum to less than runs. limit is a size, time or daily limit (408, 413, 429, 504, timeout); userInput is the document itself failing (400, 415, 422: a compile error, a file that is not LaTeX); server is everything else that failed (5xx, a refused route, a network failure). error is the total of all failures: unclassified (the bare \"error\" counts from before 2026-12-11, and the browser-only tools) plus userInput plus server.",
+      "The oldest week listed may be only partly covered. offerViews counts a page view once when half the offer card was on screen; offerClicks counts clicks on its link. railClicks counts clicks on the app link in the tool rail (from 2026-12-09).",
       "attributed.* reads visitors whose first touch was utm_source=tool-<slug>. Orders are not included: read them from the Stripe checkout metadata (attr_first) in the dashboard ledger.",
     ],
   };
@@ -233,18 +288,88 @@ async function toolsSection(weeks) {
 
 // Totals and the per-day row start from these shapes, in this key order (the response keeps it).
 function newTotals(hostFilter) {
-  const t = { pageviews: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, events: 0 };
+  const t = { pageviews: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, appFirstLaunches: 0, appTrialScreen: 0, events: 0 };
   if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) t[f] = 0;
   return t;
 }
 function newDayRow(hostFilter) {
-  const r = { pageviews: 0, uniques: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appPageviews: 0, appConversions: 0 };
+  const r = { pageviews: 0, uniques: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, appFirstLaunches: 0, appTrialScreen: 0, appPageviews: 0, appConversions: 0 };
   if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) r[f] = 0;
   return r;
 }
 // Plain count maps a day contributes to; merged by adding, in the order their keys first appeared.
 const COUNT_MAPS = ["byPath", "byReferrer", "byUtm", "byHost", "toolRuns", "checkoutByProduct", "checkoutByPath", "otherEvents",
-  "otherEventDetail", "guideTrialByPlacement", "guidePageByPlacement", "guideCardClicksByPath", "guidePageviewsByPath", "excludedHosts"];
+  "otherEventDetail", "guideTrialByPlacement", "guidePageByPlacement", "guideCardClicksByPath", "guidePageviewsByPath", "excludedHosts",
+  "excludedScanner", "appEvents"];
+
+// The YouTube link scanner (found 2026-12-09 in the 2026-11-11 to 12-08 events): on the day a video goes up, about four
+// "visitors" from one country follow each link in its description within ten minutes. Each loads one page, and on a
+// product page clicks the "-not-mac" pointer at about 6 s and the trial at about 9 s. Their browser user agent passes
+// BOT_RE, so track.mjs keeps them. A visitor is a scanner visit when: its first touch is YouTube; its OS is not a Mac or
+// iPhone; it viewed one page; its events span at most SCANNER_MAX_SPAN_MS; and another such visitor arrived from the
+// same video (utm_content without "-short") within SCANNER_WINDOW_MS. One reader, a Mac reader, or a reader who moves
+// on to a second page is never dropped. Stored events are not changed; dayPartial leaves these visitors out.
+export const SCANNER_WINDOW_MS = 10 * 60 * 1000;
+export const SCANNER_MAX_SPAN_MS = 30 * 1000;
+const SCANNER_SPARED_OS = ["mac", "ios"];
+export function youtubeScannerVids(records) {
+  const byVid = new Map();
+  for (const rec of records) {
+    if (!rec || !rec.vid) continue;
+    const v = byVid.get(rec.vid) || byVid.set(rec.vid, { ft: "", fc: "", path: "", paths: new Set(), pageviews: 0, os: new Set(), first: Infinity, last: -Infinity }).get(rec.vid);
+    const ts = Number(rec.ts) || 0;
+    v.first = Math.min(v.first, ts); v.last = Math.max(v.last, ts);
+    if (rec.os) v.os.add(rec.os);
+    if (rec.type === "pageview") {
+      v.pageviews++; v.paths.add(String(rec.path));
+      if (!v.ft && rec.ft) { v.ft = String(rec.ft); v.fc = String(rec.fc || ""); v.path = String(rec.path); }
+    }
+  }
+  const groups = new Map();
+  for (const [vid, v] of byVid) {
+    if (!/youtube/i.test(v.ft) || v.pageviews !== 1 || v.paths.size !== 1) continue;
+    if (SCANNER_SPARED_OS.some((o) => v.os.has(o)) || v.last - v.first > SCANNER_MAX_SPAN_MS) continue;
+    const key = v.fc ? v.fc.replace(/-short$/, "") : `${v.ft}|${v.path}`;
+    (groups.get(key) || groups.set(key, []).get(key)).push([vid, v.first]);
+  }
+  const out = new Set();
+  for (const list of groups.values()) {
+    for (const [vid, t] of list) if (list.some(([o, u]) => o !== vid && Math.abs(u - t) <= SCANNER_WINDOW_MS)) out.add(vid);
+  }
+  return out;
+}
+
+// The LinkedIn link checker (found 2026-12-21 in the 2026-11-24 to 12-21 events): 21 of 27 tagged company-page posts got
+// one visitor within ten minutes of going up (median 24 s), always on Windows, who never clicked anything; many then
+// loaded up to three more pages in the same second. The YouTube rule misses it (one visitor, several pages). Posting
+// times are not known here, so the rule uses the date in the link tag (utm_content holds "linkedin" and a YYMMDD). A
+// visitor is the checker when: it arrived on a tag dated this UTC day or the day before; it was the first visitor on that
+// tag this day, on any system; every page view it made is from Windows; and it sent only the events in
+// LINKEDIN_CHECKER_EVENTS. Visitor ids are a daily hash of the IP address, so an id with a second system is kept.
+// Someone who clicks, downloads or buys is never dropped. The known cost: if the checker skips a post, a Windows reader
+// who comes first and clicks nothing is dropped. Pass the whole UTC day, never part of it, or "first" is wrong.
+const LINKEDIN_CHECKER_EVENTS = ["pageview", "promo_view"];
+export function linkedinTagDay(fc) {
+  const parts = String(fc || "").toLowerCase().split("-");
+  const d = parts.includes("linkedin") && parts.find((x) => /^\d{6}$/.test(x));
+  return d ? `20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4)}` : "";
+}
+export function linkedinCheckerVids(day, records) {
+  const dayBefore = new Date(Date.parse(`${day}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  const firstByTag = new Map();
+  const person = new Set();
+  for (const rec of records) {
+    if (!rec || !rec.vid || rec.synthetic) continue;
+    if (!LINKEDIN_CHECKER_EVENTS.includes(rec.type) || (rec.type === "pageview" && rec.os !== "windows")) person.add(rec.vid);
+    if (rec.type !== "pageview" || !isLinkedin(rec.ft)) continue;
+    const tagDay = linkedinTagDay(rec.fc);
+    if (tagDay !== day && tagDay !== dayBefore) continue;
+    const ts = Number(rec.ts) || 0;
+    const seen = firstByTag.get(rec.fc);
+    if (!seen || ts < seen.ts) firstByTag.set(rec.fc, { vid: rec.vid, ts });
+  }
+  return new Set([...firstByTag.values()].map((v) => v.vid).filter((vid) => !person.has(vid)));
+}
 const FUNNEL_MAPS = ["pageviewsByPath", "sendToMac", "trial", "trialSuspect", "freeDownload", "checkout", "os"];
 
 /**
@@ -258,6 +383,30 @@ export function etDate(ts) {
   return ET_FORMAT.format(new Date(ts));
 }
 
+// Quiet visits: one page view, no referrer, link tag or first-touch label, and nothing done on the page. One such visit
+// proves nothing, but a crowd of them does: from 2026-12-22 about 150 a day came from two countries that normally send a
+// handful, through browsers that pass BOT_RE. This only counts them, per "country|system|section". How many are more than usual
+// is judged against earlier days by the dashboard (traffic_crowd.py), where a normal level can be learned.
+const QUIET_EVENTS = ["pageview", "chat_shown", "promo_view"];   // what a page sends by itself
+/** One day's quiet visitors, { "SG|windows|guides": 12 }. The extension's own pages and excluded visitors are left out. */
+export function quietVisits(records, skip = new Set()) {
+  const byVid = new Map();
+  for (const rec of records) {
+    if (!rec || !rec.vid || rec.synthetic || skip.has(rec.vid) || rec.host === "app" || EXTERNAL_HOSTS.includes(normalizeHost(rec.host))) continue;
+    const v = byVid.get(rec.vid) || byVid.set(rec.vid, { cc: "", os: "", section: "", views: 0, quiet: true }).get(rec.vid);
+    if (!v.cc && /^[A-Z]{2}$/.test(rec.cc || "")) v.cc = rec.cc;
+    if (!v.os && rec.os) v.os = String(rec.os).replace(/[^a-z]/gi, "").slice(0, 12);
+    if (rec.type === "pageview") {
+      v.views++;
+      v.section = v.section || (/^\/([a-z0-9-]{1,40})(?:\/|$)/.exec(String(rec.path || "")) || [])[1] || "home";
+    }
+    if (!QUIET_EVENTS.includes(rec.type) || rec.refHost || rec.utm || rec.fc || (rec.ft && rec.ft !== "direct") || isExtensionPage(rec.path)) v.quiet = false;
+  }
+  const out = {};
+  for (const v of byVid.values()) if (v.quiet && v.views === 1) bump(out, `${v.cc || "??"}|${v.os || "none"}|${v.section}`);
+  return out;
+}
+
 export function dayPartial(day, records, hostFilter, opts = {}) {
   const p = {
     day, row: newDayRow(hostFilter), totals: newTotals(hostFilter), journeys: null,
@@ -268,8 +417,23 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   };
   const uniques = new Set();
   const visits = new Map();
+  const gameVisitors = new Set();
+  const scanner = youtubeScannerVids(records);
+  // Found once from the whole day and handed to the ET pieces below: in a piece, "first visitor" could be a reader.
+  const checker = opts.checker || linkedinCheckerVids(day, records);
   for (const rec of records) {
-    if (!rec) continue;
+    if (!rec || rec.synthetic) continue;   // the end-to-end probe's own records (functions/track.mjs) are never counted
+    if (rec.vid && (scanner.has(rec.vid) || checker.has(rec.vid))) { bump(p.excludedScanner, rec.type); continue; }
+    if (APP_COUNT_EVENTS.includes(rec.type)) {
+      const meta = String(rec.meta || "");
+      const am = APP_COUNT_META_RE.exec(meta);
+      if (!hostFilter && rec.host === "app" && am && !/:0\.0\.0$/.test(meta)) {
+        bump(p.appEvents, `${am[1]}:${rec.type}`);
+        const appField = APP_EVENT_FIELDS[rec.type];
+        if (appField && am[1] === "moderntex") { p.totals[appField]++; p.row[appField]++; }
+      }
+      continue;
+    }
     const recHost = normalizeHost(rec.host);
     if (hostFilter) {
       if (recHost !== hostFilter) continue;
@@ -289,6 +453,13 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
     p.totals.events++;
     if (rec.vid) uniques.add(rec.vid);
     if (rec.host) bump(p.byHost, rec.host);
+    // Distinct visitors per game per day (games review 2026-12-21): tells many players apart from a few heavy ones.
+    // Summed over a window it is visitor-days, not unique people.
+    if (rec.type === "pageview" && rec.vid && !String(rec.meta || "").startsWith("__")) {
+      const gm = GAME_PATH_RE.exec(rec.path || "");
+      const gk = gm && `${gm[1]}|${rec.vid}`;
+      if (gk && !gameVisitors.has(gk)) { gameVisitors.add(gk); bump(p.otherEventDetail, `game_visitor: ${gm[1]}`); }
+    }
     // Funnel by first-touch channel (analytics.js sends ft on pageviews, send-to-Mac requests, trial downloads and buy
     // clicks only).
     // Product-page views are the denominator for a channel's trial and buy rates; the path is kept for pageviews
@@ -337,6 +508,17 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
       }
     }
 
+    // In-app Buy presses (see appTrialSource). appTrialBuy: every landing from an in-app Buy link; appTrialBuyExpired:
+    // those from the expired-trial screen. appTrialCheckouts: checkout requests made from a tagged landing (the
+    // checkout_click analytics.js records on the request; /moderntex/buy/ sends it on load, /moderntex/ on Buy).
+    const appSrc = hostFilter ? "" : appTrialSource(rec);
+    if (appSrc && rec.type === "pageview") {
+      p.totals.appTrialBuy++; p.row.appTrialBuy++;
+      if (appSrc === "expired") { p.totals.appTrialBuyExpired++; p.row.appTrialBuyExpired++; }
+    } else if (appSrc && rec.type === "checkout_click") {
+      p.totals.appTrialCheckouts++; p.row.appTrialCheckouts++;
+    }
+
     if (rec.type === "pageview") {
       if (rec.vid && !hostFilter && typeof rec.path === "string") {
         const v = visits.get(rec.vid) || visits.set(rec.vid, []).get(rec.vid);
@@ -363,11 +545,11 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
       // measure is trial_download -> checkout_click -> a paid session.
       p.totals.trialDownloads++; p.row.trialDownloads++;
     } else if (rec.type === "ov_trial_download") {
-      // Outbound Veil trial DMG downloads (2026-10-04). A separate event type, not a second meta on
+      // Penpause trial DMG downloads (2026-10-04). A separate event type, not a second meta on
       // trial_download, so the ModernTex trial funnel above keeps counting only ModernTex.
       p.totals.ovTrialDownloads++; p.row.ovTrialDownloads++;
     } else if (rec.type === "lg_trial_download") {
-      // Legroom trial DMG downloads. Its own event type for the same reason as Outbound Veil'p.
+      // Legroom trial DMG downloads. Its own event type for the same reason as Penpause's.
       p.totals.lgTrialDownloads++; p.row.lgTrialDownloads++;
     } else if (rec.type === "kf_trial_download") {
       // Keyfeel trial DMG downloads. Its own event type, for the same reason.
@@ -433,11 +615,13 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
       // new event shows up here without another change to this file.
       bump(p.otherEvents, rec.type);
       if (rec.meta) bump(p.otherEventDetail, `${rec.type}: ${String(rec.meta).slice(0, 80)}`);
+      // House promo by the section it was shown on, so the games pages' share of clicks can be read on its own.
+      if (rec.type === "promo_click" || rec.type === "promo_seen") bump(p.otherEventDetail, `${rec.type}_from: ${sectionOf(rec.path)}`);
     }
   }
   p.row.uniques = uniques.size;
   if (opts.part) { p.vids = [...uniques]; return p; }
-  if (!hostFilter) p.journeys = journeysOf(visits);
+  if (!hostFilter) { p.journeys = journeysOf(visits); p.quiet = quietVisits(records, new Set([...scanner, ...checker])); }
   // The same day split by US Eastern date (2026-12-06): this UTC day's events fall on two ET dates, and the handler adds
   // the matching pieces of neighbouring UTC days. Each piece keeps its visitor ids so ET uniques are a union, not a sum.
   // Records without a time (none since track.mjs stamped ts) are counted in etNoTime instead of guessed.
@@ -452,7 +636,7 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   }
   p.et = {};
   for (const [d, recs] of byEt) {
-    const q = dayPartial(day, recs, hostFilter, { part: true });
+    const q = dayPartial(day, recs, hostFilter, { part: true, checker });
     p.et[d] = { row: q.row, vids: q.vids };
   }
   p.etNoTime = noTime;
@@ -465,13 +649,14 @@ const newFunnel = (extra) => ({ ...extra, pageviews: 0, pageviewsByPath: {}, sen
 /** Adds one day's partial into the running stats. Days are merged newest first, the order the old loop read them in. */
 function mergePartial(s, p, hostFilter) {
   s.byDay[p.day] = p.row;
+  if (p.appEvents && Object.keys(p.appEvents).length) s.appEventsByDay[p.day] = p.appEvents;
   for (const [d, e] of Object.entries(p.et || {})) {
     const acc = s.etAcc[d] || (s.etAcc[d] = { row: newDayRow(hostFilter), vids: new Set() });
     for (const [k, v] of Object.entries(e.row)) if (k !== "uniques") acc.row[k] = (acc.row[k] || 0) + v;
     for (const v of e.vids || []) acc.vids.add(v);
   }
   s.etNoTime += p.etNoTime || 0;
-  if (!hostFilter) s.journeysByDay[p.day] = p.journeys;
+  if (!hostFilter) { s.journeysByDay[p.day] = p.journeys; s.quietByDay[p.day] = p.quiet || {}; }
   for (const [k, v] of Object.entries(p.totals)) s.totals[k] += v;
   for (const m of COUNT_MAPS) addCounts(s[m], p[m]);
   for (const [ch, v] of Object.entries(p.funnelByChannel)) {
@@ -500,10 +685,11 @@ const READS_PER_DAY = 32;       // blob reads in flight per day: at most 96 in a
 // Every function dayPartial reaches and every constant it reads. tests/stats-day-cache.test.mjs checks that each
 // top-level function or constant named in dayPartial's source is listed here.
 export const FINGERPRINT_PARTS = () => [
-  dayPartial, etDate, JSON.stringify(ET_FORMAT.resolvedOptions()), newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, normalizeHost,
-  foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed,
-  JSON.stringify({ COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
-  ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source,
+  dayPartial, etDate, JSON.stringify(ET_FORMAT.resolvedOptions()), newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, appTrialSource, normalizeHost,
+  foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed, youtubeScannerVids, linkedinTagDay, linkedinCheckerVids, quietVisits,
+  JSON.stringify({ QUIET_EVENTS, SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, LINKEDIN_CHECKER_EVENTS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_COUNT_EVENTS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
+  ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, JSON.stringify(PAGE_KEYS), APP_COUNT_META_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
+  GAME_PATH_RE.source, sectionOf,
 ].map(String).join("\n");
 let fingerprint = "";
 export function aggregationFingerprint() {
@@ -544,6 +730,40 @@ async function readDay(store, cache, day, hostFilter, cacheable, errs) {
   return p;
 }
 
+// Event details kept in full in eventDetail (otherEventDetail is cut to the overall top 60, so small pages and buttons
+// drop out): Buddy chat, house promo, and the site click events the dashboard breaks down by button, game, app or target.
+export const EVENT_DETAIL_RE = /^(chat_|promo_|home_cta:|sticky_cta:|ball_lab_|game_start:|game_end:|game_visitor:|bio_link:|trial_email_offer:|mac_only_note:)/;
+
+const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + "T00:00:00Z"));
+
+/** The records journeys are read from: same exclusions as dayPartial (tests, link scanners, app counts, other sites). */
+export function journeyRecords(day, records) {
+  const drop = new Set([...youtubeScannerVids(records), ...linkedinCheckerVids(day, records)]);
+  return records.filter((rec) => rec && !rec.synthetic && !(rec.vid && drop.has(rec.vid)) && !APP_COUNT_EVENTS.includes(rec.type)
+    && !EXTERNAL_HOSTS.includes(normalizeHost(rec.host)) && !String(rec.meta || "").startsWith("__"));
+}
+async function journeysSection(store, days, through) {
+  const end = Date.parse(through + "T12:00:00Z");
+  const list = Array.from({ length: days }, (_, i) => new Date(end - i * 864e5).toISOString().slice(0, 10));
+  const errs = { days: 0, records: 0 };
+  const perDay = await mapLimit(list, 4, async (day) => {
+    let blobs;
+    try { blobs = ((await store.list({ prefix: `ev/${day}/` })) || {}).blobs || []; } catch (_) { errs.days += 1; return []; }
+    const records = await mapLimit(blobs, READS_PER_DAY, async (b) => {
+      try {
+        const rec = await store.get(b.key, { type: "json" });
+        if (!rec) errs.records += 1;
+        return rec;
+      } catch (_) { errs.records += 1; return null; }
+    });
+    return journeyRecords(day, records);
+  });
+  return {
+    generatedAt: new Date().toISOString(), days, through, readErrors: errs,
+    ...journeyReport(perDay.flat(), { kindOf: (p) => (isExtensionPage(p) ? "extension" : entryKind(p)), productOf }),
+  };
+}
+
 export default async function handler(request) {
   const url = new URL(request.url);
   const expected = Netlify.env.get("STATS_TOKEN");
@@ -572,6 +792,39 @@ export default async function handler(request) {
     }
   }
 
+  if (url.searchParams.get("section") === "behaviour") {
+    let bdays = parseInt(url.searchParams.get("days") || "7", 10);
+    if (!Number.isFinite(bdays) || bdays < 1) bdays = 7;
+    if (bdays > 90) bdays = 90;
+    const list = [];
+    const oneDay = url.searchParams.get("day");
+    if (oneDay !== null) {
+      if (!isDay(oneDay)) return json(400, { error: "bad_day" });
+      bdays = 1;
+      list.push(oneDay);
+    } else for (let i = 0; i < bdays; i++) list.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+    const errs = { days: 0, records: 0 };
+    try {
+      const pages = await readBehaviour(getStore({ name: BX_STORE, consistency: "strong" }), list, errs);
+      return json(200, { generatedAt: new Date().toISOString(), days: bdays, ...(oneDay ? { day: oneDay } : {}), grid: { cols: GRID_COLS, rows: GRID_ROWS }, ttfcBuckets: TTFC_BUCKETS, readErrors: errs, pages: reportPages(pages) });
+    } catch (_) {
+      return json(502, { error: "behaviour_unavailable" });
+    }
+  }
+
+  if (url.searchParams.get("section") === "journeys") {
+    let jdays = parseInt(url.searchParams.get("days") || "7", 10);
+    if (!Number.isFinite(jdays) || jdays < 1) jdays = 7;
+    if (jdays > 14) jdays = 14;           // raw events are read here (never cached: they carry the visitor code)
+    const through = url.searchParams.get("through") || new Date().toISOString().slice(0, 10);
+    if (!isDay(through)) return json(400, { error: "bad_through" });
+    try {
+      return json(200, await journeysSection(getStore("analytics"), jdays, through));
+    } catch (_) {
+      return json(502, { error: "journeys_unavailable" });
+    }
+  }
+
   // ?host=<host> returns only that host's records; without it, EXTERNAL_HOSTS are left out.
   const hostFilter = normalizeHost(url.searchParams.get("host"));
   if (url.searchParams.has("host") && !/^[a-z0-9.-]{1,80}$/.test(hostFilter)) return json(400, { error: "bad_host" });
@@ -579,6 +832,18 @@ export default async function handler(request) {
   let days = parseInt(url.searchParams.get("days") || "30", 10);
   if (!Number.isFinite(days) || days < 1) days = 30;
   if (days > 120) days = 120;
+  // ?through=YYYY-MM-DD ends the window on that UTC day instead of today, so a caller can ask for full days only
+  // (the dashboard's 7-day figures end yesterday; 2026-12-09). Without it the window ends today, as before.
+  const throughRaw = url.searchParams.get("through");
+  let through = null;
+  if (throughRaw !== null) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(throughRaw) || Number.isNaN(Date.parse(throughRaw + "T00:00:00Z")))
+      return json(400, { error: "bad_through" });
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const lag = Math.round((Date.parse(todayKey + "T00:00:00Z") - Date.parse(throughRaw + "T00:00:00Z")) / 86400000);
+    if (lag < 0 || lag > 120) return json(400, { error: "bad_through" });
+    through = throughRaw;
+  }
 
   const store = getStore("analytics");
   let cache = null;
@@ -590,7 +855,7 @@ export default async function handler(request) {
     byDay: {},
     funnelByChannel: {},
     funnelByContent: {},
-    journeysByDay: {},
+    journeysByDay: {}, quietByDay: {}, appEventsByDay: {},
     etAcc: {},
     etNoTime: 0,
     geo: { countries: {}, unknown: 0 },
@@ -604,8 +869,9 @@ export default async function handler(request) {
   // returned 502 at the 30 s limit on two of three calls (2026-12-02). Now finished days come from the cache (readDay)
   // and the rest are read DAY_CONCURRENCY days at a time. Partials are merged newest day first, the order the old loop
   // read them in, so key order, first-seen values and the response are byte-identical.
+  const end = through ? Date.parse(through + "T12:00:00Z") : now;
   const dayKeys = Array.from({ length: days },
-    (_, i) => new Date(now - i * 86400000).toISOString().slice(0, 10));
+    (_, i) => new Date(end - i * 86400000).toISOString().slice(0, 10));
   const cutoff = new Date(now - CACHE_MIN_AGE_DAYS * 86400000).toISOString().slice(0, 10);
   const errs = { days: 0, records: 0 };
   const partials = await mapLimit(dayKeys, DAY_CONCURRENCY,
@@ -613,11 +879,42 @@ export default async function handler(request) {
   if (errs.days || errs.records) console.error(`stats: could not read ${errs.days} day(s) and ${errs.records} record(s)`);
   for (const p of partials) if (p) mergePartial(s, p, hostFilter);
 
+  // App events from builds that send an id (schema version 2, lib/app-events.mjs) live under ev2/<app>/<event day>/<id>.
+  // They are added to the same per-app counts, by the day the event HAPPENED. This is read fresh on every request, not
+  // through the day cache, so an event that arrives up to LATE_ARRIVAL_DAYS late still lands on its own day.
+  // legacy = events from builds with no id (read above); instrumented = events from builds with an id.
+  let appEventShare = null;
+  if (!hostFilter) {
+    const legacy = Object.values(s.appEvents).reduce((a, n) => a + n, 0);
+    const recs = await readEventsV2(store, APP_SLUGS_ALL, new Set(dayKeys), errs);
+    let instrumented = 0;
+    for (const rec of recs) {
+      const day = new Date(rec.at || rec.ts).toISOString().slice(0, 10);
+      if (!APP_COUNT_EVENTS.includes(rec.type) || rec.synthetic || /:0\.0\.0$/.test(String(rec.meta || ""))) continue;
+      const am = APP_COUNT_META_RE.exec(String(rec.meta || ""));
+      if (!am || !dayKeys.includes(day)) continue;
+      instrumented++;
+      const k = `${am[1]}:${rec.type}`;
+      s.appEvents[k] = (s.appEvents[k] || 0) + 1;
+      const byDay = s.appEventsByDay[day] || (s.appEventsByDay[day] = {});
+      byDay[k] = (byDay[k] || 0) + 1;
+      const f = APP_EVENT_FIELDS[rec.type];
+      if (f && am[1] === "moderntex") {
+        s.totals[f]++;
+        if (s.byDay[day]) s.byDay[day][f]++;
+      }
+    }
+    appEventShare = { legacy, instrumented, instrumentedShare: legacy + instrumented ? Math.round((instrumented / (legacy + instrumented)) * 1000) / 1000 : null, lateArrivalDays: LATE_ARRIVAL_DAYS };
+  }
+
   return json(200, {
+    ...(through ? { through } : {}),
     generatedAt: new Date().toISOString(),
     // Present only when a day or record could not be read: the totals below are then short by that much.
     ...(errs.days || errs.records ? { readErrors: errs } : {}),
     ...(hostFilter ? { host: hostFilter } : { excludedHosts: s.excludedHosts }),
+    excludedScanner: s.excludedScanner,
+    ...(hostFilter ? {} : { quietByDay: Object.fromEntries(Object.entries(s.quietByDay).sort()) }),
     totals: s.totals,
     ...(hostFilter ? {
       byCountry: {
@@ -645,8 +942,15 @@ export default async function handler(request) {
     // Exact per-path counts, capped at 400 paths (see the pageview branch above).
     guideCardClicksByPath: Object.fromEntries(topN(s.guideCardClicksByPath, 400).map((x) => [x.key, x.count])),
     guidePageviewsByPath: Object.fromEntries(topN(s.guidePageviewsByPath, 400).map((x) => [x.key, x.count])),
+    // App counts per "<app>:<event>" (all of them, never cut) and per UTC day; see APP_COUNT_EVENTS.
+    appEvents: Object.fromEntries(Object.entries(s.appEvents).sort()),
+    appEventsByDay: Object.fromEntries(Object.entries(s.appEventsByDay).sort()),
+    ...(appEventShare ? { appEventTelemetry: appEventShare } : {}),
     otherEvents: topN(s.otherEvents, 50),
     otherEventDetail: topN(s.otherEventDetail, 60),
+    // Buddy chat and house promo events by meta, not cut to the overall top 60 (the dashboard's Buddy funnel and promo
+    // click rate need every page and every app, including the small ones).
+    eventDetail: topN(Object.fromEntries(Object.entries(s.otherEventDetail).filter(([k]) => EVENT_DETAIL_RE.test(k))), 300),
     byDay: Object.fromEntries(Object.entries(s.byDay).sort()),
     // The same rows by US Eastern date. An ET date is whole only when both UTC days it spans were read, so dates before
     // the oldest UTC day are left out (the newest one is today so far, as in byDay). uniques is the union of each

@@ -15,9 +15,9 @@ import logging
 logger = logging.getLogger(__name__)
 
 RESEND_API_URL = "https://api.resend.com/emails"
-FROM_ADDRESS = "MuscleOnGLP <guides@purplelink.llc>"
+FROM_ADDRESS = "Lift While You Lose <guides@purplelink.llc>"
 REVIEW_TO = "ben@purplelink.llc"
-SITE_ORIGIN = "https://getmuscleonglp.com"
+SITE_ORIGIN = "https://liftwhileyoulose.com"
 
 
 async def notify_new_guide(
@@ -57,7 +57,7 @@ async def notify_new_guide(
             RESEND_API_URL,
             headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
             json={"from": FROM_ADDRESS, "to": [REVIEW_TO], "reply_to": REVIEW_TO,
-                  "subject": f"[MuscleOnGLP] NEW PAID guide live: {title} — please review",
+                  "subject": f"[Lift While You Lose] NEW PAID guide live: {title} — please review",
                   "html": body, "text": text},
             timeout=30.0,
         )

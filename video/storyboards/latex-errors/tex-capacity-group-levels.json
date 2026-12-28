@@ -1,0 +1,47 @@
+{
+ "id": "tex-capacity-group-levels",
+ "series": "latex-errors-long",
+ "title": "Fix TeX capacity exceeded, cause 2: the same mistake inside a group",
+ "source": "https://purplelink.llc/latex-errors/tex-capacity-exceeded/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "scenes": [
+  {
+   "narration": "Cause two: the same mistake inside braces.",
+   "tag": "Cause 2 of 5",
+   "caption": "The same mistake inside a group."
+  },
+  {
+   "narration": "This time the log says grouping levels, and it names an internal LaTeX command. That command was only the one opening the group when the limit was reached. The real cause is the command of yours on the line below.",
+   "tag": "The log",
+   "caption": "The log names an internal command."
+  },
+  {
+   "narration": "The fix is the same as before. Save a copy of the original, and call the copy.",
+   "tag": "The fix",
+   "caption": "Save a copy first."
+  },
+  {
+   "narration": "Now it compiles.",
+   "tag": "Result",
+   "caption": "Now it compiles."
+  },
+  {
+   "narration": ""
+  }
+ ],
+ "end": {
+  "lines": [
+   "The full explanation: purplelink.llc/latex-errors",
+   "ModernTex flags this as you type. purplelink.llc/moderntex"
+  ]
+ },
+ "bumper": {
+  "open": 2.2,
+  "close": 2.5,
+  "xf": 0.4,
+  "intro": "assets/sting-intro.wav",
+  "outro": "assets/sting-outro.wav",
+  "note": "Purplelink LLC brand bumper at start and end; narration never overlaps the bumpers."
+ }
+}

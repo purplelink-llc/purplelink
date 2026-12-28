@@ -66,6 +66,11 @@ class FakeService:
         self.updates = []
         self.thumbs = []
         self.privacy = "public"      # what videos.list reports; insert and update change it
+        self.update_errors = []      # raised by videos.update, one per call, before it succeeds
+        self.stale_reads = 0         # how many videos.list reads after an update still report the old privacy
+        self.stale_left = 0
+        self.old_privacy = None
+        self.kept = {"embeddable": True, "publicStatsViewable": True, "license": "youtube"}
 
     def channels(self):
         svc = self
@@ -95,23 +100,39 @@ class FakeService:
                 svc.calls.append(("videos.insert", kw))
                 svc.inserts.append(kw)
                 svc.privacy = kw["body"]["status"]["privacyStatus"]
+                svc.kept.update({k: v for k, v in kw["body"]["status"].items() if k in svc.kept})
                 if svc.insert_error:
                     raise svc.insert_error
                 return Request(svc, kw["body"], kw["media_body"])
 
             def list(self, **kw):
                 svc.calls.append(("videos.list", kw))
+                privacy = svc.privacy
+                if svc.stale_left > 0:
+                    svc.stale_left -= 1
+                    privacy = svc.old_privacy
                 return Exec(lambda: {"items": [{
                     "id": kw["id"],
                     "snippet": {"channelId": svc.landed, "channelTitle": "Whoever"},
-                    "status": {"privacyStatus": svc.privacy, "selfDeclaredMadeForKids": False,
+                    "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False, **svc.kept,
                                "uploadStatus": "uploaded", "publishAt": "2026-12-01T00:00:00Z"}}]})
 
             def update(self, **kw):
                 svc.calls.append(("videos.update", kw))
                 svc.updates.append(kw)
-                svc.privacy = kw["body"]["status"]["privacyStatus"]
-                return Exec(lambda: {})
+
+                def run():
+                    if svc.update_errors:
+                        raise svc.update_errors.pop(0)
+                    st = kw["body"]["status"]
+                    svc.old_privacy, svc.stale_left = svc.privacy, svc.stale_reads
+                    svc.privacy = st["privacyStatus"]
+                    # as the real API does: a status update resets these three when they are left out
+                    svc.kept = {"embeddable": st.get("embeddable", False),
+                                "publicStatsViewable": st.get("publicStatsViewable", False),
+                                "license": st.get("license", "youtube")}
+                    return {}
+                return Exec(run)
         return V()
 
     def thumbnails(self):
@@ -146,9 +167,10 @@ class GuardCase(unittest.TestCase):
 
     def up(self, svc, channel="pixelhearth", kind="ambient", title="A title", **kw):
         kw.setdefault("notify", lambda m, title="": self.notes.append(m))
+        kw.setdefault("sleep", lambda s: None)
         return g.guarded_upload(channel, kind, self.video, title, registry=self.registry, service=svc,
                                 lock_path=self.dir / "lock", media_factory=lambda p, mt, **k: ("media", str(p), mt),
-                                sleep=lambda s: None, **kw)
+                                **kw)
 
 
 class Registry(GuardCase):
@@ -169,7 +191,7 @@ class Registry(GuardCase):
         self.assertIs(r["purplelink"]["confirmed"], True)
         self.assertIn("confirmed", r["pixelhearth"])
         self.assertEqual(r["pixelhearth"]["kinds"], ["ambient", "photo-quiz"])
-        self.assertEqual(r["purplelink"]["kinds"], ["howto", "howto-short", "product", "tutorial", "latex"])
+        self.assertEqual(r["purplelink"]["kinds"], ["howto", "howto-short", "product", "tutorial", "latex", "experiment-short"])
         self.assertEqual(r["pixelhearth"]["default_category"], "10")
         self.assertEqual(r["purplelink"]["default_category"], "28")
         self.assertNotEqual(r["pixelhearth"]["id"], PL_REAL)
@@ -310,6 +332,24 @@ class Uploading(GuardCase):
         self.assertNotIn("publishAt", svc.updates[-1]["body"]["status"])
         self.assertEqual(r["privacy"], "public")
 
+    def test_public_upload_stays_embeddable_with_public_stats(self):
+        # videos.update turns both off when they are omitted, which hid public API uploads from embeds until 2026-12-26
+        svc = FakeService()
+        self.up(svc, privacy="public")
+        self.assertIs(svc.inserts[0]["body"]["status"]["embeddable"], True)
+        self.assertEqual(svc.kept, {"embeddable": True, "publicStatsViewable": True, "license": "youtube"})
+
+    def test_making_an_existing_video_public_keeps_its_own_settings(self):
+        import datetime
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+        svc = FakeService(recent=[{"snippet": {"title": "A title", "publishedAt": now,
+                                               "resourceId": {"videoId": "EXISTING001"}}}])
+        svc.privacy = "private"
+        svc.kept = {"embeddable": False, "publicStatsViewable": True, "license": "creativeCommon"}
+        r = self.up(svc, privacy="public")
+        self.assertEqual((r["privacy"], svc.inserts), ("public", []))
+        self.assertEqual(svc.kept, {"embeddable": False, "publicStatsViewable": True, "license": "creativeCommon"})
+
     def test_wrong_channel_is_never_made_public(self):
         svc = FakeService(landed=PL)
         with self.assertRaises(g.ChannelGuardError):
@@ -377,6 +417,65 @@ class Uploading(GuardCase):
             return p
         svc.playlistItems = late
         self.assertEqual(self.up(svc)["id"], "GHOST000001")
+
+    def test_a_transient_forbidden_on_make_public_is_retried(self):
+        svc = FakeService()
+        svc.update_errors = [Exception("HttpError 403 forbidden"), Exception("HttpError 403 forbidden")]
+        waits = []
+        r = self.up(svc, privacy="public", sleep=waits.append)
+        self.assertEqual(r["privacy"], "public")
+        self.assertEqual(len(svc.updates), 3)
+        self.assertEqual(waits.count(g.PUBLISH_WAIT_SECONDS), 1)
+        self.assertEqual(waits.count(g.PUBLISH_WAIT_SECONDS * 2), 1)
+
+    def test_a_persistent_forbidden_still_fails_and_leaves_it_private(self):
+        svc = FakeService()
+        svc.update_errors = [Exception("HttpError 403 forbidden")] * g.PUBLISH_RETRIES
+        with self.assertRaises(Exception):
+            self.up(svc, privacy="public")
+        self.assertEqual(len(svc.updates), g.PUBLISH_RETRIES)
+        self.assertEqual(svc.privacy, "private")
+
+    def test_a_stale_privacy_read_after_make_public_is_read_again(self):
+        # 2026-12-28: 9RZrP_h9k6o read back "private" right after the update, and public a little later
+        for want in ("public", "unlisted"):
+            for stale in (1, 3):
+                with self.subTest(want=want, stale=stale):
+                    svc = FakeService()
+                    svc.stale_reads = stale
+                    waits = []
+                    r = self.up(svc, privacy=want, sleep=waits.append)
+                    self.assertEqual(r["privacy"], want)
+                    self.assertEqual(waits, [g.PRIVACY_WAIT_SECONDS] * stale)
+                    self.assertEqual(len(svc.updates), 1)      # read again, never sent again
+
+    def test_a_video_that_never_turns_public_reports_its_old_privacy_after_a_bounded_wait(self):
+        svc = FakeService()
+        svc.stale_reads = 10 ** 6
+        waits = []
+        r = self.up(svc, privacy="public", sleep=waits.append)
+        self.assertEqual(r["privacy"], "private")
+        self.assertEqual(sum(waits), 60)
+        self.assertEqual(svc.names().count("videos.list"), 1 + g.PRIVACY_READS)
+        self.assertEqual(len(svc.updates), 1)
+
+    def test_the_channel_check_still_runs_on_every_privacy_read(self):
+        svc = FakeService()
+        svc.stale_reads = 10 ** 6
+
+        def sleep(_seconds):
+            svc.landed = OTHER
+        with self.assertRaises(g.ChannelGuardError):
+            self.up(svc, privacy="public", sleep=sleep)
+        self.assertEqual(svc.privacy, "private")
+        self.assertEqual(len(self.notes), 1)
+
+    def test_a_quota_error_on_make_public_is_not_retried(self):
+        svc = FakeService()
+        svc.update_errors = [Exception("quotaExceeded")]
+        with self.assertRaises(Exception):
+            self.up(svc, privacy="public")
+        self.assertEqual(len(svc.updates), 1)
 
     def test_quota_errors_raise_the_cap_error(self):
         svc = FakeService(insert_error=Exception("The request cannot be completed because you have exceeded your quota. quotaExceeded"))

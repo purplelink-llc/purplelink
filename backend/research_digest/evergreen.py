@@ -32,7 +32,7 @@ from .topics import TOPICS, catalog_text
 logger = logging.getLogger(__name__)
 
 STORE_REL = "research/evergreen.json"
-SITE = "https://getmuscleonglp.com"
+SITE = "https://liftwhileyoulose.com"
 MAX_ENTRIES = 5            # per article, newest first; older ones roll off
 MAX_NEW_PER_ARTICLE = 2    # per week, so one busy topic cannot flood a page
 SECTION_START = "<!-- research-updates:start -->"

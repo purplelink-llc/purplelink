@@ -13,7 +13,7 @@
   },
   {
    "app": "outbound-veil",
-   "page": "https://purplelink.llc/outbound-veil/",
+   "page": "https://purplelink.llc/penpause/",
    "topics": "Personal information in what you paste or send: emails, AI chats, forms"
   },
   {
@@ -78,5 +78,5 @@
   "paper-review",
   "scholar-utility-belt"
  ],
- "next": 2
+ "next": 5
 }

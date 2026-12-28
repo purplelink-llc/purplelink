@@ -3,8 +3,8 @@
  "app": "outbound-veil",
  "title": "Find Social Security numbers in text on Mac before you send it (grep fix)",
  "short_title": "Check a note for Social Security numbers before you paste it",
- "url": "purplelink.llc/outbound-veil",
- "page": "https://purplelink.llc/outbound-veil/",
+ "url": "purplelink.llc/penpause",
+ "page": "https://purplelink.llc/penpause/",
  "voice": "en-GB-SoniaNeural",
  "rate": "-4%",
  "sources": [
@@ -88,12 +88,12 @@
   },
   {
    "type": "app",
-   "name": "Outbound Veil",
+   "name": "Penpause",
    "line": "Checks the text field you are typing in, on your Mac, and redacts each finding to a placeholder.",
-   "url": "purplelink.llc/outbound-veil",
+   "url": "purplelink.llc/penpause",
    "img": "site/assets/outbound-veil-screens/redacted.webp",
    "icon": "site/assets/outbound-veil-icon.webp",
-   "narration": "Outbound Veil is a menu bar app that checks the text field you are typing in for personal information, including names, phone numbers and Social Security numbers, on your Mac. It works in Notes, Messages, and the ChatGPT prompt box in Chrome. Redact all turns each finding into a labelled placeholder. It will miss some things, so read before you send. There is a free seven day trial."
+   "narration": "Penpause is a menu bar app that checks the text field you are typing in for personal information, including names, phone numbers and Social Security numbers, on your Mac. It works in Notes, Messages, and the ChatGPT prompt box in Chrome. Redact all turns each finding into a labelled placeholder. It will miss some things, so read before you send. There is a free seven day trial."
   }
  ],
  "thumbs": {
@@ -112,7 +112,7 @@
   },
   "C": {
    "kind": "product",
-   "name": "Outbound Veil",
+   "name": "Penpause",
    "line": "Redact before you send",
    "img": "site/assets/outbound-veil-screens/redacted.webp",
    "icon": "site/assets/outbound-veil-icon.webp",

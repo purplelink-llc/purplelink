@@ -3,8 +3,18 @@
 //
 // Run with: node --experimental-test-module-mocks --test netlify/tests/sales-optional-reads-logged.test.mjs
 
-import { test, beforeEach } from "node:test";
+import { test, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
+
+// Thank-you page answers (netlify/lib/heard.mjs) for the two paid sessions below.
+let blobsDown = false;
+mock.module("@netlify/blobs", { namedExports: { getStore: () => ({
+  get: async () => null,
+  list: async () => {
+    if (blobsDown) throw new Error("blobs down");
+    return { blobs: [{ key: "reddit/cs_live_later0000001" }, { key: "friend/cs_live_older0000001" }, { key: "nope/cs_live_x" }] };
+  },
+}) } });
 
 globalThis.Netlify = { env: { get: (k) => ({ STATS_TOKEN: "tok-123", STRIPE_SECRET_KEY: "sk_test_x", BACKEND_WEBHOOK_SECRET: "b" })[k] } };
 
@@ -18,6 +28,14 @@ globalThis.fetch = async (url, init = {}) => {
     stripeSignals.push(init.signal);
     if (u.includes("/balance?") || u.endsWith("/balance")) {
       return mode === "fail" ? new Response("err", { status: 500 }) : Response.json({ available: [{ amount: 5 }], pending: [] });
+    }
+    if (mode === "orders" && u.includes("/checkout/sessions")) {
+      const s = (id, extra) => ({ id, payment_status: "paid", created: 1797800000, amount_total: 999, currency: "usd", metadata: { product: "keyfeel" }, ...extra });
+      return Response.json({ has_more: false, data: [
+        s("cs_live_later0000001"),
+        s("cs_live_older0000001", { custom_fields: [{ key: "heard", dropdown: { value: "search" } }] }),
+        s("cs_live_none00000001"),
+      ] });
     }
     return Response.json({ data: [], has_more: false });
   }
@@ -49,4 +67,20 @@ test("healthy reads: values present, nothing logged, every Stripe call has a tim
   assert.deepEqual(errors, []);
   assert.ok(stripeSignals.length > 0);
   for (const s of stripeSignals) assert.ok(s instanceof AbortSignal);
+});
+
+test("heard: the payment-page answer first, then the thank-you page answer, else null", async () => {
+  mode = "orders";
+  const by = Object.fromEntries((await call()).ledger.map((p) => [p.id, p.heard]));
+  assert.deepEqual(by, { cs_live_later0000001: "reddit", cs_live_older0000001: "search", cs_live_none00000001: null });
+});
+
+test("heard store unreadable: still 200, answers null, logged", async () => {
+  mode = "orders"; blobsDown = true;
+  try {
+    const by = Object.fromEntries((await call()).ledger.map((p) => [p.id, p.heard]));
+    assert.equal(by.cs_live_later0000001, null);
+    assert.equal(by.cs_live_older0000001, "search");
+    assert.ok(errors.some((e) => /sales: heard answers unavailable/.test(e)), errors.join("\n"));
+  } finally { blobsDown = false; }
 });

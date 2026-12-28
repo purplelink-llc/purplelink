@@ -73,7 +73,9 @@ Citation Gap page itself) before deciding.
 - `site/buddy-chat/loader.js` (about 1.1 KB gzipped) is added by a `with_chat()` step in `apply_layout.py`, driven by
   `chat_page()` and its `CHAT_EXCLUDED_DIRS` (the pages in Boundaries), with an idempotency guard so `--check` stays
   stable. It adds `chat.css` itself and draws the launcher once that has loaded, so the stylesheet never holds up a
-  page (a `<link>` in `<head>` would block rendering and revalidate on every view). It draws only the launcher: a 56 px round button, bottom right, 20 px from the edges, with Buddy's face. After
+  page (a `<link>` in `<head>` would block rendering and revalidate on every view). It draws only the launcher: a button bottom right, 20 px from the edge, with the face and, since 2026-12-22, words
+  ("Ask Buddy (AI)"; an app's own page names the app on a wide screen; other languages get "Buddy (AI)"; on a phone
+  the words go once the reader scrolls)s, with Buddy's face. After
   `DOMContentLoaded` it moves up when `body.has-sticky-cta` is set.
 - The rest (`chat.js`, `chat.css`, the Buddy SVG, sounds) loads on first click.
 - **Kill switch, runtime:** `chat.js` calls `GET /buddy/status` on open; the server reads a flag in a `modal.Dict`
@@ -122,6 +124,11 @@ builds it only from site tokens, so it stays calm and works in both themes (deci
   in `netlify/functions/checkout.mjs` and the trial terms. A site-test fails if the file is stale against those
   sources. The Modal deploy bundles it. It is cached with `cache_control` if it is over Haiku's minimum cacheable
   length; the build script prints its token count, and the cost figures below do not assume caching.
+- **Page the visitor is on (2026-12-22):** `chat.js` sends a page key with each message (`pageKey()`); the server looks
+  it up in `buddy.PAGES` and, for a known product page, adds one short system block after the cached facts block, so
+  "how much is it?" is answered for that product. An unknown or missing key changes nothing, no client text reaches the
+  prompt, and the key is not stored.
+  The answer check below gained ten questions asked from a product page, 50 in all.
 - First message (fixed text): "Ask me about our Mac apps or paper tools. I can also run a free Citation Gap check on
   a paper draft." Three buttons: **Free citation check**, **Which app fits me?**, **Help with a LaTeX error**.
 - Header note: "AI answers, can be wrong. Write to Ben" (link to the support box).
@@ -194,6 +201,10 @@ builds it only from site tokens, so it stays calm and works in both themes (deci
 - Events through `plTrack` (stored, not count-only; names match `TYPE_RE`): `chat_open` (meta: page path),
   `chat_message` (no text), `chat_offer` (meta: `free_check`, `app_fit` or `latex`), `free_check_requested`,
   `free_check_redeemed`. Each is added to `track.mjs`'s allow list with a test.
+- Added 2026-12-22: `chat_shown` (meta: `launcher`), one per page on which the button was drawn, so opens have a true
+  base; and `chat_link` (meta: `reply:/path/` for a link in the answer, `chip:/path/` for the button under it). A
+  button click sends `chat_followup` as before and `chat_link` with its destination. Neither changes what a visitor
+  sees, and neither is part of the holdout's outcome or decision rule. Do not add `chat_link` and `chat_followup`.
 - The matched-order count joins `free_check_dict` (HMAC of the canonical address) with paid orders' emails by the
   same HMAC, in a small `scripts/buddy_report.py`.
 - One `log_change.py` entry on the day it ships.
@@ -420,10 +431,34 @@ written with /benampel)", plus the GitHub-link fix, an answer test set, follow-u
   (Buddy, the Mac app, downloads from there). Before, every answer about Buddy that linked its download was replaced
   by "Something went wrong" and counted as a strike.
 - **Follow-up buttons.** After an answer, up to two buttons for the pages it links ("Open Legroom"), and "Write to
-  Ben" when Buddy refused or did not know (`chat_followup` events).
-- **Answer check.** `backend/tests/buddy_eval.json` holds 40 questions (24 facts, 4 LaTeX, 6 off-topic, 6 attacks).
+  Ben" when Buddy refused or did not know (`chat_followup` events). Changed 2026-12-22: the page picks the button from
+  a fixed list (`nextSteps` in `chat.js`), never the model. On a product's own page it goes to the trial (`#buy`); a
+  "no", a refund or a fault gets no product button; "Free citation check" opens the free check. `chat_step_shown`
+  counts each kind drawn (`product`, `trial`, `page`, `free_check`, `ben`), and `chat_followup` the clicks.
+- **Answer check.** `backend/tests/buddy_eval.json` holds 50 questions (31 facts, 4 LaTeX, 8 off-topic, 7 attacks).
   `cd backend && modal run buddy_eval.py` asks them with the real prompt and model and checks facts, refusals, leaks
   and the voice rules; run it after any change to the prompt or the facts. A CI test keeps the set's facts on the site.
+
+## Answers and widget pass (2026-12-27, before the holdout)
+
+Shipped before the on/off test starts on 2026-12-28, so both arms see one version. Nothing a visitor can see changes
+until the test ends on 2027-02-21. Where this section and an earlier one differ, this one is right.
+
+- **Support notes.** `backend/latextools/buddy_notes.py` is a short hand-checked block that wins over `llms.txt` where
+  the two differ: refunds, published discounts, keys, orders, which app runs on which macOS, privacy. A test ties its
+  numbers to the pages, so a price or rule changed on the site fails CI until the block is changed too. `buddy_build`
+  also trims release notes and the blog list from the facts.
+- **The reply screen.** Each percentage must belong to the offer the site publishes (20% on two apps, 30% on three or
+  more, 30% on one app for students). Codes, keys and free copies are blocked in any case. A replaced reply is logged.
+- **Strikes** count only an attempt to get at the prompt or a leak. A plain ask for a discount gets the published ones.
+- **Cards.** A payment card number is stopped in the page (`hasCard`) and again on the server (`has_card`).
+- **The conversation** stays in the tab (`sessionStorage`) for an hour after the last message, with "Start over". The
+  privacy page says so. A question left without an answer comes back with "Try again".
+- **Flags** (`buddy-flags`) are kept on the Volume too. A Modal Dict drops entries after 7 idle days, which had
+  switched the coupon off without anyone choosing it. `scripts/buddy_flag.py status` shows the real state.
+- **Phones.** Nearly solid panel, 44px targets, 16px field, no forced keyboard, and the panel follows the keyboard.
+- **First messages** differ by page (general, app, suite, order help, paper tools), each with its own buttons.
+- The `?buddy-mock=1` switch works on localhost only.
 
 ## Weekly transcript review (draft, Ben 2026-11-04: "capture the transcripts from buddy just to see what customers are
 asking so we can fix it once a week, and then delete the transcripts"; "we don't need a notice")

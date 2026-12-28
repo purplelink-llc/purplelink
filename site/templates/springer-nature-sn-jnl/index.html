@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Springer Nature LaTeX Template (sn-jnl): Options, Pitfalls</title>
-    <meta name="description" content="A minimal sn-jnl skeleton, the class options that set the reference style, and why a Springer Nature build that works locally fails on upload.">
+    <title>sn-jnl.cls: Springer Nature LaTeX template setup</title>
+    <meta name="description" content="Where to get sn-jnl.cls and the .bst files, a minimal skeleton, the options that set the reference style, and why a local build fails on upload.">
     <link rel="canonical" href="https://purplelink.llc/templates/springer-nature-sn-jnl/">
     <meta property="og:title" content="Springer Nature LaTeX template (sn-jnl)">
     <meta property="og:description" content="A minimal sn-jnl skeleton for Springer Nature journals, the reference-style class options, and the upload pitfalls.">
@@ -30,12 +30,8 @@
           "url": "https://purplelink.llc/templates/springer-nature-sn-jnl/",
           "mainEntityOfPage": "https://purplelink.llc/templates/springer-nature-sn-jnl/",
           "inLanguage": "en",
-          "author": {
-            "@id": "https://purplelink.llc/about/#person"
-          },
-          "publisher": {
-            "@id": "https://purplelink.llc/#organization"
-          },
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-11-19",
           "dateModified": "2026-11-19",
           "image": "https://purplelink.llc/assets/og/templates.png"
@@ -73,7 +69,6 @@
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/motion.css">
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
     <script src="/buddy-chat/loader.js" defer></script>
@@ -104,6 +99,7 @@
       </div>
 
       <article class="post-body">
+        <p><strong>Checked December 27, 2026:</strong> Springer Nature's main websites have been offline since December 24, 2026 because of a <a href="https://casrai.org/news/springer-nature-cybersecurity-incident-nature-websites-offline-2026" rel="noopener">cybersecurity incident</a>, and its template page does not open. You can get the same template from <a href="https://www.overleaf.com/latex/templates/springer-nature-latex-template/gsvvftmrppwq" rel="noopener">Overleaf</a>. If you have a deadline, contact the journal's editor. You should also check your journal's submission link, because some journals use a separate system (e.g., Editorial Manager).</p>
         <p>Springer Nature publishes a general LaTeX template for its journals. Its class is <code>sn-jnl</code>, and the current package is the <a href="https://www.springernature.com/gp/authors/campaigns/latex-author-support" rel="noopener">December 2024 version</a>. The same template is on <a href="https://www.overleaf.com/latex/templates/springer-nature-latex-template/gsvvftmrppwq" rel="noopener">Overleaf</a>. CTAN does not list an <code>sn-jnl</code> package, so a standard TeX Live install does not include the class. Download it from Springer Nature or Overleaf and keep it in your project folder.</p>
         <p>The template is not a full guide for authors. Check the journal's own instructions for length, structure and reference rules.</p>
 
@@ -186,7 +182,7 @@ Summary.
           <li><a href="/tools/latex-to-pdf/">Compile LaTeX to PDF online</a> (free). Upload the .tex file or a .zip of the project and get the PDF back, compiled with pdfLaTeX or XeLaTeX. It is useful for a clean build on a machine that is not yours. Include <code>sn-jnl.cls</code> and the <code>.bst</code> file in the zip.</li>
           <li><a href="/tools/bib-validator/">BibTeX validator</a> (free): flags missing required fields, duplicate keys, dead DOIs and entries that do not match a real paper. It runs in the browser.</li>
           <li><a href="/tools/anonymity-check/">Anonymity Check</a> ($2): scans the manuscript for author names, institutions, grant numbers, self-citation patterns and author-owned URLs before a double-blind submission.</li>
-          <li><a href="/tools/paper-review/">Paper Review</a> (from $14): seven AI reviewers read the manuscript for methods, statistics and the editor's view, and every reference is checked against CrossRef.</li>
+          <li><a href="/tools/paper-review/">Paper Review</a> (from $14): seven AI reviewers read the manuscript for methods, statistics and the editor's view, and the references are checked against CrossRef.</li>
           <li><a href="/tools/word-counter/">Word counter</a> (free): word counts per section, with and without references, for abstract and length limits.</li>
         </ul>
 
@@ -223,7 +219,7 @@ Summary.
         <ul>
           <li><a href="/guides/fix-bibtex-errors/">Fix common BibTeX errors</a></li>
           <li><a href="/guides/check-manuscript-word-limit/">Check a manuscript's word limit</a></li>
-          <li><a href="/guides/camera-ready-checklist/">Camera-ready manuscript checklist</a></li>
+          <li><a href="/guides/pre-submission-checklist-before-submitting/">Camera-ready manuscript checklist</a></li>
           <li><a href="/format/">Reference formats by venue</a></li>
           <li><a href="/templates/">All LaTeX templates by venue</a></li>
           <li><a href="/format/references-for-nature/">Nature reference format</a></li>
@@ -260,7 +256,7 @@ Summary.
           <p class="footer-head">Products</p>
           <ul>
             <li><a href="/moderntex/">ModernTex</a></li>
-            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
             <li><a href="/vitae/">Vitae</a></li>
             <li><a href="/legroom/">Legroom</a></li>
             <li><a href="/keyfeel/">Keyfeel</a></li>
@@ -270,6 +266,7 @@ Summary.
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>
@@ -311,7 +308,7 @@ Summary.
             <li><a href="/press/">Press</a></li>
             <li><a href="/photography/">Photography</a></li>
             <li><a href="/support/">Support</a></li>
-            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="/contact/">Contact</a></li>
             <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
             <li><a href="/privacy/">Privacy</a></li>
             <li><a href="/terms/">Terms</a></li>

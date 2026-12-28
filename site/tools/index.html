@@ -7,6 +7,7 @@
     <title>LaTeX Tools and AI Paper Review for Academics | Purplelink</title>
     <meta name="description" content="Free in-browser LaTeX, citation and conversion tools for academics, plus pay-per-use AI manuscript checks from $2. The free tools never store your files.">
     <link rel="canonical" href="https://purplelink.llc/tools/">
+    <link rel="alternate" type="application/atom+xml" title="Purplelink free tools" href="https://purplelink.llc/tools/feed.xml">
     <meta property="og:title" content="LaTeX Tools and AI Paper Review for Academics">
     <meta property="og:description" content="LaTeX, citation, and AI manuscript tools for academics. Free in-browser utilities plus a paid Paper Review red team. Free tools never store your files.">
     <meta property="og:type" content="website">
@@ -91,7 +92,7 @@
             {
               "@type": "Question",
               "name": "Do you store my files?",
-              "acceptedAnswer": { "@type": "Answer", "text": "For the free tools: no. A file sits in a temporary folder on our server only while the result is built, then it is deleted, and contents are not logged. A few tools run entirely in your browser and never upload anything. For the paid Paper Review tool: your manuscript is sent to Anthropic's Claude API, which retains inputs for 30 days for abuse monitoring (not for training). Purplelink itself does not retain the manuscript or the resulting review after delivery." }
+              "acceptedAnswer": { "@type": "Answer", "text": "For the free tools: no. A file sits in a temporary folder on our server only while the result is built, then it is deleted, and contents are not logged. A few tools run entirely in your browser and never upload anything. For the paid Paper Review tool: your manuscript is sent to Anthropic's Claude API. Anthropic keeps API inputs for up to 30 days for abuse monitoring, or longer if they are flagged for a policy violation, and does not train on them. Purplelink itself does not retain the manuscript or the resulting review after delivery." }
             },
             {
               "@type": "Question",
@@ -157,6 +158,7 @@
               <li><a href="#grp-submit"><span>Before you submit</span><span class="tix-count">6</span></a></li>
               <li><a href="#grp-premium"><span>AI review, paid</span><span class="tix-count">8</span></a></li>
               <li><a href="#grp-images"><span>Convert files</span><span class="tix-count">22</span></a></li>
+              <li><a href="#grp-social"><span>Video and social</span><span class="tix-count">1</span></a></li>
               <li><a href="#grp-privacy"><span>Files and privacy</span><span class="tix-count">5</span></a></li>
               <li><a href="#grp-util"><span>Utilities</span><span class="tix-count">3</span></a></li>
               <li><a href="#grp-apps"><span>Mac apps</span><span class="tix-count">2</span></a></li>
@@ -229,6 +231,11 @@
                 <p>Reading-order Markdown and JSON from a PDF, with tables, math as LaTeX and figure captions.</p>
                 <span class="tool-meta"><span class="tool-card-price">Free</span></span>
               </a></li>
+              <li><a class="tool-card" href="/tools/lecture-video-to-slides/">
+                <h3>Lecture Video to Slides PDF</h3>
+                <p>Find the slide changes in a lecture video and save the slides as a PDF.</p>
+                <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
+              </a></li>
             </ul>
           </section>
 
@@ -255,6 +262,11 @@
                 <h3>Citation Generator</h3>
                 <p>Look up a DOI, ISBN or arXiv ID and get APA, MLA, Chicago or IEEE.</p>
                 <span class="tool-meta"><span class="tool-card-price">Free</span></span>
+              </a></li>
+              <li><a class="tool-card" href="/tools/pdf-citation-generator/">
+                <h3>PDF Citation Generator</h3>
+                <p>Drop a paper's PDF and get its APA, MLA, Chicago or IEEE citation.</p>
+                <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
               </a></li>
               <li><a class="tool-card" href="/tools/reference-converter/">
                 <h3>Reference Converter</h3>
@@ -293,6 +305,11 @@
                 <p>Embedded and Type 3 fonts, page size, margins and metadata of an accepted paper&#8217;s final PDF.</p>
                 <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
               </a></li>
+              <li><a class="tool-card" href="/tools/arxiv-latex-cleaner/">
+                <h3>arXiv LaTeX Cleaner</h3>
+                <p>Remove comments, \todo notes, build files and unused figures from a LaTeX project before arXiv.</p>
+                <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
+              </a></li>
               <li><a class="tool-card" href="/tools/reproducibility-checker/">
                 <h3>Replication Package Checker</h3>
                 <p>README sections, random seeds, absolute paths and missing data files in a replication zip.</p>
@@ -313,7 +330,7 @@
               <span class="tix-feature-copy">
                 <span class="tool-card-lg-price">From $14</span>
                 <h3>Paper Review</h3>
-                <span class="tix-feature-text">Seven AI reviewers read your manuscript before a journal does: methods, statistics, data integrity, equations, the literature, the numbers and the editor&#8217;s view. Every reference is checked against Crossref. You get a Markdown report and an annotated PDF.</span>
+                <span class="tix-feature-text">Seven AI reviewers read your manuscript before a journal does: methods, statistics, data integrity, equations, the literature, the numbers and the editor&#8217;s view. References are checked against Crossref. You get a Markdown report and an annotated PDF.</span>
                 <span class="tool-card-lg-cta">Start a review <span aria-hidden="true">&rarr;</span></span>
               </span>
               <figure class="frame-browser tix-feature-shot" data-url="purplelink.llc/tools/paper-review/sample/">
@@ -321,6 +338,11 @@
               </figure>
             </a>
             <ul class="tix-list">
+              <li><a class="tool-card" href="/tools/wording-review/">
+                <h3>Wording Review</h3>
+                <p>Find stock phrases and padding in a draft, with a plain fix for each.</p>
+                <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
+              </a></li>
               <li><a class="tool-card" href="/tools/response-review/">
                 <h3>Response to Reviewers</h3>
                 <p>Red-team your reply letter before it goes back to the editor.</p>
@@ -334,11 +356,6 @@
               <li><a class="tool-card" href="/tools/anonymity-check/">
                 <h3>Anonymity Check</h3>
                 <p>Find what would break double-blind review before a desk editor does.</p>
-                <span class="tool-meta"><span class="tool-card-price">$2</span></span>
-              </a></li>
-              <li><a class="tool-card" href="/tools/cover-letter/">
-                <h3>Cover Letter</h3>
-                <p>A first-pass cover letter from your abstract and target journal, for you to edit and sign.</p>
                 <span class="tool-meta"><span class="tool-card-price">$2</span></span>
               </a></li>
               <li><a class="tool-card" href="/tools/paper-review/revision/">
@@ -488,6 +505,18 @@
             </ul>
           </section>
 
+          <section class="tools-section tix-group" aria-labelledby="grp-social">
+            <h2 class="tools-section-heading" id="grp-social">Video and social</h2>
+            <p class="tools-section-intro">Check a frame against the TikTok, Reels and Shorts interface before you post, in your browser.</p>
+            <ul class="tix-list">
+              <li><a class="tool-card" href="/tools/caption-safe-zone-checker/">
+                <h3>Caption Safe-Zone Checker</h3>
+                <p>See where TikTok, Reels and Shorts cover a vertical frame, with a warning when a face or caption sits underneath.</p>
+                <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
+              </a></li>
+            </ul>
+          </section>
+
           <section class="tools-section tix-group" aria-labelledby="grp-privacy">
             <h2 class="tools-section-heading" id="grp-privacy">Files and privacy</h2>
             <p class="tools-section-intro">PDF housekeeping, and checks for what a file or a transcript gives away.</p>
@@ -539,9 +568,29 @@
                 <p>Light up keys on a MacBook layout, count the keys held at once and hear recorded keyboard sounds.</p>
                 <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
               </a></li>
+              <li><a class="tool-card" href="/tools/keyboard-sound-test/">
+                <h3>Keyboard Sound Test</h3>
+                <p>Type in a box and hear four synthesized keyboard sounds: clicky, tactile, linear and soft.</p>
+                <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
+              </a></li>
               <li><a class="tool-card" href="/tools/stock-keyword-cleaner/">
                 <h3>Stock Photo Keyword Cleaner</h3>
                 <p>Lowercase and de-duplicate stock photo keywords, then fit them to each agency&#8217;s limits.</p>
+                <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
+              </a></li>
+              <li><a class="tool-card" href="/tools/stock-keyword-checker/">
+                <h3>Stock Keyword Checker</h3>
+                <p>Check a stock photo title and keywords against Adobe Stock or Shutterstock: count, title length, repeats, plurals, order and symbols.</p>
+                <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
+              </a></li>
+              <li><a class="tool-card" href="/tools/alt-text-generator/">
+                <h3>Alt Text Generator</h3>
+                <p>Write alt text for one image with a guided checklist, then copy it as HTML or Markdown.</p>
+                <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
+              </a></li>
+              <li><a class="tool-card" href="/tools/ar-glasses-text-test/">
+                <h3>AR Glasses Text Test</h3>
+                <p>A full-screen test page for text clarity on AR glasses used as a Mac display: sizes, weights, contrast, thin lines and edges.</p>
                 <span class="tool-meta"><span class="tool-card-price">Free</span><span class="tool-where">In your browser</span></span>
               </a></li>
             </ul>
@@ -579,7 +628,7 @@
           <section class="tool-faq tix-faq">
             <h2>Frequently asked questions</h2>
             <details><summary>Are these tools free?</summary><div class="faq-body">The LaTeX and citation utilities are free with no account and no install. The only rate limit is a daily fair-use cap. The Paper Review tool is paid (from $14 per review).</div></details>
-            <details><summary>Do you store my files?</summary><div class="faq-body">For the free tools: no. A file sits in a temporary folder on our server only while the result is built, then it is deleted. File contents are not logged. For the paid Paper Review tool, your manuscript is sent to Anthropic&#8217;s Claude API, which retains inputs for 30 days for abuse monitoring (not for training). Purplelink itself does not retain the manuscript or the resulting review after delivery. See the Paper Review page for full details.</div></details>
+            <details><summary>Do you store my files?</summary><div class="faq-body">For the free tools: no. A file sits in a temporary folder on our server only while the result is built, then it is deleted. File contents are not logged. For the paid Paper Review tool, your manuscript is sent to Anthropic&#8217;s Claude API. Anthropic keeps API inputs for up to 30 days for abuse monitoring, or longer if they are flagged for a policy violation, and does not train on them. Purplelink itself does not retain the manuscript or the resulting review after delivery. See the Paper Review page for full details.</div></details>
             <details><summary>Do I need to install anything?</summary><div class="faq-body">No. Every tool runs in your browser, some against a hosted backend. No LaTeX installation, account or sign-up is needed.</div></details>
           </section>
 
@@ -616,7 +665,7 @@
           <p class="footer-head">Products</p>
           <ul>
             <li><a href="/moderntex/">ModernTex</a></li>
-            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
             <li><a href="/vitae/">Vitae</a></li>
             <li><a href="/legroom/">Legroom</a></li>
             <li><a href="/keyfeel/">Keyfeel</a></li>
@@ -626,6 +675,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>
@@ -667,7 +717,7 @@
             <li><a href="/press/">Press</a></li>
             <li><a href="/photography/">Photography</a></li>
             <li><a href="/support/">Support</a></li>
-            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="/contact/">Contact</a></li>
             <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
             <li><a href="/privacy/">Privacy</a></li>
             <li><a href="/terms/">Terms</a></li>

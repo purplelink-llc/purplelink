@@ -16,10 +16,10 @@
 // If `live` is true but a fact is missing or malformed, the page stays switched off
 // and logs why to the console, so a half-filled launch cannot sell anything.
 window.LENSCRIB_LAUNCH = {
-  live: false,
-  version: "",
-  sizeMb: "",
-  released: ""
+  live: true,
+  version: "1.1.0",
+  sizeMb: "18",
+  released: "2026-12-26"
 };
 
 (function () {

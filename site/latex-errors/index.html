@@ -30,9 +30,7 @@
       "url": "https://purplelink.llc/latex-errors/",
       "mainEntityOfPage": "https://purplelink.llc/latex-errors/",
       "inLanguage": "en",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": {
         "@type": "Organization",
         "name": "Purplelink LLC",
@@ -138,6 +136,78 @@
           "position": 15,
           "name": "Infinite glue shrinkage found",
           "url": "https://purplelink.llc/latex-errors/infinite-glue-shrinkage/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 16,
+          "name": "Underfull \\hbox",
+          "url": "https://purplelink.llc/latex-errors/underfull-hbox/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 17,
+          "name": "Missing number, treated as zero",
+          "url": "https://purplelink.llc/latex-errors/missing-number/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 18,
+          "name": "Unicode character not set up",
+          "url": "https://purplelink.llc/latex-errors/unicode-character/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 19,
+          "name": "Missing { inserted",
+          "url": "https://purplelink.llc/latex-errors/missing-brace-inserted/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 20,
+          "name": "Missing \\endcsname inserted",
+          "url": "https://purplelink.llc/latex-errors/missing-endcsname/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 21,
+          "name": "Not in outer par mode",
+          "url": "https://purplelink.llc/latex-errors/not-in-outer-par-mode/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 22,
+          "name": "Something's wrong--perhaps a missing \\item",
+          "url": "https://purplelink.llc/latex-errors/missing-item/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 23,
+          "name": "Dimension too large",
+          "url": "https://purplelink.llc/latex-errors/dimension-too-large/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 24,
+          "name": "Token not allowed in a PDF string",
+          "url": "https://purplelink.llc/latex-errors/hyperref-token-not-allowed/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 25,
+          "name": "Unknown graphics extension",
+          "url": "https://purplelink.llc/latex-errors/unknown-graphics-extension/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 26,
+          "name": "Option clash for package",
+          "url": "https://purplelink.llc/latex-errors/option-clash/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 27,
+          "name": "Double subscript",
+          "url": "https://purplelink.llc/latex-errors/double-subscript/"
         }
       ]
     },
@@ -199,7 +269,6 @@
     <link rel="stylesheet" href="/motion.css">
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
     <script src="/buddy-chat/loader.js" defer></script>
 </head>
   <body>
@@ -271,12 +340,24 @@ and I'll forget about whatever was undefined.</code></pre>
         <ul>
           <li><a href="/latex-errors/citation-undefined/">Citation `x' undefined</a>: LaTeX found a \cite key with no bibliography entry to match on this run, so the PDF shows a question mark where the citation should be.</li>
           <li><a href="/latex-errors/overfull-hbox/">Overfull \hbox</a>: TeX could not break a paragraph without letting one line stick out past the right margin. The number in the message says by how much.</li>
+          <li><a href="/latex-errors/underfull-hbox/">Underfull \hbox</a>: TeX had to stretch the spaces in a line further than it likes, so the line looks loose. The number in the message, the badness, says how far.</li>
+          <li><a href="/latex-errors/missing-number/">Missing number, treated as zero</a>: TeX needed a number or a length and found something else. It puts in a zero and keeps going, so the first error is often followed by a second one.</li>
+          <li><a href="/latex-errors/unicode-character/">Unicode character not set up</a>: pdfLaTeX read a character it has no definition for. The message names the character and its code, so you can find it and replace it.</li>
+          <li><a href="/latex-errors/missing-brace-inserted/">Missing { inserted</a>: TeX needed an opening brace and found something else, so it put one in. It then has to close that brace, so a second error follows.</li>
+          <li><a href="/latex-errors/missing-endcsname/">Missing \endcsname inserted</a>: A command turned up inside a name that LaTeX builds from your text, such as the key in a \ref. The error often arrives with more errors, and TeX sometimes gives up.</li>
+          <li><a href="/latex-errors/not-in-outer-par-mode/">Not in outer par mode</a>: A figure or table was started inside a box, a table cell or another float, where LaTeX cannot place it. The float is dropped and two more errors often follow.</li>
+          <li><a href="/latex-errors/missing-item/">Something's wrong--perhaps a missing \item</a>: A list holds text that no \item began, or nothing at all. It is one error, and the line it names is often the end of the list.</li>
+          <li><a href="/latex-errors/dimension-too-large/">Dimension too large</a>: A length, a scale or a coordinate went past the largest size TeX can hold, about 5.76 metres. TeX uses the largest size it can and carries on.</li>
+          <li><a href="/latex-errors/hyperref-token-not-allowed/">Token not allowed in a PDF string</a>: A heading or title holds math, a citation or a footnote that cannot go into a PDF bookmark, so hyperref leaves it out. It is a warning, and the PDF is still written.</li>
+          <li><a href="/latex-errors/unknown-graphics-extension/">Unknown graphics extension</a>: \includegraphics met a file name whose ending pdfLaTeX does not read. A wrong path can cause it too, which makes the message misleading.</li>
+          <li><a href="/latex-errors/option-clash/">Option clash for package</a>: TeX loaded a package a second time with options the first load did not have, and could not apply them. The message points at \begin{document}, not at the line that caused it.</li>
+          <li><a href="/latex-errors/double-subscript/">Double subscript</a>: One symbol was given two subscripts, as in x_i_j, and TeX cannot tell how to nest them. Adding braces fixes it. A macro that already ends in a subscript is a common hidden cause.</li>
         </ul>
 
         <h2>Where your editor shows the log</h2>
         <p>Every editor keeps the full log somewhere, and most also show a summary with one entry per message.</p>
         <ul>
-          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Typeset &rsaquo; Next Issue</strong> (&#8984;') steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
           <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
           <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line.</li>
           <li><strong>A terminal</strong>: the same text is printed as TeX runs, and the complete log is in the <code>.log</code> file next to your source.</li>
@@ -310,6 +391,8 @@ and I'll forget about whatever was undefined.</code></pre>
           <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
           <li><a href="/templates/">LaTeX templates by venue</a></li>
           <li><a href="/guides/fix-bibtex-errors/">How to fix common BibTeX errors</a></li>
+          <li><a href="/guides/fix-latex-errors-with-ai/">Fix LaTeX errors with AI: what to send and what to check</a></li>
+          <li><a href="/moderntex/mcp/">ModernTex Check, a free MCP server that checks LaTeX projects</a></li>
           <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
         </ul>
       </nav>
@@ -342,7 +425,7 @@ and I'll forget about whatever was undefined.</code></pre>
           <p class="footer-head">Products</p>
           <ul>
             <li><a href="/moderntex/">ModernTex</a></li>
-            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
             <li><a href="/vitae/">Vitae</a></li>
             <li><a href="/legroom/">Legroom</a></li>
             <li><a href="/keyfeel/">Keyfeel</a></li>
@@ -352,6 +435,7 @@ and I'll forget about whatever was undefined.</code></pre>
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>
@@ -393,7 +477,7 @@ and I'll forget about whatever was undefined.</code></pre>
             <li><a href="/press/">Press</a></li>
             <li><a href="/photography/">Photography</a></li>
             <li><a href="/support/">Support</a></li>
-            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="/contact/">Contact</a></li>
             <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
             <li><a href="/privacy/">Privacy</a></li>
             <li><a href="/terms/">Terms</a></li>

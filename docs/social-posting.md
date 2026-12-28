@@ -39,7 +39,15 @@ pre-approval. Code: `backend/socialpost/daily/`. Run by hand with `social.py dai
    posts and tools (first added to `origin/main` within 7 days, present in the live sitemap), Purplelink YouTube videos
    (`video/howto/ledger.json`, title confirmed by YouTube's public oEmbed). An evergreen backlog fills the list: the
    most visited guides, tools and blog posts over 90 days (stats function `?days=90` `topPaths`, owner token sent as the
-   header `x-stats-token`, never in a URL), or the sitemap when the stats are down.
+   header `x-stats-token`, never in a URL), or the sitemap when the stats are down. **App pages** (since 2026-12-17)
+   join that backlog as `evergreen:app:<slug>`: every paid Mac app in the live `llms.txt` (a `### Name (macOS)` section
+   whose Pricing line gives a one-time dollar price, with a root-level page; free apps, the Suite and planned products
+   are skipped) that is also in the live sitemap. They sit outside the traffic top-N and take a fixed weight
+   (`evergreen_app_weight`, default 0.85 on the 0.5 to 1.0 evergreen scale), so they beat any page under 70% of the
+   top page's visits and lose only to the very top ones; with the 21-day repeat rule each app comes round about every
+   2 to 3 weeks. Template `From the studio: {title}`; the facts are the page's description plus one price line from
+   `llms.txt` ("It has a free 7-day trial, then $9.99 once." or "It costs $9.99 once."), which goes out alone when the
+   description does not fit (Bluesky).
 2. **Score** = importance by kind (release 1.0, guide 0.8, video 0.65, blog 0.6, tool 0.5, evergreen 0.3) x freshness
    (halves every 3 days) x learned kind and format multipliers (start at 1.0) minus 0.15 per same-kind post in the last
    7 days. The same item is not posted again on a platform within 21 days; the same kind is not picked more than 3 days in a row. The repeat rule sees every post the accounts made, not only the pipeline's: rows of `Outreach/OUTREACH-LOG.md` with status "posted", every posted queue result, and a small private `~/.purplelink/social/history-extra.json` for a post nobody logged (`[{"date": "2026-10-18", "platforms": ["linkedin"], "text": "vitae 1.4.0 launch"}]`). A release matches by product and version, a page by its URL path, a video by its id. A platform an item is blocked on is served by the next-best candidate, so each network still gets one post a day (at most 2 items a day).
@@ -72,12 +80,13 @@ pre-approval. Code: `backend/socialpost/daily/`. Run by hand with `social.py dai
 6. **Notification:** the engine sends one notification per item with the post links. Informational only.
 
 **Standing approval limits.** Only the daily pipeline writes it, only for items with `source: social-daily`, and only
-for LinkedIn, Bluesky, Threads and Mastodon. `social.py approve` is still Ben's. X is never covered. A hand edit after
+for LinkedIn, Bluesky, Threads and Mastodon. Three other writers hold their own standing approvals, each limited to its own
+source (studio notes, the Instagram and Facebook Reels, and the One Dollar daily text below). `social.py approve` is still Ben's. X is never covered. A hand edit after
 approval voids it like any approval. Reddit stays manual.
 
 **Mastodon is posted as Ben.** mastodon.social bans accounts that post only AI-generated content; the profile bio
 discloses AI help, and Ben decided on 2026-10-18 to pre-approve Mastodon text written in his own voice. There is one
-template per kind (release, guide, blog, tool, video, evergreen) in first person, plain declaratives, and the gate
+template per kind (release, guide, blog, tool, video, evergreen, including app pages) in first person, plain declaratives, and the gate
 rejects Mastodon text that breaks the rules of his `benampel` writing skill: "Moreover", "Furthermore", "Notably" and
 the other AI words in that skill, "not just/not only", copula avoidance ("serves as"), participial tails
 (", highlighting ..."), rhetorical questions, semicolons and any sentence over 30 words. The remaining risk is the
@@ -102,6 +111,32 @@ reported so a weak column shows up in the weekly brief and can be changed by han
 
 **Pause:** `social.py pause` (creates `~/.purplelink/social/PAUSE`; nothing queues or posts) and `social.py resume`.
 `launchctl bootout gui/$(id -u)/com.purplelink.social-daily` stops the pick job.
+
+## One Dollar daily text post (standing approval, 2026-12-16)
+
+Ben said yes in chat on 2026-12-16 to a daily text post for the One Dollar series on the LinkedIn company page, Bluesky,
+Threads and Mastodon (the videos go to YouTube Shorts, Instagram and the Facebook Page through
+`video/one-dollar-daily/post_daily.py`, which is a separate path). Recorded as
+`approved_by: "ben (standing, 2026-12-16, one-dollar-daily)"` plus the content hash. Only `socialpost/onedollar.py` writes it
+(`items.approve_onedollar_standing`), only for `source: one-dollar-daily`, only for those four platforms;
+`approval_valid` refuses it for anything else (Facebook, Instagram, X and Reddit are not covered) and a hand edit voids it.
+
+- **One item a day, built from the frozen episode.** `social.py onedollar EPISODE_DIR` reads the episode's `episode.json`, never
+  the live site. Each text leads with the fixed line ("Day N of trying to make a million dollars, one dollar at a time."),
+  says what the day was, gives the snapshot's visitors, gifts and net (truncated to the cent, never rounded up), the
+  current gift milestone ("1 of 100 gifts") and that this is a company, not a charity (Mastodon in first person). House
+  voice rules apply to all four, Ben's voice rules to Mastodon, and every platform's length limit is checked with its
+  tagged link (`utm_campaign=one-dollar-daily`, one `utm_content` per platform).
+- **It refuses** a simulated episode, an episode that is not in the series history (a dry-run build), a day that is not
+  today, a second item for the same day, and anything while `social.py pause` or `~/.purplelink/one-dollar-daily/PAUSE` is in
+  place. Paused and already-queued runs exit 0 so the launcher does not retry them.
+- **Its own slot.** It is scheduled for 18:30 ET (two minutes from now if that has passed), nine hours after the daily
+  ranked pick. `daily.pipeline.platforms_used_today` skips `one-dollar-daily` items, so the pipeline's "a post is already
+  scheduled today" rule does not count it and the daily post is not skipped.
+- **Dry run.** `social.py onedollar EPISODE_DIR --dry-run` prints the four texts with their links and the gate's verdict.
+  `run_day.sh` runs the queue step after the video posters; it is independent of them.
+- **Promises.** The video and the posts promise nothing to donors: no prize, draw, charity, return or perk. The only
+  target is the visible gift milestone (100, then 1,000, 10,000 and so on). "Gift", never "donation".
 
 ## Studio notes (standing approval, 2026-11-03)
 

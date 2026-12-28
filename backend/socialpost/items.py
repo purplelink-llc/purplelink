@@ -45,7 +45,13 @@ FB_STANDING_SOURCES = ("instagram-reel",)
 STUDIO_STANDING_BY = "ben (standing, 2026-11-03)"
 STUDIO_STANDING_PLATFORMS = ("linkedin", "bluesky", "mastodon")
 STUDIO_STANDING_SOURCE = "studio-note"
+# Ben's standing yes (2026-12-16, in chat) for the One Dollar daily text post: LinkedIn company page, Bluesky, Threads and
+# Mastodon, only items socialpost.onedollar builds from a real (non-simulated) episode's snapshot. Not Facebook, X or Reddit.
+OD_STANDING_BY = "ben (standing, 2026-12-16, one-dollar-daily)"
+OD_STANDING_PLATFORMS = ("linkedin", "bluesky", "threads", "mastodon")
+OD_STANDING_SOURCE = "one-dollar-daily"
 STANDING = {STANDING_BY: (STANDING_PLATFORMS, (STANDING_SOURCE,)),
+            OD_STANDING_BY: (OD_STANDING_PLATFORMS, (OD_STANDING_SOURCE,)),
             STUDIO_STANDING_BY: (STUDIO_STANDING_PLATFORMS, (STUDIO_STANDING_SOURCE,)),
             IG_STANDING_BY: (IG_STANDING_PLATFORMS, IG_STANDING_SOURCES),
             FB_STANDING_BY: (FB_STANDING_PLATFORMS, FB_STANDING_SOURCES)}
@@ -176,7 +182,7 @@ class Item:
             if bad:
                 return False, f"standing approval does not cover {', '.join(bad)}; Ben approves those by hand"
             if m.get("source") not in sources:
-                who = {STANDING_BY: "the daily pipeline", STUDIO_STANDING_BY: "socialpost.studio"}.get(m["approved_by"], "socialpost.instagram")
+                who = {STANDING_BY: "the daily pipeline", STUDIO_STANDING_BY: "socialpost.studio", OD_STANDING_BY: "socialpost.onedollar"}.get(m["approved_by"], "socialpost.instagram")
                 return False, f"standing approval only covers items {who} built"
         if m.get("approved_hash") != self.content_hash():
             return False, "content changed after approval; approve it again"
@@ -435,6 +441,17 @@ def approve_standing(item: Item, cfg: dict) -> None:
     if item.meta.get("source") != STANDING_SOURCE:
         raise ValueError("standing approval only covers items built by the daily pipeline")
     approve(item, cfg, STANDING_BY)
+
+
+def approve_onedollar_standing(item: Item, cfg: dict) -> None:
+    """Approve the One Dollar daily text post under Ben's 2026-12-16 standing yes: LinkedIn company page, Bluesky, Threads and
+    Mastodon only, and only an item socialpost.onedollar built (source one-dollar-daily). Same checks and hash as approve()."""
+    bad = [p for p in item.platforms if p not in OD_STANDING_PLATFORMS]
+    if bad:
+        raise ValueError(f"the One Dollar standing approval does not cover {', '.join(bad)}")
+    if item.meta.get("source") != OD_STANDING_SOURCE:
+        raise ValueError("the One Dollar standing approval only covers items built by socialpost.onedollar")
+    approve(item, cfg, OD_STANDING_BY)
 
 
 def approve_studio_standing(item: Item, cfg: dict) -> None:

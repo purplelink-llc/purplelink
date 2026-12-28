@@ -1,6 +1,6 @@
 """Write the weekly roundup into a local checkout of the site repo.
 
-Option-B publishing: the Modal job clones the getmuscleonglp.com repo, calls
+Option-B publishing: the Modal job clones the liftwhileyoulose.com repo, calls
 write_into() to render the post + rebuild the hub + update the manifest and
 sitemap on disk, then commits and deploys the whole directory via the Netlify
 CLI (which bundles the functions). No Netlify git-connection / Pro plan needed,
@@ -11,12 +11,14 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
+import sys
 
 from .models import WeeklyDigest
 from .renderer import POST_ROBOTS, render_post_html, render_hub_html
 
 MANIFEST_REL = "research/index.json"
-HUB_URL = "https://getmuscleonglp.com/research/"
+HUB_URL = "https://liftwhileyoulose.com/research/"
 
 
 def bump_lastmod(xml: str, loc: str, date: str) -> str:
@@ -35,7 +37,7 @@ def _url_block(loc: str, date: str, freq: str, prio: str) -> str:
 
 
 _POST_ENTRY = re.compile(
-    r"[ \t]*<url>\s*<loc>https://getmuscleonglp\.com/research/\d{4}-\d{2}-\d{2}/</loc>.*?</url>\n?", re.S)
+    r"[ \t]*<url>\s*<loc>https://liftwhileyoulose\.com/research/\d{4}-\d{2}-\d{2}/</loc>.*?</url>\n?", re.S)
 _POST_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _ROBOTS_META = re.compile(r'<meta name="robots" content="[^"]*">')
 
@@ -73,6 +75,15 @@ def noindex_posts(site_dir: str) -> int:
     return changed
 
 
+def refresh_chrome(site_dir: str) -> bool:
+    """Give every page the site's current nav and footer. Runs the site repo's
+    own _build/chrome.py, so a redesign there needs no change here."""
+    if not os.path.exists(os.path.join(site_dir, "_build", "chrome.py")):
+        return False
+    subprocess.run([sys.executable, "_build/chrome.py"], cwd=site_dir, check=True)
+    return True
+
+
 def write_into(site_dir: str, digest: WeeklyDigest) -> list[dict]:
     """Render the digest into a checkout at site_dir. Returns the manifest."""
     mpath = os.path.join(site_dir, MANIFEST_REL)
@@ -99,4 +110,5 @@ def write_into(site_dir: str, digest: WeeklyDigest) -> list[dict]:
         if new != xml:
             open(smp, "w").write(new)
     noindex_posts(site_dir)
+    refresh_chrome(site_dir)
     return manifest

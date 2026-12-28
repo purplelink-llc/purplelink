@@ -88,7 +88,7 @@ test("the checkout refund sentence matches the Lenses section of /terms/ word fo
   let bare = li;
   for (let prev = ""; prev !== bare; ) { prev = bare; bare = bare.replace(/<[^>]*>/g, ""); }
   const text = bare.replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, " ").trim();
-  assert.equal(msg, text);
+  assert.equal(msg, `${text} Prices include any applicable tax.`);
 });
 
 test("Lenses is a custom bundle part, and the Suite line names it", async () => {
@@ -97,7 +97,7 @@ test("Lenses is a custom bundle part, and the Suite line names it", async () => 
   assert.equal(stripeParams().get("metadata[apps]"), "panely,lenses");
   calls.length = 0;
   await post({ product: "app-suite" });
-  assert.match(stripeParams().get("line_items[0][price_data][product_data][name]"), /Née, Lenses, ModernPaper and Vitae Plus for life/);
+  assert.match(stripeParams().get("line_items[0][price_data][product_data][name]"), /Née, Lenses, ModernPaper and Vitae for life/);
 });
 
 // ---- delivery ----

@@ -30,7 +30,7 @@ import os
 from latextools.papercheck import (
     _anthropic_message,
     _call_json_findings,
-    _string_overlap,
+    _title_overlap,
     _TRUNCATION_NOTE,
     DEFAULT_MODEL,
     PaperStructure,
@@ -56,31 +56,38 @@ REVISION_REVIEW_MAX_OUTPUT_TOKENS = 12_000
 
 
 # ---------------------------------------------------------------------------
-# Cover Letter Generator  ($3 add-on)
+# Cover Letter Checklist ($2): a checklist and outline, never the letter itself
 # ---------------------------------------------------------------------------
 
-_COVER_LETTER_SYSTEM = """You are a senior academic helping the author draft
-a journal cover letter for their manuscript. The letter must:
+_COVER_LETTER_SYSTEM = """You are a senior academic helping an author plan the cover letter they will
+write themselves for a journal submission. You do NOT write the letter. You give a checklist and an outline the
+author fills in, in their own words.
 
-- Be 200-350 words.
-- Open with the manuscript title and the journal it's being submitted to.
-- State the central claim in one sentence.
-- Explain in two-three sentences why this work fits THIS journal — drawing
-  on the journal's stated scope and the manuscript's positioning.
-- Briefly summarise the methodology and the most significant result.
-- Affirm originality (not under review elsewhere; manuscript content has
-  not been previously published).
-- Suggest 2-3 potential reviewers IF the abstract makes their expertise
-  obvious — otherwise omit this paragraph entirely rather than invent
-  names. NEVER list reviewers you can't justify.
-- Close with the author's contact name as a placeholder
-  '[Corresponding Author Name]' and signature placeholder.
+Output, in plain text with these four headings in this order:
+
+CHECKLIST
+6-8 short "[ ] ..." lines the letter must cover for THIS manuscript and journal: title and journal named, the
+central claim, fit with the journal's scope, method and main result, originality statement (not published, not under
+review elsewhere), any declarations the journal is likely to ask for (funding, conflicts, data availability), and
+suggested reviewers only if the journal asks for them.
+
+OUTLINE
+One numbered line per paragraph (4-5 paragraphs). Each line says what that paragraph should do and which facts from
+the abstract belong in it, as a note to the author (for example "2. Fit: tie the study of X to the journal's stated
+interest in Y"). Never write the paragraph itself, and never write a sentence the author could paste as is.
+
+FACTS TO USE
+3-5 bullet points quoting or paraphrasing the specific facts from the abstract the author should mention (sample,
+method, key number, scope). Only facts that are in the abstract.
+
+CHECK BEFORE YOU SEND
+3-4 bullet points of things to verify against the full manuscript and the journal's author guidelines.
 
 Constraints:
+- Never write a salutation, a closing, a signature or any full letter paragraph.
+- Never invent reviewer names, affiliations, numbers or claims that are not in the abstract.
 - No emojis, no superlatives ("groundbreaking", "novel"), no hype.
-- Hedge confidence claims. Don't oversell.
-- Output ONLY the cover letter text. No preamble, no markdown headers, no
-  meta commentary. Use plain prose with paragraph breaks.
+- Output ONLY the four sections. No preamble, no markdown symbols other than "[ ]", numbers and "-" bullets.
 """
 
 
@@ -90,7 +97,7 @@ async def run_cover_letter(
     journal_name: str,
     custom_note: str = "",
 ) -> dict:
-    """Generate a draft cover letter for journal submission.
+    """Build a cover-letter checklist and outline the author writes from (never the letter itself).
 
     All free-text inputs are sanitized + wrapped in untrusted-content
     fences before being embedded in the prompt.
@@ -107,7 +114,7 @@ async def run_cover_letter(
     )
     if note_clean:
         user_text += _safety.wrap_user_content(note_clean, "author_note") + "\n\n"
-    user_text += "Draft the cover letter now."
+    user_text += "Write the checklist and outline now."
 
     truncated: list[bool] = []
     try:
@@ -123,7 +130,7 @@ async def run_cover_letter(
         logger.exception("cover letter generation failed")
         return {"status": "error", "text": ""}
     if truncated:
-        # Never hand over a letter that stops mid-sentence as if it were finished.
+        # Never hand over an outline that stops mid-line as if it were finished.
         logger.warning("cover letter hit the output limit")
         return {"status": "error", "text": ""}
     return {"status": "ok", "text": raw.strip()}
@@ -183,10 +190,13 @@ async def run_anonymity_check(
     title = structure.title or "(not extracted)"
     abstract = structure.abstract or ""
     body = structure.body or ""
+    # Acknowledgements and author notes often follow the reference list.
+    appendix = getattr(structure, "appendix", "") or ""
     user_text = (
         _safety.wrap_user_content(title, "manuscript_title") + "\n"
         + _safety.wrap_user_content(abstract, "abstract") + "\n\n"
         + _safety.wrap_user_content(body, "manuscript_body") + "\n\n"
+        + (_safety.wrap_user_content(appendix, "manuscript_appendix") + "\n\n" if appendix else "")
         + "Scan for anonymity leaks and output the JSON array now."
     )
     try:
@@ -274,7 +284,7 @@ async def _verify_gap_candidate(client, gap: dict) -> dict:
             params={
                 "query.bibliographic": hint[:200],
                 "rows": "1",
-                "select": "title,DOI,author,issued",
+                "select": "title,subtitle,DOI,author,issued",
                 "mailto": "ben@purplelink.llc",
             },
             headers={
@@ -291,8 +301,7 @@ async def _verify_gap_candidate(client, gap: dict) -> dict:
         if not items:
             return {**gap, "verification": {"status": "not_found"}}
         item = items[0]
-        found_title = (item.get("title") or [""])[0]
-        confidence = _string_overlap(hint.lower(), found_title.lower())
+        confidence, found_title = _title_overlap(hint, item)
         return {
             **gap,
             "verification": {

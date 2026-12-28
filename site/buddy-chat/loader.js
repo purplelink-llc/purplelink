@@ -38,6 +38,24 @@
     "</svg>";
   window.__buddyFace = FACE;
 
+  // Words on the button (2026-12-22): a face alone does not say what it opens. An app's own page names the app; pages
+  // in other languages get the short form, since only the English is written.
+  var APPS = {
+    "moderntex": "ModernTex", "penpause": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel",
+    "tapefolio": "Tapefolio", "panely": "Panely", "summonly": "Summonly", "lenscrib": "Lenscrib", "nee": "Née",
+    "modernpaper": "ModernPaper", "suite": "the Mac Suite", "lenses": "Lenses", "vitae": "Vitae"
+  };
+  function words() {
+    try { // chat.js keeps this tab's conversation for an hour, so the button says it is still there
+      var kept = JSON.parse(sessionStorage.getItem("buddy-chat-tab") || "null");
+      if (kept && Date.now() - kept.at < 3600000 && /^en\b/i.test(document.documentElement.lang || "en")) return "Continue chat (AI)";
+    } catch (e) {}
+    if (!/^en\b/i.test(document.documentElement.lang || "en")) return "Buddy (AI)";
+    if (window.matchMedia && window.matchMedia("(max-width: 760px)").matches) return "Ask Buddy (AI)"; // room for one line
+    var m = /^\/([a-z-]+)\/(?:index\.html)?$/.exec(location.pathname);
+    return m && APPS.hasOwnProperty(m[1]) ? "Ask about " + APPS[m[1]] + " (AI)" : "Ask Buddy (AI)";
+  }
+
   function start() {
     var css = document.createElement("link");
     css.rel = "stylesheet";
@@ -46,15 +64,65 @@
     document.head.appendChild(css);
   }
 
+  // One event per page on which the button was really drawn, so opens have a true base to be read against. It says
+  // nothing about who saw it. analytics.js may still be loading, and a page loaded ahead of a click is not a visit yet.
+  function countShown() {
+    try {
+      if (document.prerendering) { document.addEventListener("prerenderingchange", countShown, { once: true }); return; }
+      if (window.plTrack) { window.plTrack("chat_shown", "launcher"); return; }
+      window.addEventListener("load", function () { if (window.plTrack) window.plTrack("chat_shown", "launcher"); }, { once: true });
+    } catch (e) {}
+  }
+
   function draw() {
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "bc-launcher";
-    btn.setAttribute("aria-label", "Open chat with Buddy");
+    btn.setAttribute("aria-label", "Ask Buddy (AI)");
     btn.setAttribute("aria-haspopup", "dialog");
     btn.innerHTML = FACE;
     if (document.body.classList.contains("has-sticky-cta")) btn.classList.add("bc-above-cta");
     document.body.appendChild(btn);
+    countShown();
+
+    // Pages mark a tap-to-play area with data-buddy-avoid (Ball Lab's canvas). While a quarter of it is on screen the
+    // launcher steps aside, so taps meant for the toy do not open the chat (2026-12-08: half of all opens were there).
+    // Any error here leaves the launcher drawn as before.
+    try {
+      var avoid = document.querySelectorAll("[data-buddy-avoid]");
+      if (avoid.length && "IntersectionObserver" in window) {
+        var seen = new Set();
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) { if (en.isIntersecting) seen.add(en.target); else seen.delete(en.target); });
+          btn.classList.toggle("bc-tucked", seen.size > 0);
+        }, { threshold: 0.25 });
+        avoid.forEach(function (n) { io.observe(n); });
+      }
+    } catch (e) {}
+
+    // The words, and the same words as the accessible name. On a phone they would cover the text being read, so once
+    // the reader scrolls only the face stays (chat.css). Any error here leaves the face, which still opens the chat.
+    try {
+      var label = document.createElement("span");
+      label.className = "bc-words";
+      label.textContent = words();
+      btn.appendChild(label);
+      btn.setAttribute("aria-label", label.textContent);
+      var onScroll = function () { btn.classList.toggle("bc-scrolled", window.scrollY > 240); };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    } catch (e) {}
+
+    // Fetch the panel's script as soon as someone reaches for the button, so the first click opens it at once. This is
+    // only our own static file: no session starts and nothing is counted until the click.
+    var warm = function () {
+      if (warm.done || window.BuddyChat) return;
+      warm.done = true;
+      var l = document.createElement("link");
+      l.rel = "preload"; l.as = "script"; l.href = BASE + "chat.js";
+      document.head.appendChild(l);
+    };
+    ["pointerenter", "focus", "touchstart"].forEach(function (t) { btn.addEventListener(t, warm, { passive: true }); });
 
     var loading = false;
     btn.addEventListener("click", function () {
@@ -64,6 +132,7 @@
       var s = document.createElement("script");
       s.src = BASE + "chat.js";
       s.onload = function () { window.BuddyChat.toggle(btn); };
+      s.onerror = function () { loading = false; s.remove(); }; // the next click tries again
       document.head.appendChild(s);
     });
   }

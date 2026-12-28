@@ -17,6 +17,7 @@
  * Not here: subscriptions (Stripe offers no recovery URL for them) and ModernTex seats (the price depends on the
  * seat count, so one stated price would be wrong).
  */
+import { ownedProducts } from "./bundles.mjs";
 import { POSTAL_ADDRESS, FROM_ADDRESS, REPLY_TO, emailHash, unsubscribeUrl } from "./followup.mjs";
 
 /**
@@ -26,21 +27,24 @@ import { POSTAL_ADDRESS, FROM_ADDRESS, REPLY_TO, emailHash, unsubscribeUrl } fro
  */
 export const RECOVERY_PRODUCTS = Object.freeze({
   "moderntex":                  { name: "ModernTex", price: "$19.99", cents: 1999, kind: "app" },
-  "outbound-veil":              { name: "Outbound Veil", price: "$29.99", cents: 2999, kind: "app" },
+  "outbound-veil":              { name: "Penpause", price: "$29.99", cents: 2999, kind: "app" },
   "legroom":                    { name: "Legroom", price: "$9.99", cents: 999, kind: "app" },
   "keyfeel":                    { name: "Keyfeel", price: "$9.99", cents: 999, kind: "app" },
   "tapefolio":                  { name: "Tapefolio", price: "$29.99", cents: 2999, kind: "app" },
   "lenscrib":                   { name: "Lenscrib", price: "$19.99", cents: 1999, kind: "app" },
+  "rubblefront":                { name: "RubbleFront", price: "$4.99", cents: 499, kind: "once" },
   "lenses":                     { name: "Lenses", price: "$4.99", cents: 499, kind: "once" },
   "nee":                        { name: "Née", price: "$14.99", cents: 1499, kind: "app" },
   "modernpaper":                { name: "ModernPaper", price: "$49.00", cents: 4900, kind: "app" },
   "panely":                     { name: "Panely", price: "$9.99", cents: 999, kind: "app" },
   "summonly":                   { name: "Summonly", price: "$9.99", cents: 999, kind: "app" },
+  "vitae":                      { name: "Vitae", price: "$24.99", cents: 2499, kind: "app" },
   "app-suite":                  { name: "the Purplelink Mac Suite", price: "$99.99", cents: 9999, kind: "app" },
   // A bundle's price depends on the apps chosen (netlify/lib/bundles.mjs), so it has no fixed price here: the email
   // states the session's own amount when it has one, else the percent off.
-  "bundle-2":                   { name: "a custom bundle of two Purplelink Mac apps", short: "Purplelink bundle", percent: 25, kind: "app" },
-  "bundle-3":                   { name: "a custom bundle of three Purplelink Mac apps", short: "Purplelink bundle", percent: 40, kind: "app" },
+  "bundle-2":                   { name: "a custom bundle of two Purplelink Mac apps", short: "Purplelink bundle", percent: 20, kind: "app" },
+  "bundle-3":                   { name: "a custom bundle of three Purplelink Mac apps", short: "Purplelink bundle", percent: 30, kind: "app" },
+  "bundle-4":                   { name: "a custom bundle of Purplelink Mac apps", short: "Purplelink bundle", percent: 30, kind: "app" },
   "paper-review-standard":      { name: "a Paper Review (Standard)", price: "$14.00", cents: 1400, kind: "once" },
   "paper-review-journal":       { name: "a Paper Review (Journal check)", price: "$24.00", cents: 2400, kind: "once" },
   "paper-review-deep":          { name: "a Paper Review (Deep)", price: "$39.00", cents: 3900, kind: "once" },
@@ -55,9 +59,12 @@ export const RECOVERY_PRODUCTS = Object.freeze({
   "response-draft":             { name: "the response letter draft", price: "$24.00", cents: 2400, kind: "once" },
   "publication-pack":           { name: "the Publication Pack", price: "$59.00", cents: 5900, kind: "once" },
   "resume-review":              { name: "the resume review", price: "$5.00", cents: 500, kind: "once" },
+  "prose-review":               { name: "the prose review", price: "$12.00", cents: 1200, kind: "once" },
+  "prose-review-long":          { name: "the prose review", price: "$24.00", cents: 2400, kind: "once" },
   "kit-faceless":               { name: "the Faceless Content Pipeline kit", price: "$49.00", cents: 4900, kind: "once" },
   "kit-monetization":           { name: "the Monetization Stack kit", price: "$29.00", cents: 2900, kind: "once" },
   "kit-clip":                   { name: "the Clip Pipeline kit", price: "$10.00", cents: 1000, kind: "once" },
+  "kit-social":                 { name: "the Agent Posting Playbook kit", price: "$39.00", cents: 3900, kind: "once" },
   "kit-bundle":                 { name: "all three kits", short: "kit bundle", price: "$59.00", cents: 5900, kind: "once" },
   "sheet-submission":           { name: "the Journal Submission & R&R Tracker", price: "$12.00", cents: 1200, kind: "once" },
   "sheet-tenure":               { name: "the Tenure & Promotion Dossier Tracker", price: "$12.00", cents: 1200, kind: "once" },
@@ -167,7 +174,7 @@ export async function markBought(store, product, email, also = []) {
   if (!email) return;
   const h = emailHash(email.trim());
   const at = new Date().toISOString();
-  for (const key of new Set([product, ...also])) {
+  for (const key of new Set([product, ...ownedProducts(also)])) {
     if (Object.hasOwn(RECOVERY_PRODUCTS, key)) await store.set(`bought:${key}:${h}`, at);
   }
 }

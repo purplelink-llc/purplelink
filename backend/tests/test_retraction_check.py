@@ -60,6 +60,14 @@ def test_a_retraction_wins_over_a_concern():
 
 def test_publisher_title_flag_counts_when_crossref_lists_no_update():
     assert papercheck.crossref_retraction({"title": ["RETRACTED: Some result"]})["types"] == ["title_flag"]
+
+
+def test_retracted_article_title_prefix_counts():
+    # Springer Nature, Taylor & Francis and Thieme write "RETRACTED ARTICLE:"; 21 of 144 sampled such records had no
+    # retraction in updated-by (2026-12-09), e.g. 10.1055/a-2595-1472.
+    assert papercheck.crossref_retraction({"title": ["RETRACTED ARTICLE: Stimulus-triggered fate conversion"]})["types"] == ["title_flag"]
+    assert papercheck.crossref_retraction({"title": ["Retracted Article: Die Thoraxdrainage"]})["kind"] == "retracted"
+    assert papercheck.crossref_retraction({"title": ["Retracted articles in medicine: a review"]}) is None
     assert papercheck.crossref_retraction({"title": ["Withdrawn - Some result"]})["kind"] == "retracted"
 
 
@@ -245,7 +253,7 @@ def test_preview_does_not_flag_a_retraction_when_the_doi_names_another_paper():
 
 def test_every_5x_model_is_sent_no_temperature_and_older_ones_still_get_it():
     from latextools import papercheck as p
-    for m in ("claude-fable-5", "claude-fable-5-1", "claude-opus-5", "claude-opus-5-5",
+    for m in ("claude-fable-5", "claude-fable-5-1", "claude-opus-5", "claude-opus-5-5", "claude-opus-5-6",
               "claude-sonnet-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-mythos-5"):
         assert p.accepts_temperature(m) is False, m
     for m in ("claude-opus-4-8", "claude-sonnet-4-6", "claude-haiku-4-5-20251001", "claude-opus-4-5-20251101"):
@@ -289,3 +297,4 @@ def test_a_refusal_stop_falls_back_to_the_fallback_model(monkeypatch):
     assert asyncio.run(go()) == "answer"
     assert seen == ["claude-fable-5", p.FALLBACK_MODEL]
     assert p.FALLBACK_MODEL == "claude-opus-5-5"
+    assert p.FALLBACK_MODEL != p.DEFAULT_MODEL    # the same model would leave a rejected call nowhere to go

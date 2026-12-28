@@ -101,7 +101,7 @@ test("validation: bad JSON, bad address, unknown product, oversize body", async 
     assert.equal(res.status, 400, String(product));
     assert.equal((await res.json()).error, "invalid_product");
   }
-  assert.equal((await handler(post({ ...OK, pad: "x".repeat(2100) }))).status, 413);
+  assert.equal((await handler(post({ ...OK, pad: "x".repeat(4200) }))).status, 413);
   assert.equal(mails().length, 0);
 });
 
@@ -243,4 +243,15 @@ test("the address never appears in logs", async () => {
   console.error = origError;
   assert.ok(logged.length >= 2);
   assert.ok(!logged.some((l) => /reader@example\.org/i.test(l)), logged.join("\n"));
+});
+
+test("Global Privacy Control: the emailed link leaves out the ad click id and the channel", async () => {
+  const body = { ...OK, ft: "paid:reddit", rdt: "TEST_CLICK_ID.not-real" };
+  await handler(post(body));
+  await handler(post({ ...body, email: "other@example.org" }, { "sec-gpc": "1" }));
+  const [plain, gpc] = mails();
+  assert.match(plain.text, /rdt_cid=TEST_CLICK_ID/);
+  assert.ok(!gpc.text.includes("rdt_cid") && !(gpc.html || "").includes("rdt_cid"));
+  assert.match(plain.text, /utm_source=reddit/);
+  assert.ok(!gpc.text.includes("utm_source=reddit"));
 });

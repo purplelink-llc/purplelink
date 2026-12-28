@@ -95,9 +95,9 @@ FINDING = {"category": "stats", "severity": "major", "claim_quoted": "accuracy o
 
 def test_cost_includes_cache_writes_and_reads_at_their_own_rates():
     # Opus 5.5: $4 in, $20 out, $5 per MTok to write a 5-minute cache entry, $0.20 to read one.
-    assert p._cost_usd("claude-opus-5-5", 0, 0, cache_creation_tokens=1_000_000) == pytest.approx(5.0)
-    assert p._cost_usd("claude-opus-5-5", 0, 0, cache_read_tokens=1_000_000) == pytest.approx(0.20)
-    assert p._cost_usd("claude-opus-5-5", 1_000_000, 1_000_000) == pytest.approx(24.0)
+    assert p._cost_usd("claude-opus-5-6", 0, 0, cache_creation_tokens=1_000_000) == pytest.approx(5.0)
+    assert p._cost_usd("claude-opus-5-6", 0, 0, cache_read_tokens=1_000_000) == pytest.approx(0.20)
+    assert p._cost_usd("claude-opus-5-6", 1_000_000, 1_000_000) == pytest.approx(24.0)
     # A model with no cache_read entry is assumed to read at a tenth of its input rate.
     assert p._cost_usd("claude-sonnet-4-6", 0, 0, cache_read_tokens=1_000_000) == pytest.approx(0.30)
     assert p._cost_usd("claude-unknown-9", 1_000_000, 0) == 10.0
@@ -140,7 +140,7 @@ async def test_persona_request_shape_model_caps_cache_and_no_temperature():
                                    s, {"findings": []}, {"issues": []}, "general")
     assert out["status"] == "ok" and len(out["findings"]) == 1
     body = client.bodies[0]
-    assert body["model"] == "claude-opus-5-5"
+    assert body["model"] == "claude-opus-5-6"
     assert body["max_tokens"] == p.PERSONA_MAX_OUTPUT_TOKENS == 12_000
     assert "temperature" not in body                      # every 5.x model rejects it
     assert body["system"] == p.PANEL_SYSTEM
@@ -574,7 +574,7 @@ async def test_revision_review_cap_and_truncation_note(monkeypatch):
 
 def test_secondary_tool_models_default_to_the_main_model_and_are_overridable():
     for name in ("COVER_LETTER_MODEL", "ANONYMITY_MODEL", "CITATION_GAP_MODEL", "REVISION_REVIEW_MODEL"):
-        assert getattr(pre, name) == p.DEFAULT_MODEL == "claude-opus-5-5"
+        assert getattr(pre, name) == p.DEFAULT_MODEL == "claude-opus-5-6"
 
 
 @pytest.mark.asyncio
@@ -681,13 +681,13 @@ def test_prompt_snapshot(name):
 # ---------------------------------------------------------------------------
 
 def test_effort_defaults_to_medium_for_5x_models_and_respects_overrides(monkeypatch):
-    assert p.effort_for("claude-opus-5-5", None) == p.DEFAULT_EFFORT == "medium"
+    assert p.effort_for("claude-opus-5-6", None) == p.DEFAULT_EFFORT == "medium"
     assert p.effort_for("claude-sonnet-5-5", None) == "medium"
     assert p.effort_for("claude-haiku-5-5", None) == "medium"
-    assert p.effort_for("claude-opus-5-5", "high") == "high"          # a call's own effort wins
+    assert p.effort_for("claude-opus-5-6", "high") == "high"          # a call's own effort wins
     assert p.effort_for("claude-opus-4-8", None) is None               # older models: no effort sent by default
     monkeypatch.setattr(p, "DEFAULT_EFFORT", None)
-    assert p.effort_for("claude-opus-5-5", None) is None               # REVIEW_EFFORT="" turns the default off
+    assert p.effort_for("claude-opus-5-6", None) is None               # REVIEW_EFFORT="" turns the default off
 
 
 @pytest.mark.asyncio

@@ -123,3 +123,33 @@ class StandaloneLaunchVideo(unittest.TestCase):
         rot = json.loads((ROOT / "video" / "howto" / "rotation.json").read_text())
         self.assertIn("modernpaper", [a["app"] for a in rot["apps"]])
         self.assertNotIn("modernpaper", rot["cycle"])   # its own series; the main job never picks it
+
+
+class HowtoTitleLength(unittest.TestCase):
+    """A long title is advice, never a failure, and a published one is left alone."""
+    OLD = "PDF still too big after Reduce File Size in Preview on Mac (fit it under an upload limit)"
+    NEW = "Compress a PDF on Mac when Preview's Reduce File Size isn't enough"
+
+    def warnings(self, title, sid="howto-title-length-test"):
+        sb = copy.deepcopy(GOOD); sb["title"] = title; sb["id"] = sid
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "sb.json"
+            p.write_text(json.dumps(sb))
+            return gate.title_warnings(p)
+
+    def test_a_long_title_warns(self):
+        w = self.warnings(self.OLD)
+        self.assertEqual(len(w), 1); self.assertIn(str(len(self.OLD)), w[0])
+
+    def test_a_short_title_is_quiet(self):
+        self.assertLessEqual(len(self.NEW), 70)
+        self.assertEqual(self.warnings(self.NEW), [])
+
+    def test_a_long_title_does_not_fail_the_gate(self):
+        sb = copy.deepcopy(GOOD); sb["title"] = self.OLD
+        self.assertEqual(errors(sb), [])
+
+    def test_a_published_title_is_left_alone(self):
+        ledger = json.loads(gate.LEDGER.read_text())
+        self.assertTrue(ledger, "needs at least one published slug")
+        self.assertEqual(self.warnings(self.OLD, sid=ledger[0]["slug"]), [])

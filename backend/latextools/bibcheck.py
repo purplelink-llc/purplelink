@@ -13,6 +13,7 @@ because they require httpx and are IO-bound async operations.
 from __future__ import annotations
 
 import difflib
+import html
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -24,6 +25,7 @@ MIN_DUP_TITLE_CHARS = 15   # shorter normalized titles ("Introduction") are too 
 # Confidence thresholds for title-similarity matching.
 THRESHOLD_OK = 0.85    # >= this → confident match
 THRESHOLD_WARN = 0.50  # >= this but < THRESHOLD_OK → possible mismatch
+MAIN_TITLE_MIN_AUTHORS = 0.80  # author similarity a main-title-only match needs (see match_title)
 
 REQUIRED_FIELDS: dict[str, list[str]] = {
     "article":       ["author", "title", "journal", "year"],
@@ -81,6 +83,9 @@ class EntryResult:
 
     crossref_confidence: float | None = None
     crossref_title: str | None = None
+    # True when crossref_title is only the main title of the cited one (see match_title). The corrected .bib then keeps
+    # the cited title, because CrossRef's would drop a subtitle.
+    crossref_title_is_main_only: bool = False
     crossref_doi: str | None = None
     crossref_authors: list[str] | None = None
     crossref_year: int | None = None
@@ -94,6 +99,9 @@ class EntryResult:
     s2_title: str | None = None
     s2_year: int | None = None
     s2_authors: list[str] | None = None
+    # True when the S2 search hit was dropped because CrossRef had already confirmed the entry by its own DOI
+    # (see discard_poor_s2_hits). The s2_* fields are then None.
+    s2_set_aside: bool = False
 
     # Best author-similarity score (0..1) computed from whichever of
     # CrossRef / S2 returned an author list. None if no author check ran.
@@ -157,6 +165,7 @@ class EntryResult:
             "s2_title": self.s2_title,
             "s2_year": self.s2_year,
             "s2_authors": self.s2_authors,
+            "s2_set_aside": self.s2_set_aside,
             "author_match": self.author_match,
             "year_mismatch": year_mismatch(self),
             "overall": self.overall(),
@@ -178,17 +187,19 @@ def parse_bib(bib_text: str) -> list[EntryResult]:
     parser.ignore_nonstandard_types = False
     db = bibtexparser.loads(bib_text, parser=parser)
 
+    by_key = {e.get("ID", "").lower(): e for e in db.entries}
     results: list[EntryResult] = []
     for entry in db.entries[: MAX_SYNTAX_ENTRIES]:
+        full = _with_crossref(entry, by_key)
         r = EntryResult(
             key=entry.get("ID", "?"),
             entry_type=entry.get("ENTRYTYPE", "misc").lower(),
             title=entry.get("title", ""),
             author=entry.get("author", ""),
-            year=entry.get("year", ""),
+            year=full.get("year", ""),
             doi=_clean_doi(entry.get("doi", "")),
         )
-        r.missing_fields = _check_completeness(r.entry_type, entry)
+        r.missing_fields = _check_completeness(r.entry_type, full)
         r.position = len(results) + 1
         results.append(r)
     _assign_lines(results, bib_text)
@@ -196,8 +207,30 @@ def parse_bib(bib_text: str) -> list[EntryResult]:
     return results
 
 
-# Header of a real entry. @string, @preamble and @comment are not entries.
-_HEADER_RE = re.compile(r"^@(\w+)\s*\{\s*([^,\s{]+)", re.IGNORECASE)
+# Parent types whose title is the child's booktitle (as Biber maps it; DBLP parents carry both).
+_CONTAINER_TYPES = {"proceedings", "book", "collection", "mvbook", "mvproceedings", "mvcollection"}
+
+
+def _with_crossref(entry: dict, by_key: dict) -> dict:
+    """The entry with the fields its crossref parent supplies, as BibTeX and Biber fill them in.
+
+    DBLP's "with crossref" export, among others, keeps booktitle and year only on the parent, so checking the
+    child alone reported them missing on every conference paper. One level, as in BibTeX; keys match without
+    regard to case; the child's own fields win. A parent's title also counts as the child's booktitle.
+    """
+    parent = by_key.get(entry.get("crossref", "").strip().lower())
+    if not parent or parent is entry:
+        return entry
+    full = {k: v for k, v in parent.items() if k not in ("ID", "ENTRYTYPE", "crossref")}
+    if parent.get("ENTRYTYPE", "").lower() in _CONTAINER_TYPES and parent.get("title") and not parent.get("booktitle"):
+        full["booktitle"] = parent["title"]
+    full.pop("title", None)
+    full.update({k: v for k, v in entry.items() if str(v).strip()})
+    return full
+
+
+# Header of a real entry. @string, @preamble and @comment are not entries. BibTeX takes ( as well as {.
+_HEADER_RE = re.compile(r"^@(\w+)\s*[{(]\s*([^,\s{(]+)", re.IGNORECASE)
 _NON_ENTRY_TYPES = {"string", "preamble", "comment"}
 
 
@@ -276,9 +309,17 @@ def _clean_doi(doi: str) -> str:
     return doi
 
 
+# BibTeX's own rule for these types is "author or editor": an edited volume has no author.
+_EITHER = {("book", "author"): "editor", ("inbook", "author"): "editor"}
+
+
 def _check_completeness(entry_type: str, entry: dict) -> list[str]:
     required = REQUIRED_FIELDS.get(entry_type, [])
-    return [f for f in required if not entry.get(f, "").strip()]
+
+    def has(f: str) -> bool:
+        return bool(entry.get(f, "").strip())
+
+    return [f for f in required if not has(f) and not has(_EITHER.get((entry_type, f), ""))]
 
 
 def normalize_author_name(name: str) -> str:
@@ -364,8 +405,52 @@ def year_mismatch(r: "EntryResult") -> bool:
     return False
 
 
+_HTML_TAG_RE = re.compile(r"</?[A-Za-z][^<>]*>")
+_TAG_TO_LATEX = {"i": "textit", "em": "textit", "b": "textbf", "strong": "textbf",
+                 "sub": "textsubscript", "sup": "textsuperscript", "scp": "textsc"}
+
+
+def bib_field_value(value: str) -> str:
+    """Make a CrossRef string safe to write inside a BibTeX field.
+
+    CrossRef titles and journal names carry HTML/JATS markup, entities and line breaks ("...patterning in\n
+    <i>Escherichia coli</i>", "Science &amp; Technology"). Written as they come, the corrected .bib held literal <i> tags,
+    and a bare & stops LaTeX ("Misplaced alignment tab character"). Italic, bold, sub/superscript and small caps become
+    their LaTeX commands, other tags are dropped, entities are decoded, & % # _ $ are escaped unless already escaped,
+    and braces are dropped if they do not balance.
+    """
+    s = str(value or "")
+    for _ in range(3):  # entities can be double-encoded (&amp;amp;)
+        u = html.unescape(s)
+        if u == s:
+            break
+        s = u
+    def _tag(m: re.Match) -> str:
+        name = m.group(2).lower()
+        cmd = _TAG_TO_LATEX.get(name)
+        if not cmd:
+            return ""
+        return "}" if m.group(1) else "\\" + cmd + "{"
+    def _balanced(t: str) -> bool:
+        depth = 0
+        for ch in t:
+            depth += (ch == "{") - (ch == "}")
+            if depth < 0:
+                return False
+        return depth == 0
+    tag_re = r"<(/?)([A-Za-z][A-Za-z0-9:-]*)\b[^<>]*>"
+    converted = re.sub(tag_re, _tag, s)
+    if not _balanced(converted):  # an unclosed or crossed tag: drop the markup, then any stray braces
+        converted = re.sub(tag_re, "", s)
+        if not _balanced(converted):
+            converted = converted.replace("{", "").replace("}", "")
+    s = re.sub(r"(?<!\\)([&%#_$])", r"\\\1", converted)
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def normalize_title(title: str) -> str:
-    """Lowercase, strip LaTeX markup, collapse whitespace."""
+    """Lowercase, strip LaTeX and HTML markup, collapse whitespace."""
+    title = _HTML_TAG_RE.sub(" ", html.unescape(title))
     title = re.sub(r"\\[a-zA-Z]+\{([^}]*)\}", r"\1", title)
     title = re.sub(r"[{}\\]", " ", title)
     title = title.lower()
@@ -377,6 +462,81 @@ def title_similarity(a: str, b: str) -> float:
     return difflib.SequenceMatcher(
         None, normalize_title(a), normalize_title(b)
     ).ratio()
+
+
+def with_subtitle(title: str, subtitle: str = "") -> str:
+    """"title: subtitle", or the title alone when there is no subtitle or the title already holds it."""
+    subtitle = (subtitle or "").strip()
+    if not normalize_title(subtitle) or normalize_title(subtitle) in normalize_title(title):
+        return title
+    return f"{title.rstrip().rstrip(':')}: {subtitle}"
+
+
+def gives_own_subtitle(text: str, main_title: str) -> bool:
+    """*text* (a cited title or a whole reference) has *main_title* followed by a colon and more words."""
+    words = normalize_title(main_title).split()
+    if not words:
+        return False
+    return bool(re.search(r"(?<!\w)" + r"[\W_]+".join(map(re.escape, words)) + r"[^\w:]*:\W*\w", text, re.IGNORECASE))
+
+
+def match_title(cited: str, found: str, found_subtitle: str = "", *, cited_authors: str = "",
+                found_authors: list[str] | None = None) -> tuple[float, str, bool]:
+    """Score a cited title against one database record: (score, the record's title as compared, main_title_only).
+
+    CrossRef often keeps the subtitle in its own field: the XGBoost paper is title "XGBoost", subtitle "A Scalable Tree
+    Boosting System". Compared with the bare title, the full correct one scored 0.30 and was reported as an error
+    (2026-12-21). So the record is tried with its subtitle joined on as well, and the better score counts. An invented
+    subtitle is compared with the real one and stays flagged.
+
+    When the record has no subtitle at all and the cited title does, the cited main title may match the record's title
+    instead. A main title can be one word, so that counts only when the authors of the same record match too.
+    """
+    score, title = title_similarity(cited, found), found
+    subtitle = (found_subtitle or "").strip()
+    full = with_subtitle(found, subtitle)
+    if full != found:
+        full_score = title_similarity(cited, full)
+        if full_score > score:
+            score, title = full_score, full
+    if score >= THRESHOLD_OK or subtitle or ":" in found:
+        return score, title, False
+    main, _, cited_subtitle = cited.partition(":")
+    if normalize_title(main) and normalize_title(cited_subtitle):
+        main_score = title_similarity(main, found)
+        if main_score >= THRESHOLD_OK and author_similarity(cited_authors, found_authors) >= MAIN_TITLE_MIN_AUTHORS:
+            return main_score, title, True
+    return score, title, False
+
+
+def confirmed_by_own_doi(r: EntryResult) -> bool:
+    """CrossRef's record carries the entry's own DOI, and its full title and authors match.
+
+    The CrossRef check is a title search, so the DOIs are compared: a borrowed DOI finds another record. A main-title-only
+    match does not count, because it leaves the cited subtitle unverified.
+    """
+    return bool(
+        r.doi
+        and r.doi.lower() == (r.crossref_doi or "").lower()
+        and r.crossref_confidence is not None
+        and r.crossref_confidence >= THRESHOLD_OK
+        and not r.crossref_title_is_main_only
+        and author_similarity(r.author, r.crossref_authors) >= MAIN_TITLE_MIN_AUTHORS
+    )
+
+
+def discard_poor_s2_hits(results: list[EntryResult]) -> None:
+    """Treat a poor Semantic Scholar hit as "no match" on entries already confirmed by their own DOI.
+
+    S2 has no record for some DOIs ("Deep learning", 10.1038/nature14539), and its title search then returned an
+    nnU-Net paper, which made a correct entry an error (2026-12-22). The hit's year and authors belong to that other
+    paper, so every S2 field is cleared. Run this after both checks have finished.
+    """
+    for r in results:
+        if r.s2_confidence is None or r.s2_confidence >= THRESHOLD_OK or not confirmed_by_own_doi(r):
+            continue
+        r.s2_confidence = r.s2_title = r.s2_year = r.s2_authors = None
+        r.s2_set_aside = True
 
 
 def summarize(results: list[EntryResult]) -> dict:
@@ -484,7 +644,9 @@ def _build_corrected_entry(r: EntryResult, entry_type: str, key: str) -> str:
     authors = _format_authors_for_bib(r.crossref_authors)
     if authors:
         fields.append(("author", authors))
-    if r.crossref_title:
+    if r.crossref_title_is_main_only:
+        fields.append(("title", r.title))
+    elif r.crossref_title:
         fields.append(("title", r.crossref_title))
     if r.crossref_year is not None:
         fields.append(("year", str(r.crossref_year)))
@@ -506,6 +668,9 @@ def _build_corrected_entry(r: EntryResult, entry_type: str, key: str) -> str:
 
     lines = [f"@{entry_type}{{{key},"]
     for k, v in fields:
+        # A DOI is written as given: biblatex reads the doi field verbatim. A kept title is already BibTeX.
+        if k != "doi" and not (k == "title" and r.crossref_title_is_main_only):
+            v = bib_field_value(v)
         # 2-space indent, key left-padded to 9 chars for readable column alignment
         lines.append(f"  {k:<9}= {{{v}}},")
     lines.append("}")
@@ -574,6 +739,9 @@ def _entry_comment(r: EntryResult) -> str:
         if r.crossref_title and r.crossref_confidence < THRESHOLD_OK:
             short = r.crossref_title[:60]
             parts.append(f'  found: "{short}"')
+
+    if r.s2_set_aside:
+        parts.append("S2: no matching record")
 
     if r.s2_confidence is not None:
         pct = int(r.s2_confidence * 100)

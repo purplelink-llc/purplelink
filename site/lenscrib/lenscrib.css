@@ -13,25 +13,55 @@
 [data-lcb-pre-only][hidden] { display: none !important; }
 .product-status-soon { color: var(--muted); }
 
-/* The hero is the app icon beside the copy, like the other app pages (.app-hero is two columns, and one on a phone).
-   A picture goes in a <figure class="app-hero-window lcb-hero-window"> after .app-hero-copy and takes a row of its own
-   (see docs/products/lenscrib.md). */
-.lcb-hero:has(.lcb-hero-window) .lcb-hero-window { grid-column: 1 / -1; }
-@media (min-width: 1100px) {
-  /* Wide enough for the icon, the copy and the picture side by side. */
-  .lcb-hero:has(.lcb-hero-window) { grid-template-columns: auto minmax(0, 5fr) minmax(0, 6fr); }
-  .lcb-hero:has(.lcb-hero-window) .lcb-hero-window { grid-column: auto; }
+/* Hero: the headline is a sentence, so the icon sits beside the name and the picture gets the wider column. */
+.lcb-hero { padding-top: clamp(20px, 3vw, 40px); gap: clamp(28px, 4vw, 56px); }
+.lcb-hero .app-hero-copy { max-width: 620px; }
+.lcb-icon { width: 44px; height: 44px; border-radius: 10px; }
+.lcb-brand { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; color: var(--ink); }
+.lcb-headline { font-size: clamp(2.1rem, 3.7vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+.lcb-hero .app-hero-tagline { margin-bottom: 24px; }
+.lcb-hero .buy-assurance { margin-top: 12px; max-width: 52ch; }
+.lcb-hero .tool-status { margin: 0; min-height: 0; }
+.lcb-hero .tool-status:not(:empty) { margin-top: 12px; }
+.lcb-hero-shot { margin: 0; min-width: 0; }
+.lcb-hero-shot figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); max-width: 52ch; }
+/* The shared .app-hero-window rules expect an icon column before the text. This hero has no such column. */
+.app-hero.lcb-hero:has(.lcb-hero-shot) { grid-template-columns: minmax(0, 1fr); }
+.app-hero.lcb-hero:has(.lcb-hero-shot) .lcb-hero-shot { grid-column: auto; max-width: 820px; }
+.lcb-hero .lcb-hero-shot .frame-soft { transform: none; }
+@media (min-width: 1000px) {
+  .app-hero.lcb-hero:has(.lcb-hero-shot) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; }
+  .app-hero.lcb-hero:has(.lcb-hero-shot) .lcb-hero-shot { max-width: none; }
 }
-.lcb-hero-window { margin: 0; }
-.lcb-hero-window .frame-soft { max-width: 760px; margin-inline: auto; }
-.lcb-hero-window figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+/* On phones the picture comes right after the buttons. The figure holds no link or field. */
+@media (max-width: 720px) {
+  .app-hero.lcb-hero:has(.lcb-hero-shot) { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .lcb-hero .app-hero-copy { display: contents; }
+  .lcb-hero .lcb-hero-shot { order: 1; margin: 24px 0; }
+  .lcb-hero .hero-fine { order: 2; }
+}
 
-/* Screenshots, when there are some: <section class="screenshots-section"> with a .lcb-shots grid of
-   <figure class="lcb-shot"> holding an <img> with width, height and alt text, and a <figcaption>. */
-.lcb-shots { display: grid; gap: clamp(20px, 3vw, 32px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
-.lcb-shot { margin: 0; display: grid; gap: 10px; align-content: start; }
-.lcb-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
-.lcb-shot figcaption { color: var(--muted); font-size: 0.9rem; max-width: 56ch; }
+.lcb-section { padding: clamp(48px, 7vw, 88px) clamp(24px, 6vw, 80px); border-bottom: 1px solid var(--line); }
+.lcb-section h2 { font-family: var(--font-display); font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 24px; }
+.lcb-uses { list-style: none; margin: 36px 0 0; padding: 0; display: grid; gap: clamp(36px, 5vw, 56px); max-width: 1120px; }
+.lcb-use { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.lcb-use > * { min-width: 0; }
+.lcb-use h3 { margin: 0 0 8px; font-size: 1.25rem; }
+.lcb-use p { margin: 0; color: var(--muted); max-width: 52ch; }
+.lcb-use img { display: block; width: 100%; height: auto; }
+@media (max-width: 760px) { .lcb-use { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+.lcb-limits { margin: 0; max-width: 1000px; display: grid; gap: 28px; }
+@media (min-width: 800px) { .lcb-limits { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lcb-limits dt { font-weight: 700; color: var(--ink); }
+.lcb-limits dd { margin: 6px 0 0; color: var(--muted); }
+.lcb-privacy { max-width: 68ch; margin: 0; }
+.lcb-limits + .lcb-note { margin-top: 28px; }
+
+/* Folded reference: the long tables open on demand. */
+.lcb-reference { border-top: 1px solid var(--line); max-width: 1000px; }
+.lcb-reference:last-of-type { border-bottom: 1px solid var(--line); }
+.lcb-reference summary { cursor: pointer; font-weight: 700; padding-block: 12px; color: var(--ink); }
+.lcb-reference summary:hover { color: var(--purple); }
 
 /* Measured results and download sizes: plain tables, numbers aligned. */
 .lcb-num { font-variant-numeric: tabular-nums; white-space: nowrap; }

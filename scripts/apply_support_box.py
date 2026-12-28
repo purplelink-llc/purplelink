@@ -31,7 +31,7 @@ SCRIPT = '<script src="/support-box.js" defer></script>'
 TOPICS = {
     "general": "General",
     "moderntex": "ModernTex",
-    "outbound-veil": "Outbound Veil",
+    "outbound-veil": "Penpause",
     "legroom": "Legroom",
     "keyfeel": "Keyfeel",
     "tapefolio": "Tapefolio",
@@ -39,8 +39,11 @@ TOPICS = {
     "summonly": "Summonly",
     "nee": "Née",
     "lenses": "Lenses",
+    "modernpaper": "ModernPaper",
+    "lenscrib": "Lenscrib",
     "vitae": "Vitae",
     "batterymeter": "BatteryMeter",
+    "buddy": "Buddy",
     "haea": "haea",
     "paper-review": "Paper Review",
     "refund": "Refund",
@@ -51,7 +54,7 @@ TOPICS = {
 PAGES = {
     "support/index.html": ("general", "page"),
     "moderntex/index.html": ("moderntex", "compact"),
-    "outbound-veil/index.html": ("outbound-veil", "compact"),
+    "penpause/index.html": ("outbound-veil", "compact"),
     "legroom/index.html": ("legroom", "compact"),
     "keyfeel/index.html": ("keyfeel", "compact"),
     "tapefolio/index.html": ("tapefolio", "compact"),
@@ -59,8 +62,11 @@ PAGES = {
     "summonly/index.html": ("summonly", "compact"),
     "nee/index.html": ("nee", "compact"),
     "lenses/index.html": ("lenses", "compact"),
+    "modernpaper/index.html": ("modernpaper", "compact"),
+    "lenscrib/index.html": ("lenscrib", "compact"),
     "vitae/index.html": ("vitae", "compact"),
     "batterymeter/index.html": ("batterymeter", "compact"),
+    "buddy/index.html": ("buddy", "compact"),
     "haea/index.html": ("haea", "compact"),
 }
 

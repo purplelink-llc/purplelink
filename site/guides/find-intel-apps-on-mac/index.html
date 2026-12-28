@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Find the Intel apps on your Mac before macOS 28 | Purplelink</title>
-    <meta name="description" content="Apple keeps Rosetta through macOS 27 and limits it to certain older games from macOS 28. Find your Intel-only apps with Finder, Settings and Terminal.">
+    <title>Intel-based apps on a Mac: find them before macOS 28</title>
+    <meta name="description" content="Find the Intel-based apps on your Mac with Finder, Settings and Terminal. Apple keeps Rosetta through macOS 27 and limits it from macOS 28.">
     <link rel="canonical" href="https://purplelink.llc/guides/find-intel-apps-on-mac/">
     <meta property="og:title" content="Find the Intel apps on your Mac before macOS 28">
     <meta property="og:description" content="Rosetta stays available through macOS 27. Three ways to find the apps on your Mac that still need it, and what to do with each one.">
@@ -27,14 +27,10 @@
       "@type": "Article",
       "headline": "Find the Intel apps on your Mac before macOS 28",
       "description": "Rosetta stays available through macOS 27. Three ways to find the apps on your Mac that still need it, and what to do with each one.",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-11-13",
-      "dateModified": "2026-11-13",
+      "dateModified": "2026-12-27",
       "image": "https://purplelink.llc/assets/og/cards/guides-find-intel-apps-on-mac.jpg",
       "mainEntityOfPage": "https://purplelink.llc/guides/find-intel-apps-on-mac/"
     },
@@ -130,7 +126,6 @@
     <link rel="stylesheet" href="/motion.css">
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
     <script src="/buddy-chat/loader.js" defer></script>
 </head>
   <body>
@@ -154,16 +149,31 @@
       <div class="post-hero">
         <p class="post-date">How-to</p>
         <h1 class="post-title">Find the Intel apps on your Mac before macOS 28</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-13">November 13, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-13">November 13, 2026</time>, updated <time datetime="2026-12-27">December 27, 2026</time></p>
         <p class="post-lede">Apple says Rosetta stays available through macOS 27. From macOS 28 it covers only certain older games. Here is how to find the apps on your Mac that still need it, and what to do with each one.</p>
       </div>
 
       <article class="post-body">
-        <p><strong>Disclosure:</strong> I make <a href="/legroom/">Legroom</a>, a disk space app. It does not list Intel apps; this guide uses only what is built into macOS. Apple's steps and dates come from its support page <a href="https://support.apple.com/en-us/102527" rel="noopener">Using Intel-based apps on a Mac with Apple silicon</a> (published September 21, 2026), which I read on November 13, 2026. I ran the Terminal command below on my own Mac the same day, on macOS 27.0.1.</p>
+        <p><strong>Disclosure:</strong> I make <a href="/legroom/">Legroom</a>, a disk space app. It does not list Intel apps; this guide uses only what is built into macOS. Apple's steps and dates come from its support page <a href="https://support.apple.com/en-us/102527" rel="noopener">Using Intel-based apps on a Mac with Apple silicon</a> (published September 21, 2026), which I read on November 13 and December 22, 2026. I ran the app-listing command below on my own Mac on November 13, on macOS 27.0.1, and the receipt commands on December 22.</p>
 
         <h2>What is changing</h2>
         <p>Rosetta is the part of macOS that lets an app built for Intel Macs run on a Mac with Apple silicon. It works in the background, so most people never notice it. Apple's page says Rosetta is available on any Apple silicon Mac through macOS 27. Starting with macOS 28, it will work only for certain older, unmaintained games that rely on Intel-based frameworks. Apple gives no date for macOS 28 on that page.</p>
         <p>So an app that is Intel-only today will most likely stop opening on macOS 28 unless its maker ships an update. Apps marked Universal or Apple silicon are not affected. When you open an Intel app on macOS 27, macOS may already show a notice saying support is ending.</p>
+
+        <h2 id="component">When the notice names something that is not an app</h2>
+        <p>The warning is not only about apps. Apple's page says the notice can tell you that the app <q>or a component used by the app will not work with a future release</q> of macOS (macOS 28). You may have seen it described as &ldquo;will not open in a future release of macOS&rdquo;, although that is not Apple's wording on this page. Apple gives no date for macOS 28. I have not seen this notice for a driver on my own Mac.</p>
+        <p>Apple names extensions and updaters as examples of components, and its page says nothing about drivers. Start with the company that made the software. Apple's advice is to contact the developer if necessary and ask whether an Apple silicon update is available or planned. If you no longer need the software, look for the maker's own uninstaller first.</p>
+        <p>If there is no uninstaller and the software came from an installer package, your Mac may have a receipt for it. These commands only read it. Put part of the maker's name in place of <code>vendorname</code>, and a package ID from the first list in place of <code>com.example.pkg</code>.</p>
+        <pre><code>pkgutil --pkgs | grep -i vendorname
+pkgutil --pkg-info com.example.pkg
+pkgutil --files com.example.pkg</code></pre>
+        <ul>
+          <li><strong>The first command</strong> finds package IDs with that name in them. A maker may use another name in its ID, so no result does not prove there is no receipt.</li>
+          <li><strong>The second</strong> shows the install location.</li>
+          <li><strong>The third</strong> lists what the installer put there. The paths are relative to the install location.</li>
+        </ul>
+        <p>A receipt does not list everything an app wrote later, and you should not touch anything under <code>/System</code>. For LaunchAgents, LaunchDaemons, administrator passwords and restarts, follow <a href="/guides/delete-mac-app-and-leftover-files/">how to delete a Mac app and its leftover files</a>.</p>
+        <p><a href="/legroom/">Legroom</a>, the app I make, has Remove Apps (called the Uninstaller before version 1.20), which lists an app's files in your user Library. It shows leftovers in the system Library with a command you can copy, and it does not remove them. It does not scan as an administrator or remove kernel extensions or system files.</p>
 
         <h2 id="finder">Check one app in Finder</h2>
         <ol>
@@ -188,6 +198,15 @@
           <li><strong>It lists apps only.</strong> Intel-only plug-ins, extensions, command-line tools and helpers inside an app are not in it. Apple notes those may need updating separately.</li>
           <li><strong>32-bit apps are a separate case.</strong> macOS stopped opening them in 2019, before Apple silicon, and Rosetta never ran them. They do not work today.</li>
           <li>It does not flag a Universal app set to Open using Rosetta. Finder's Get Info shows that.</li>
+        </ul>
+
+        <h2 id="chatgpt-codex">ChatGPT and Codex end Intel Mac support on January 15, 2027</h2>
+        <p>OpenAI will <a href="https://help.openai.com/en/articles/20001756-end-of-intel-mac-support-for-chatgpt-and-codex" rel="noopener">end official support for Intel-based Macs on January 15, 2027</a> (read December 27, 2026). The date covers the ChatGPT desktop app, the Codex CLI and the Codex IDE extension. OpenAI does not plan to disable installed copies, and after that date it may release updated builds, but it cannot guarantee compatibility or fixes. OpenAI links the change to Apple completing its move to Apple silicon with macOS 27.</p>
+        <ul>
+          <li><strong>Your Mac has Apple silicon.</strong> Check Kind for the ChatGPT app <a href="#finder">as above</a>. If it says Application (Intel), install the Apple silicon version on the same Mac.</li>
+          <li><strong>Your Mac has an Intel processor.</strong> To keep using a supported version on macOS, you need a Mac with Apple silicon. You can use ChatGPT on the web for regular chats. To reopen a task that ran only on your Mac, use the desktop app on that Mac. If you need to reinstall the app, check that an Intel version is available before removing your current copy.</li>
+          <li><strong>You use the Codex CLI or IDE extension.</strong> The Finder check above is for apps, and on a Mac with Apple silicon, OpenAI says to use its standalone macOS installer for the CLI and your editor's installation steps for the extension.</li>
+          <li><strong>You run <code>codex exec</code> in scripts.</strong> Check the machine that runs each job, because OpenAI says to move jobs on Intel-based Macs to an Apple silicon Mac or a compatible Linux runner, and to check that each job finishes before you switch over.</li>
         </ul>
 
         <h2 id="what-to-do">What to do with each one</h2>
@@ -247,7 +266,7 @@
               <p class="footer-head">Products</p>
               <ul>
                 <li><a href="/moderntex/">ModernTex</a></li>
-                <li><a href="/outbound-veil/">Outbound Veil</a></li>
+                <li><a href="/penpause/">Penpause</a></li>
                 <li><a href="/vitae/">Vitae</a></li>
                 <li><a href="/legroom/">Legroom</a></li>
                 <li><a href="/keyfeel/">Keyfeel</a></li>
@@ -257,6 +276,7 @@
                 <li><a href="/nee/">Née</a></li>
                 <li><a href="/lenses/">Lenses</a></li>
                 <li><a href="/modernpaper/">ModernPaper</a></li>
+                <li><a href="/lenscrib/">Lenscrib</a></li>
                 <li><a href="/batterymeter/">BatteryMeter</a></li>
                 <li><a href="/publication-suite/">Publication suite</a></li>
                 <li><a href="/tools/paper-review/">Paper Review</a></li>
@@ -298,7 +318,7 @@
                 <li><a href="/press/">Press</a></li>
                 <li><a href="/photography/">Photography</a></li>
                 <li><a href="/support/">Support</a></li>
-                <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+                <li><a href="/contact/">Contact</a></li>
                 <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
                 <li><a href="/privacy/">Privacy</a></li>
                 <li><a href="/terms/">Terms</a></li>

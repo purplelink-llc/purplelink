@@ -31,6 +31,10 @@ out.builds = ["minimal", "classic", "compact", "twocol"].map(t => [true, false].
 out.badUrls = ["javascript:alert(1)", "data:text/html,x", "vbscript:x", "ftp://example.edu", "//evil.example", "https://user:pw@example.edu", "not a url", "10.1/x"].map(u => C.safeWebUrl(u));
 out.goodUrls = ["example.edu/lab", "http://example.edu", "https://www.example.edu/a?b=c"].map(u => C.safeWebUrl(u));
 out.doi = ["doi:10.1000/xyz123", "https://doi.org/10.1000/xyz123", "https://dx.doi.org/10.1000/xyz123", "not a doi"].map(u => C.normalizeDoi(u));
+out.doiOdd = ["10.1234/abc#1", "10.1234/a?b", "https://doi.org/10.1234/50%25off", "10.1234/100%x",
+  "10.1002/(SICI)1097-4571(199806)49:8<693::AID-ASI4>3.0.CO;2-0"].map(u => C.normalizeDoi(u));
+out.phones = ["+1 (404) 413-7360 ext. 12", "404-413-7360 x12", "404.413.7360 #12", "404-413-7360, extension 1234",
+  "+44 20 7946 0958", "(404) 413-7360", "ext 12", "Room 4x12"].map(p => C.parsePhone(p).href);
 out.scholar = ["https://scholar.google.com/citations?user=abc", "https://evil.example/scholar.google.com", "https://scholar.google.co.uk/citations?user=x"].map(u => C.parseScholar(u).ok);
 out.badLink = C.build({ name: "A", website: "javascript:alert(1)", orcid: "0000-0002-1825-0098", email: "x" }, {}).errors;
 out.empty = C.build({}, {}).empty;
@@ -160,6 +164,27 @@ class SignatureCore(unittest.TestCase):
     def test_doi_and_scholar(self):
         self.assertEqual(self.r["doi"], ["https://doi.org/10.1000/xyz123"] * 3 + [""])
         self.assertEqual(self.r["scholar"], [True, False, True])
+
+    def test_doi_characters_that_end_a_url_path_are_encoded(self):
+        self.assertEqual(self.r["doiOdd"], [
+            "https://doi.org/10.1234/abc%231",
+            "https://doi.org/10.1234/a%3Fb",
+            "https://doi.org/10.1234/50%25off",
+            "https://doi.org/10.1234/100%25x",
+            "https://doi.org/10.1002/(SICI)1097-4571(199806)49:8%3C693::AID-ASI4%3E3.0.CO;2-0",
+        ])
+
+    def test_phone_extension_is_dialed_after_a_pause(self):
+        self.assertEqual(self.r["phones"], [
+            "tel:+14044137360,12",
+            "tel:4044137360,12",
+            "tel:4044137360,12",
+            "tel:4044137360,1234",
+            "tel:+442079460958",
+            "tel:4044137360",
+            "",
+            "",
+        ])
 
     def test_errors_and_empty(self):
         self.assertEqual(set(self.r["badLink"]), {"website", "orcid", "email"})

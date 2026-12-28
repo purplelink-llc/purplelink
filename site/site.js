@@ -485,6 +485,14 @@
     };
     new MutationObserver(check).observe(target, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
   });
+  // The error-case line: shown while the run's result is an error, hidden again when a later run succeeds or the
+  // result is cleared for a new run.
+  document.querySelectorAll("[data-tool-next-error]").forEach((line) => {
+    const target = document.querySelector(line.dataset.toolNextError);
+    if (!target || !("MutationObserver" in window)) return;
+    const check = () => { line.hidden = !target.querySelector(".tool-error, [role=alert]"); };
+    new MutationObserver(check).observe(target, { childList: true, subtree: true });
+  });
 })();
 
 // A buyer's cross-sell code (netlify/lib/buyer-codes.mjs): 30% off one other product, once. It arrives as ?code=
@@ -747,10 +755,10 @@
   // slug -> screenshot key (product posts) or photo slug (travel posts)
   const BY_SLUG = {
     "the-latex-editor-academics-want": "mt", "best-mac-latex-editors": "mt",
-    "overleaf-alternative-mac": "mt", "the-co-author-who-writes-in-word": "mt",
+    "the-co-author-who-writes-in-word": "mt",
     "latex-track-changes": "mt", "compile-latex-project-to-pdf-online": "mt",
     "tikz-and-tables-without-the-syntax": "tikz",
-    "ai-paper-review-tools-compared": "pr", "retracted-papers-paper-review-test": "pr", "paper-review": "pr", "use-paper-review-before-submitting": "pr",
+    "retracted-papers-paper-review-test": "pr", "paper-review": "pr", "use-paper-review-before-submitting": "pr",
     "running-your-manuscript-through-paper-review": "pr", "get-feedback-on-a-paper-before-submitting": "pr",
     "methodology-problems-peer-reviewers-flag": "pr", "desk-reject-recovery": "pr",
     "reviewer-says-novelty-is-limited": "pr", "how-to-respond-to-reviewer-2": "pr",
@@ -992,10 +1000,11 @@
       btn.textContent = "Sending…";
       say("");
       try {
+        const human = window.plHuman ? await window.plHuman(form, "checklist") : "";  // newsletter.js
         const r = await fetch(API, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, page: location.pathname, website: form.website.value }),
+          body: JSON.stringify({ email, page: location.pathname, website: form.website.value, human }),
         });
         if (!r.ok) throw new Error(String(r.status));
         const data = await r.json().catch(() => ({}));
@@ -1050,8 +1059,9 @@
   else build();
 })();
 
-// House promo: one small card for one of Purplelink's own apps, picked at random on each page load and
-// placed above the footer. Skipped on checkout, receipt and account-management pages, hidden for the rest of
+// House promo: one small card for one of Purplelink's own apps. On a guide or tool page it shows the app the page
+// itself links to most (matchPage below), and on a guide it sits after the first section. Everywhere else it is
+// picked at random on each page load and placed above the footer. Skipped on checkout, receipt and account-management pages, hidden for the rest of
 // the visit once dismissed, and never promotes the app a page is already about.
 (() => {
   const path = location.pathname;
@@ -1061,8 +1071,8 @@
   const APPS = [
     { id: 'moderntex', name: 'ModernTex', href: '/moderntex/', icon: '/assets/moderntex-icon-2.webp', cta: 'Try it free',
       text: 'A native LaTeX editor for Mac. Free for 7 days, then $19.99 once, with every update included.', own: ['/moderntex/', '/suite/'] },
-    { id: 'outbound-veil', name: 'Outbound Veil', href: '/outbound-veil/', icon: '/assets/outbound-veil-icon.webp', cta: 'Try it free',
-      text: 'Checks what you type for personal information before you send it. Free 7-day trial, then $29.99.', own: ['/outbound-veil/', '/suite/'] },
+    { id: 'outbound-veil', name: 'Penpause', href: '/penpause/', icon: '/assets/outbound-veil-icon.webp', cta: 'Try it free',
+      text: 'Checks what you type for personal information before you send it. Free 7-day trial, then $29.99.', own: ['/penpause/', '/suite/'] },
     { id: 'legroom', name: 'Legroom', href: '/legroom/', icon: '/assets/legroom-icon.webp', cta: 'Try it free',
       text: 'Shows your free disk space and cleans the folders you choose, after you approve a preview. Free 7-day trial, then $9.99.', own: ['/legroom/', '/suite/'] },
     { id: 'keyfeel', name: 'Keyfeel', href: '/keyfeel/', icon: '/assets/keyfeel-icon-128.webp', cta: 'Try it free',
@@ -1077,27 +1087,58 @@
       text: 'Converts files from a ring at the pointer: hold Option while dragging, drop on an action. Free 7-day trial, then $14.99.', own: ['/nee/', '/suite/'] },
     { id: 'batterymeter', name: 'BatteryMeter', href: '/batterymeter/', icon: '/assets/batterymeter-icon-128.webp', cta: 'Get it free',
       text: 'Shows battery percent, power in watts and cycle count in the Mac menu bar. Free, with no account.', own: ['/batterymeter/'] },
-    { id: 'vitae', name: 'Vitae', href: '/vitae/', icon: '/assets/vitae-icon.webp', cta: 'Get it free',
-      text: 'Track submissions, grants and your CV in one place. Free for Mac, with an optional Plus subscription from $2.99 a month.', own: ['/vitae/'] },
+    { id: 'vitae', name: 'Vitae', href: '/vitae/', icon: '/assets/vitae-icon.webp', cta: 'Try it free',
+      text: 'Track submissions, grants and your CV in one place. Free for 7 days, then $24.99 once.', own: ['/vitae/'] },
     { id: 'paper-review', name: 'Paper Review', href: '/tools/paper-review/', icon: '/assets/purplelink-logo-64.png', cta: 'See how it works',
       text: 'AI reviewers read your manuscript the way a journal would, before you submit. From $14.', own: ['/tools/paper-review/'] },
     { id: 'scholar-utility-belt', name: 'Scholar Utility Belt', href: '/scholar-utility-belt/', icon: '/assets/scholar-utility-belt-icon.webp', cta: 'Add to Chrome',
       text: 'Journal rankings, h-index and retraction alerts inside Google Scholar. A free Chrome extension.', own: ['/scholar-utility-belt/'] },
     { id: 'mac-suite', name: 'Mac Suite', href: '/suite/', icon: '/assets/moderntex-icon-2.webp', cta: 'See the bundle',
-      text: 'ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus together for $99.99, once.', own: ['/suite/', '/moderntex/', '/outbound-veil/', '/legroom/', '/keyfeel/', '/tapefolio/', '/panely/', '/summonly/', '/nee/', '/lenses/', '/vitae/plus/'] },
+      text: 'ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae together for $99.99, once.', own: ['/suite/', '/moderntex/', '/penpause/', '/legroom/', '/keyfeel/', '/tapefolio/', '/panely/', '/summonly/', '/nee/', '/lenses/', '/vitae/plus/'] },
     { id: 'globepin', name: 'GlobePin', href: '/globepin/', icon: '/assets/globepin-icon.webp', cta: 'Get it free',
       text: 'Mark every place you have been on a map. Free for iPhone.', own: ['/globepin/'] },
   ];
+
+  // Guides and tools (2026-12-27): the random card above the footer got 1 click from 4,261 page loads in 28 days, and
+  // on the most-read guide 0.4% of views reach the end. The links and trial buttons already in <main> say which app fits. Returns
+  // { app, after }, or null for the random card above the footer: pages with no app link, and pages that already carry a
+  // hand-written app card or a buy button. `after` is null when the card stays above the footer. Tool pages always do,
+  // because their rail and result line already show the app.
+  const NO_CARD = ['/modernpaper/', '/lenses/', '/lenscrib/', '/buddy/'];  // counted, so they can win a page, but have no card
+  const matchPage = (pool) => {
+    if (!/^\/(guides|tools)\/[^/]+\/$/.test(path)) return null;
+    const main = document.querySelector('main');
+    if (!main || main.querySelector('.guide-app-card, .guide-mtx-card, #checkout-btn')) return null;
+    const counts = new Map();
+    main.querySelectorAll('a[href]').forEach((a) => {
+      if (a.closest('nav')) return;
+      const to = (a.getAttribute('href') || '').split(/[?#]/)[0];
+      const door = to.match(/^\/\.netlify\/functions\/(.+)-download$/);
+      const app = APPS.find((x) => (door ? x.id === door[1] : x.href === to));
+      const key = app ? app.id : (NO_CARD.includes(door ? '/' + door[1] + '/' : to) ? to : '');
+      if (key) counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    let top = '';
+    counts.forEach((n, key) => { if (!top || n > counts.get(top)) top = key; });  // a tie goes to the first link
+    const app = pool.find((x) => x.id === top);
+    if (!app) return null;
+    // After the first section of a guide, so the short answer comes before the card.
+    const body = path.startsWith('/guides/') ? main.querySelector('.post-body') : null;
+    const heads = body ? [...body.children].filter((c) => c.tagName === 'H2') : [];
+    return { app, after: heads.length > 1 ? heads[1].previousElementSibling : null };
+  };
 
   const place = () => {
     const footer = document.querySelector('footer.footer');
     if (!footer || document.querySelector('.house-promo')) return;
     const pool = APPS.filter((a) => !a.own.some((p) => path.startsWith(p)));
     if (!pool.length) return;
-    const app = pool[Math.floor(Math.random() * pool.length)];
+    const match = matchPage(pool);
+    const app = match ? match.app : pool[Math.floor(Math.random() * pool.length)];
 
     const box = document.createElement('aside');
-    box.className = 'house-promo';
+    const after = match && match.after;
+    box.className = after ? 'house-promo house-promo--inline' : 'house-promo';
     box.setAttribute('aria-label', 'About one of our apps');
     const card = document.createElement('div');
     card.className = 'house-promo-card';
@@ -1130,8 +1171,19 @@
     });
     card.appendChild(img); card.appendChild(body); card.appendChild(link); card.appendChild(hide);
     box.appendChild(card);
-    footer.parentNode.insertBefore(box, footer);
+    if (after) after.insertAdjacentElement('afterend', box);
+    else footer.parentNode.insertBefore(box, footer);
     window.setTimeout(() => { try { window.plTrack && window.plTrack('promo_view', app.id); } catch (_) { /* ignore */ } }, 1200);
+    // promo_view above fires on every page load, card on screen or not, so clicks / views understates the click rate.
+    // promo_seen fires once, when half the card has been on screen (kept apart so promo_view's history stays comparable).
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        try { window.plTrack && window.plTrack('promo_seen', app.id); } catch (_) { /* ignore */ }
+      }, { threshold: 0.5 });
+      io.observe(box);
+    }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place); else place();

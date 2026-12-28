@@ -8,7 +8,7 @@ from common import ROOT, SITE, page_of, read
 EXPECTED = {
     "/li/moderntex": "/moderntex/",
     "/li/vitae": "/vitae/",
-    "/li/outbound-veil": "/outbound-veil/",
+    "/li/outbound-veil": "/penpause/",
     "/li/tapefolio": "/tapefolio/",
     "/li/paper-review": "/tools/paper-review/",
     "/li/legroom": "/legroom/",
@@ -18,6 +18,9 @@ EXPECTED = {
     "/li/panely": "/panely/",
     "/li/summonly": "/summonly/",
     "/li/batterymeter": "/batterymeter/",
+    "/li/modernpaper": "/modernpaper/",
+    "/li/nee": "/nee/",
+    "/li/lenscrib": "/lenscrib/",
 }
 # The one placeholder rule, /li/g/:slug -> /guides/:slug/, is checked with the other channels' rules in
 # test_social_redirects.py.

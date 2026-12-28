@@ -48,8 +48,8 @@ beforeEach(() => {
 import { afterEach } from "node:test";
 afterEach(() => { Object.assign(console, realLog); });
 
-const post = (body, ip = "203.0.113.9") => checkout(new Request("https://purplelink.llc/.netlify/functions/checkout", {
-  method: "POST", headers: { "Content-Type": "application/json", "x-nf-client-connection-ip": ip }, body: JSON.stringify(body),
+const post = (body, ip = "203.0.113.9", headers = {}) => checkout(new Request("https://purplelink.llc/.netlify/functions/checkout", {
+  method: "POST", headers: { "Content-Type": "application/json", "x-nf-client-connection-ip": ip, ...headers }, body: JSON.stringify(body),
 }));
 const stripeParams = () => new URLSearchParams(calls.find((c) => c.url.includes("/checkout/sessions")).opts.body);
 const reddit = () => calls.filter((c) => hostOf(c.url) === "ads-api.reddit.com");
@@ -82,11 +82,11 @@ test("no rdt, other products: nothing new in the metadata", async () => {
 
 // ---- browser: analytics.js sends rdt only for a Reddit visitor and never under Do Not Track ----
 const analyticsSrc = readFileSync(new URL("../../site/analytics.js", import.meta.url), "utf8");
-function browser({ dnt = "", search = "", stored = {} } = {}) {
+function browser({ dnt = "", gpc, search = "", stored = {} } = {}) {
   const ls = { ...stored };
   const sent = [];
   const sandbox = {
-    navigator: { sendBeacon: () => true, doNotTrack: dnt }, Blob: class { constructor(p) { this.p = p; } },
+    navigator: { sendBeacon: () => true, doNotTrack: dnt, globalPrivacyControl: gpc }, Blob: class { constructor(p) { this.p = p; } },
     URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object, Promise,
     document: { referrer: "", addEventListener() {}, createElement: () => ({}), head: { appendChild() {} } },
     location: { search, pathname: "/moderntex/", host: "purplelink.llc", hostname: "purplelink.llc" },
@@ -207,4 +207,19 @@ test("buildEvent leaves out user and click id when the session has none", () => 
   const e = buildEvent({ id: "cs_1", amount_total: 1999, currency: "usd", metadata: { product: "moderntex" } });
   assert.equal(e.user, undefined);
   assert.equal(e.click_id, undefined);
+});
+
+// ---- Global Privacy Control: nothing about the order is marked for Reddit, so the webhook has nothing to report ----
+test("browser: under Global Privacy Control no click id is stored or sent, and one stored earlier is removed", async () => {
+  const b = browser({ gpc: true, search: "?utm_source=reddit&utm_medium=paid&rdt_cid=clk123", stored: { pl_rdt: "old" } });
+  assert.equal(b.ls.pl_rdt, undefined);
+  assert.equal((await b.buy()).rdt, undefined);
+});
+
+test("checkout: Sec-GPC drops the Reddit mark from the body and from the pl_attr cookie", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  await post({ product: "moderntex", rdt: { c: "clk123" } }, "198.51.100.61", { "sec-gpc": "1", cookie: `pl_attr=v2~paid:reddit~clk123~~${today}` });
+  const p = stripeParams();
+  assert.equal(p.get("metadata[reddit_ad]"), null);
+  assert.equal(p.get("metadata[reddit_click_id]"), null);
 });

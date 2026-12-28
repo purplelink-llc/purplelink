@@ -73,7 +73,7 @@
       order: ["queued", "drafting", "done"],
       labels: {
         queued: "Queued…",
-        drafting: "Drafting your cover letter…",
+        drafting: "Building your cover letter outline…",
         done: "Done.",
       },
       boxes: [
@@ -158,7 +158,24 @@
         null,
       ],
     },
+    "prose-review": {
+      order: ["reading", "editing", "done"],
+      labels: {
+        queued: "Queued…",
+        reading: "Reading your draft…",
+        editing: "Marking the wording to change…",
+        done: "Done.",
+      },
+      boxes: [
+        ["reading", "Read", "Every paragraph"],
+        ["editing", "Edit", "Wording only, facts checked"],
+        null,
+        null,
+      ],
+    },
   };
+
+  PRODUCT_STAGES["prose-review-long"] = PRODUCT_STAGES["prose-review"];
 
   function getProduct() {
     var p = new URLSearchParams(window.location.search).get("product");
@@ -167,6 +184,26 @@
 
   var ACTIVE_PRODUCT = getProduct();
   var ACTIVE_CONFIG = PRODUCT_STAGES[ACTIVE_PRODUCT];
+  // The page's static title and back link name Paper Review. Tools with their own
+  // page name themselves instead; journal-check and revision-review are Paper Review.
+  var PRODUCT_HOME = {
+    "prose-review": ["Wording Review", "/tools/wording-review/"],
+    "prose-review-long": ["Wording Review", "/tools/wording-review/"],
+    "response-review": ["Response Review", "/tools/response-review/"],
+    "response-draft": ["Response Review", "/tools/response-review/"],
+    "cover-letter": ["Cover Letter", "/tools/cover-letter/"],
+    "anonymity-check": ["Anonymity Check", "/tools/anonymity-check/"],
+    "citation-gap": ["Citation Gap", "/tools/citation-gap/"],
+  };
+  var home = PRODUCT_HOME[ACTIVE_PRODUCT];
+  if (home) {
+    var backLink = document.querySelector(".back-link");
+    if (backLink) {
+      backLink.textContent = "← " + home[0];
+      backLink.setAttribute("href", home[1]);
+    }
+    document.title = document.title.replace("Paper Review", home[0]);
+  }
   // The "While it runs" links are about Paper Review; other tools share this page.
   if (ACTIVE_PRODUCT !== "paper-review") {
     var waitPanel = document.querySelector(".pr-wait");
@@ -253,10 +290,30 @@
   // actionable language; anything unrecognised (including raw exception
   // strings) falls back to a generic message rather than leaking internals.
   var ERROR_MESSAGES = {
+    review_incomplete: "The review did not finish, so there is no report to show",
     drafting_failed: "We read your manuscripts and the reviewer comments but could not write the draft.",
     no_reviewer_comments_parsed: "We couldn't find any reviewer comments in the text you pasted. Double-check the format (each reviewer's comments should be numbered or clearly separated) and try again.",
     synthesis_failed: "We extracted your documents but hit an error writing the final report.",
     empty_manuscript: "We couldn't read any text from the manuscript you uploaded. Make sure the PDF isn't a scanned image with no selectable text, then try again.",
+    prose_pending_revisions: "Your Word file already has tracked changes. Accept or reject them in Word (Review, Accept All or Reject All), save, and send it again",
+    prose_too_long: "This file is longer than your order covers",
+    prose_too_short: "This file has under 150 words of text",
+    prose_unreadable: "We could not read this file. Save it again as .docx or as UTF-8 text and send that",
+    prose_model_failed: "The editing step did not answer, so nothing was charged against your order",
+    prose_no_paragraphs: "No paragraph in this file is long enough to edit. If every sentence sits on its own line, join them into paragraphs and send it again",
+  };
+
+  // What went wrong with the upload and what to do about it. No trailing full stop: showError() adds one.
+  var NOT_A_PDF = "This file is not a PDF, so we could not read it. Export your manuscript to PDF and upload that";
+  var EXTRACTION_MESSAGES = {
+    scanned: "This PDF has no text we can read, so it looks like a scan or a set of images. Upload the PDF exported from Word or LaTeX, or run OCR on this one first",
+    password: "This PDF is password-protected, so we could not open it. Save a copy without the password and upload that",
+    damaged: "This PDF looks incomplete or damaged, so we could not read it. Export it again from your editor and upload the new file",
+    not_pdf_zip: "This file is a zip-based file (a Word .docx, for example), not a PDF. Export your manuscript to PDF and upload that",
+    not_pdf_doc: "This file is an older Word document (.doc), not a PDF. Export your manuscript to PDF and upload that",
+    not_pdf_image: "This file is an image, not a PDF. Upload your manuscript as a PDF with selectable text",
+    not_pdf_web: "This file is a web page, not a PDF. Export your manuscript to PDF and upload that",
+    not_pdf_other: NOT_A_PDF
   };
 
   function friendlyError(code) {
@@ -265,6 +322,10 @@
     var base = code.split(":")[0];
     if (ERROR_MESSAGES[base]) return ERROR_MESSAGES[base];
     if (/^extraction_failed\b/.test(code)) {
+      // "extraction_failed:<why>" comes from papercheck.extraction_error_code; the older
+      // "extraction_failed: <ExceptionClass>" form still gets the generic message below.
+      var why = code.split(":")[1] || "";
+      if (EXTRACTION_MESSAGES[why]) return EXTRACTION_MESSAGES[why];
       return "We couldn't extract text from your PDF. Make sure it isn't a scanned image or password-protected, then try again.";
     }
     if (/^unknown_product\b/.test(code)) {
@@ -282,23 +343,21 @@
     return "Something went wrong processing your review.";
   }
 
-  function showError(msg, replacementToken) {
+  function showError(msg, replacementToken, restartUrl) {
     var html = '<div class="pr-error-box">' + escapeHtml(msg) +
       ' If this looks like our fault, email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> with the time and we will refund your payment.</div>';
+    // The API names the page that takes the replacement. Only our own upload pages are ever linked.
+    if (restartUrl && restartUrl.indexOf("https://purplelink.llc/tools/") !== 0) restartUrl = "";
+    if (replacementToken && !restartUrl && ACTIVE_PRODUCT === "paper-review") {
+      restartUrl = "/tools/paper-review/upload/?direct_token=" + encodeURIComponent(replacementToken);
+    }
     if (replacementToken) {
       html += '<div class="pr-error-box pr-replacement-box">' +
-        '<strong>Good news: your payment was not lost.</strong> ' +
-        'Your original token was already used when the crash happened, so we minted a fresh, unused one at no extra charge.';
-      if (ACTIVE_PRODUCT === "paper-review") {
-        // Only Paper Review's own upload page can redeem a token directly
-        // via ?direct_token= without a Stripe session — see upload.js.
-        var resubmitUrl = "/tools/paper-review/upload/?direct_token=" + encodeURIComponent(replacementToken);
-        html += '<div class="pr-result-actions"><a class="btn btn-primary" href="' + escapeHtml(resubmitUrl) + '">Try again with your new token</a></div>';
+        '<strong>Your payment still counts.</strong> You can run this again at no charge.';
+      if (restartUrl) {
+        html += '<div class="pr-result-actions"><a class="btn btn-primary" href="' + escapeHtml(restartUrl) + '">Run it again</a></div>';
       } else {
-        html += ' Reply to <a href="mailto:ben@purplelink.llc?subject=Replacement%20token&body=' +
-          encodeURIComponent("My review crashed. Replacement token: " + replacementToken) +
-          '">ben@purplelink.llc</a> with this token and we will get your review resubmitted: <code>' +
-          escapeHtml(replacementToken) + '</code>';
+        html += ' Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and we will set it up.';
       }
       html += '</div>';
     }
@@ -318,14 +377,14 @@
   var NEXT_STEPS = {
     "paper-review": [
       ["/tools/citation-gap/", "$3", "Citation Gap Analysis", "Prior work a reviewer may expect you to cite, with a reason for each."],
-      ["/tools/cover-letter/", "$2", "Cover Letter", "A draft from your abstract and the journal name. It never sees the manuscript."],
+      ["/tools/cover-letter/", "$2", "Cover Letter", "A checklist and outline for your own letter, from your abstract and the journal name. It never sees the manuscript."],
       ["/tools/paper-review/revision/", "$5", "Revision Review", "After you revise, checks the fixes against this report. Keep the Markdown file: it reads it."],
       ["/tools/response-review/", "$12", "Response Review", "When the reviews come back, checks every reply in your response letter against the comments."]
     ],
-    "citation-gap": [["/tools/paper-review/", "From $14", "Paper Review", "Seven AI reviewers on methods, statistics and data, with every reference checked against CrossRef."]],
+    "citation-gap": [["/tools/paper-review/", "From $14", "Paper Review", "Seven AI reviewers on methods, statistics and data, with references checked against CrossRef."]],
     "anonymity-check": [["/tools/paper-review/", "From $14", "Paper Review", "The full pre-submission read, with an anonymity scan included."]],
-    "journal-check": [["/tools/cover-letter/", "$2", "Cover Letter", "A draft from your abstract and the journal name. It never sees the manuscript."]],
-    "cover-letter": [["/tools/paper-review/", "From $14", "Paper Review", "Before you send the letter, a reviewer panel's read of the manuscript itself."]],
+    "journal-check": [["/tools/cover-letter/", "$2", "Cover Letter", "A checklist and outline for your own letter, from your abstract and the journal name. It never sees the manuscript."]],
+    "cover-letter": [["/tools/paper-review/", "From $14", "Paper Review", "Before you write the letter, a reviewer panel's read of the manuscript itself."]],
     "response-review": [["/tools/paper-review/revision/", "$5", "Revision Review", "Checks the revised manuscript against the findings in your original Paper Review."]],
     "revision-review": [["/tools/response-review/", "$12", "Response Review", "Checks every reply in your response letter against the reviewer comments."]],
     "response-draft": [["/tools/response-review/", "$12", "Response Review", "After you edit the draft, checks the final letter against the reviewer comments once more."]]
@@ -417,6 +476,9 @@
     if (payload.annotated_pdf_b64) {
       html += '<button type="button" class="btn btn-primary" id="dl-pdf">Download annotated PDF</button>';
     }
+    (payload.result_files || []).forEach(function (f, i) {
+      html += '<button type="button" class="btn btn-primary" data-result-file="' + i + '">Download ' + escText(f.name) + '</button>';
+    });
     html += '<button type="button" class="btn btn-secondary" id="print-pdf">Print / Save as PDF</button>';
     html += '<button type="button" class="btn btn-secondary" id="copy-md">Copy to clipboard</button>';
     if (sessionId) {
@@ -456,6 +518,19 @@
         URL.revokeObjectURL(url);
       });
     }
+
+    (payload.result_files || []).forEach(function (f, i) {
+      var b = resultContainer.querySelector('[data-result-file="' + i + '"]');
+      if (!b) return;
+      b.addEventListener("click", function () {
+        var type = /\.docx$/i.test(f.name)
+          ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "text/plain";
+        var url = URL.createObjectURL(base64ToBlob(f.b64, type));
+        var a = document.createElement("a");
+        a.href = url; a.download = f.name; a.click();
+        URL.revokeObjectURL(url);
+      });
+    });
 
     var dlPdf = document.getElementById("dl-pdf");
     if (dlPdf && payload.annotated_pdf_b64) {
@@ -511,7 +586,10 @@
           })
           .then(function (data) {
             var link = data.invoice_pdf || data.hosted_invoice_url || "#";
-            statusEl.innerHTML = 'Invoice ready: <a href="' + escapeHtml(link) + '" target="_blank" rel="noopener">open PDF</a>. We also emailed it to the address on file.';
+            var note = data.tax_line_not_added
+              ? ' It was issued earlier, so the line above is not on it. Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and we will reissue it with that line.'
+              : (data.already_issued ? ' This is the invoice already issued for this order.' : ' We also emailed it to the address on file.');
+            statusEl.innerHTML = 'Invoice ready, marked as paid: <a href="' + escapeHtml(link) + '" target="_blank" rel="noopener">open PDF</a>.' + note;
           })
           .catch(function (err) {
             invSend.disabled = false;
@@ -696,7 +774,7 @@
           return;
         }
         if (data.status === "error") {
-          showError("Your review failed: " + friendlyError(data.error) + ".", data.replacement_token);
+          showError("Your review failed: " + friendlyError(data.error) + ".", data.replacement_token, data.restart_url);
           return;
         }
         setTimeout(function () { poll(token, attempt + 1); }, POLL_MS);

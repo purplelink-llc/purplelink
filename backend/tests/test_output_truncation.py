@@ -42,5 +42,5 @@ def test_report_gets_a_note_when_cut_off():
 
 
 def test_defaults_after_leaving_fable():
-    assert p.DEFAULT_MODEL == "claude-opus-5-5"
+    assert p.DEFAULT_MODEL == "claude-opus-5-6"
     assert p.RECTIFY_MAX_OUTPUT_TOKENS >= 30_000

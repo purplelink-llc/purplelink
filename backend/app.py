@@ -36,6 +36,17 @@ end
 
 app = modal.App("purplelink-latextools")
 
+# Debian security fixes for packages that come with Modal's base image (libpng, expat, freetype, zlib, OpenSSL ...):
+# apt_install only fetches the packages it names. Modal caches a layer by its text, so change the date to refresh it.
+# It goes after pip_install: a layer placed before it would reinstall the Python packages, and loose pins would move.
+SYSTEM_PATCH_DATE = "2026-12-24"
+SYSTEM_PATCH = (
+    f"echo system packages as of {SYSTEM_PATCH_DATE}"
+    " && apt-get update -qq"
+    " && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq -o Dpkg::Options::=--force-confold"
+    " && rm -rf /var/lib/apt/lists/*"
+)
+
 # Pinned TeX Live + toolchain image.
 image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -63,22 +74,23 @@ image = (
     .pip_install(
         # Web stack pinned explicitly so the resolved starlette and multipart are known and scannable
         # (security baseline 2026-10-16: fastapi 0.115.2 forced starlette 0.40.0 with open advisories).
-        "fastapi[standard]==0.143.3",
-        "starlette==1.8.0",
-        "python-multipart==0.0.32",
+        "fastapi[standard]==0.163.2",
+        "starlette==1.11.2",
+        "python-multipart==0.0.35",
         "anyio>=4.14.2",
         "idna>=3.15",
         "python-docx==1.1.2",
         "lxml>=6.1.0,<7",
-        "bibtexparser>=1.3,<2",
+        "bibtexparser==1.4.4",
         "httpx==0.27.2",
         "markitdown[pdf,docx,pptx,xlsx]==0.1.6",
         # Paper Review (paid) tool deps
-        "pdfplumber>=0.11,<1",
-        "pdf2image>=1.17,<2",
+        "pdfplumber==0.11.11",
+        "pdf2image==1.17.1",
         "pillow>=13.0.0,<14",
-        "pypdf>=6.19,<7",   # PDF annotation rendering
+        "pypdf==7.4.2",   # PDF annotation rendering
     )
+    .run_commands(SYSTEM_PATCH)
     # Append paranoid hardening to the texmf config via the Debian texmf.d
     # mechanism, then verify it took effect at build time (fail the build if not).
     .add_local_file("texmf.cnf", "/etc/texmf/texmf.d/99-hardening.cnf", copy=True)
@@ -86,9 +98,14 @@ image = (
         "update-texmf",
         "test \"$(kpsewhich -var-value=openin_any)\" = p",
         "test \"$(kpsewhich -var-value=shell_escape)\" = f",
+        "test \"$(kpsewhich -var-value=openout_any)\" = p",
     )
     .add_local_python_source("latextools")
     .add_local_python_source("stripe_account")
+    # add_local_python_source ships .py files only; Wording Review's rule file is data the free page shares.
+    .add_local_file("latextools/prose_rules.json", "/root/latextools/prose_rules.json")
+    # AI-SCoRe (/score/submit) reads its 42-item checklist from this data file at run time.
+    .add_local_file("latextools/score_checklist.json", "/root/latextools/score_checklist.json")
 )
 
 # Isolated JVM image for the free PDF-structure tool. The opendataloader-pdf
@@ -99,7 +116,8 @@ image = (
 opendataloader_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("openjdk-17-jre-headless")
-    .pip_install("opendataloader-pdf>=2.4,<3")
+    .pip_install("opendataloader-pdf==2.4.7")   # exact: a newer release changes the Markdown it writes
+    .run_commands(SYSTEM_PATCH)
     .run_commands(
         "java -version",
         # Fail the build loudly if the bundled JAR is missing.
@@ -218,6 +236,13 @@ def _buddy_claims() -> DurableDict:
     so it follows buddy_dict and durable_volume when tests swap them."""
     return DurableDict(buddy_dict, durable_volume, "buddy-claims", key_prefix="claim:")
 
+
+def _buddy_flags() -> DurableDict:
+    """The `flag:` keys of buddy_dict (chat on or off, the 20% code), with a durable copy: a quiet week used to
+    expire them, which turned the code off and would have turned a switched-off chat back on.
+    scripts/buddy_flag.py writes both copies."""
+    return DurableDict(buddy_dict, durable_volume, "buddy-flags", key_prefix="flag:")
+
 # Lifecycle email automation — post-purchase tips/review-request/win-back
 # sequence, driven entirely by lifecycle_email_sweep() below.
 #   customer_lifecycle_dict[session_id] = {
@@ -248,6 +273,8 @@ PURCHASE_UPLOAD_PATHS = {
     "response-review": "/tools/response-review/upload/",
     "response-draft": "/tools/response-review/draft/upload/",
     "resume-review": "/tools/resume-review/upload/",
+    "prose-review": "/tools/wording-review/upload/",
+    "prose-review-long": "/tools/wording-review/upload/",
 }
 
 
@@ -259,6 +286,21 @@ def _purchase_start_link(session_id: str, entry: dict) -> str:
     if category == "paper-review" and tokens:
         return f"https://purplelink.llc/tools/paper-review/upload/?direct_token={_q(tokens[0])}"
     return f"https://purplelink.llc{PURCHASE_UPLOAD_PATHS.get(category, '/tools/')}?session_id={_q(session_id)}"
+
+
+def _restart_link(session_id: str, entry: dict, replacement_token: str) -> str:
+    """Where a buyer uses a replacement token, or "" when no page can take it. The session link opens every token of
+    a purchase, so it is only given out for a single purchase."""
+    from urllib.parse import quote as _q
+    cfg = entry.get("product_cfg") or PAID_PRODUCTS.get(entry.get("product_key", ""), {})
+    category = cfg.get("category", "")
+    if not replacement_token:
+        return ""
+    if category == "paper-review":
+        return f"https://purplelink.llc/tools/paper-review/upload/?direct_token={_q(replacement_token)}"
+    if int(cfg.get("qty", 1) or 1) == 1 and category in PURCHASE_UPLOAD_PATHS:
+        return f"https://purplelink.llc{PURCHASE_UPLOAD_PATHS[category]}?session_id={_q(session_id)}"
+    return ""
 
 
 # A single purchase still unused this long after paying gets one reminder,
@@ -337,8 +379,8 @@ feedback_dict = DurableDict(
 )
 FEEDBACK_RATINGS = ("useful", "partly", "not_useful")
 FEEDBACK_PRODUCTS = ("paper-review", "citation-gap", "anonymity-check", "journal-check", "cover-letter",
-                     "revision-review", "response-review", "response-draft", "resume-review", "moderntex",
-                     "other")
+                     "revision-review", "response-review", "response-draft", "resume-review", "prose-review",
+                     "prose-review-long", "moderntex", "other")
 
 
 def _feedback_signature(session_id: str) -> str:
@@ -374,6 +416,9 @@ def feedback_summary(entries, recent: int = 20) -> dict:
 # can reference the same constant instead of hardcoding a second copy of
 # the TTL.
 PAPER_JOB_TTL_SECONDS = 24 * 3600          # 24h before stale jobs expire
+# A job still "running" this long was killed: both pipelines stop at 1200 s, and a run stamps its own start.
+PAPER_JOB_DEAD_SECONDS = 2 * 3600
+PAPER_TOKEN_TTL_SECONDS = 7 * 24 * 3600    # a single purchase, and a replacement token, can be used for 7 days
 
 # How long a completed review stays retrievable *after* it has first been
 # successfully delivered. Protects against a refresh, a second tab, or a
@@ -498,6 +543,11 @@ PAID_PRODUCTS: dict[str, dict] = {
     # to match the existing one-time-per-use pattern instead of introducing
     # a second business model on day one.
     "resume-review":            {"category": "resume-review", "qty": 1, "amount": 500},
+    # Wording Review (2026-12-12, latextools/prose_review.py): sentence edits that remove AI-sounding wording, as Word
+    # tracked changes, comments or a list. One model pass over the prose (about $0.25 at 12,000 words on Opus 5.5).
+    # Priced by length; max_words is enforced at upload, before the token is used.
+    "prose-review":             {"category": "prose-review", "qty": 1, "amount": 1200, "max_words": 12000},
+    "prose-review-long":        {"category": "prose-review", "qty": 1, "amount": 2400, "max_words": 40000},
     # Lab plans (latextools/lab.py): subscriptions that grant reviews monthly. Registered by /lab/register, never by
     # register-token (which refuses them). Standard-tier reviews with anonymity and journal checks bundled.
     "lab-monthly":              {"category": "paper-review", "tier": "standard", "qty": 20, "amount": 19900,
@@ -608,64 +658,203 @@ def _prepend_source_note(markdown: str, note: str) -> str:
     return f"{note}\n\n{markdown}"
 
 
+def _purchase_for_token(token: str) -> tuple[str | None, dict | None]:
+    """(session id, purchase record) that a token belongs to, or (None, None)."""
+    session_id = paper_token_index_dict.get(token)
+    if session_id:
+        entry = paper_tokens_dict.get(session_id)
+        return session_id, entry if isinstance(entry, dict) else None
+    for sid, entry in list(paper_tokens_dict.items()):
+        if isinstance(entry, dict) and token in (entry.get("tokens") or []):
+            return sid, entry
+    return None, None
+
+
 def _reissue_token_on_failure(token: str) -> str | None:
-    """Mint and register a replacement token for a job that failed *after*
-    the original token was consumed (spawn succeeded, but the pipeline body
-    itself later raised — LLM/API outage, PDF parse crash, timeout, etc.).
+    """The replacement token for a job that failed after its own token was spent.
 
-    Spawn-before-consume (see `_consume_token` callers in the /submit
-    handlers) already protects the "spawn never happened" case by leaving
-    the token redeemable. This covers the remaining charged-without-result
-    gap: once spawned, a mid-pipeline crash left the customer with a spent
-    token and only a manual-support-email path. Since `paper_tokens_dict`
-    is a module-level Modal Dict, it's reachable from inside these
-    `@app.function`-decorated pipelines, not just the web() route handlers.
+    One failed token has exactly one replacement, however often this runs (a restarted container, the daily sweep, a
+    repeat call): the first caller's candidate wins an atomic claim and every later caller gets that same token. A
+    caller that finds the claim but not the token in the purchase record finishes the write, so a crash between the
+    two steps, or a concurrent write of the record that dropped the token, is repaired by calling again.
 
-    Returns the new token string on success, or None if the token's owning
-    session couldn't be found or the write failed (never raises — this must
-    not affect the error status already being persisted for the job).
-    """
+    Returns None if the purchase cannot be found or the write failed. Never raises: the caller still has to record
+    the job's error status."""
     import secrets as _secrets
     import time as _time
 
     try:
-        session_id = paper_token_index_dict.get(token)
-        if not session_id:
-            for _sid, _entry in list(paper_tokens_dict.items()):
-                if isinstance(_entry, dict) and token in (_entry.get("tokens") or []):
-                    session_id = _sid
-                    break
+        session_id, entry = _purchase_for_token(token)
         if not session_id:
             # The customer is told replacement_token is null; without this line nothing says why.
             logger.warning("token reissue: no purchase found for failed token=%s", token[:12])
             return None
-
-        entry = paper_tokens_dict.get(session_id)
-        if not isinstance(entry, dict):
+        if entry is None:
             logger.warning("token reissue: purchase record unreadable for failed token=%s", token[:12])
             return None
 
-        new_token = _secrets.token_urlsafe(32)
+        replaced_by = dict(entry.get("replaced_by") or {})
+        new_token = replaced_by.get(token)
+        if not new_token:
+            new_token = _secrets.token_urlsafe(32)
+            claim = "reissue:" + token
+            if not paper_token_claims_dict.put(claim, new_token, skip_if_exists=True):
+                new_token = paper_token_claims_dict.get(claim)
         tokens = list(entry.get("tokens") or [])
-        tokens.append(new_token)
-        entry["tokens"] = tokens
-        # Explicitly NOT added to consumed_tokens — it's redeemable.
-        entry["last_reissued_at"] = _time.time()
-        # The replacement is the next attempt at the same purchase (see _order_link).
-        attempts = dict(entry.get("attempts") or {})
-        attempts[new_token] = int(attempts.get(token, 1)) + 1
-        entry["attempts"] = attempts
-        if entry.get("lab_plan"):
-            # A lab batch's replacement token traces back to the original, so its follow-up links match.
-            rf = dict(entry.get("reissued_from") or {})
-            rf[new_token] = rf.get(token, token)
-            entry["reissued_from"] = rf
-        paper_tokens_dict[session_id] = entry
-        paper_token_index_dict[new_token] = session_id
+        if token not in replaced_by or new_token not in tokens:
+            now = _time.time()
+            if new_token not in tokens:
+                tokens.append(new_token)
+            entry["tokens"] = tokens
+            replaced_by[token] = new_token
+            entry["replaced_by"] = replaced_by
+            # The failed token is spent, the replacement is not.
+            entry["consumed_tokens"] = list(set(entry.get("consumed_tokens") or []) | {token})
+            entry["last_reissued_at"] = now
+            # The replacement is the next attempt at the same purchase (see _order_link).
+            attempts = dict(entry.get("attempts") or {})
+            attempts[new_token] = int(attempts.get(token, 1)) + 1
+            entry["attempts"] = attempts
+            if entry.get("expires_at"):
+                # A purchase near the end of its 7 days still gets 7 days to use the replacement. 0 means no expiry.
+                entry["expires_at"] = max(float(entry["expires_at"]), now + PAPER_TOKEN_TTL_SECONDS)
+            if entry.get("lab_plan"):
+                # A lab batch's replacement token traces back to the original, so its follow-up links match.
+                rf = dict(entry.get("reissued_from") or {})
+                rf[new_token] = rf.get(token, token)
+                entry["reissued_from"] = rf
+            paper_tokens_dict[session_id] = entry
+        if paper_token_index_dict.get(new_token) != session_id:
+            paper_token_index_dict[new_token] = session_id
         return new_token
     except Exception:
         logger.exception("token reissue failed for token=%s", token[:12])
         return None
+
+
+class _JobRecord:
+    """Writes one job's entry in paper_jobs_dict.
+
+    Every entry carries the start time the deletion sweep counts from, the product, and (until the job succeeds) who
+    to tell if it fails. An error, or a "done" with nothing in it, is held back: the pipeline publishes it through
+    fail(), with the replacement token, so the status page never shows an error that has no way forward."""
+
+    def __init__(self, token: str, product: str, *, notify_email: str = "", free_check: bool = False):
+        import time as _time
+        self.token, self.product = token, product
+        self.notify_email, self.free_check = notify_email, free_check
+        self.started_at = _time.time()
+        self.entry: dict = {}
+
+    @staticmethod
+    def has_result(entry: dict) -> bool:
+        return entry.get("status") == "done" and bool((entry.get("result_md") or "").strip())
+
+    def save(self, entry: dict) -> None:
+        self.entry = {**entry, "started_at": entry.get("started_at") or self.started_at,
+                      "product": entry.get("product") or self.product}
+        if self.has_result(self.entry):
+            paper_jobs_dict[self.token] = self.entry
+        elif self.entry.get("status") not in ("done", "error"):
+            paper_jobs_dict[self.token] = {**self.entry, **self._private()}
+
+    def _private(self) -> dict:
+        return {**({"notify_email": self.notify_email} if self.notify_email else {}),
+                **({"free_check": True} if self.free_check else {})}
+
+    def fail(self, entry: dict | None = None) -> None:
+        self.entry = _fail_job(self.token, {**self.entry, **(entry or {}), **self._private(),
+                                            "started_at": self.started_at, "product": self.product})
+
+
+_JOB_RESULT_FIELDS = ("result_md", "result_pdf_b64", "annotated_pdf_b64", "result_files")
+
+
+def _fail_job(token: str, entry: dict) -> dict:
+    """Turn a job entry into its final error entry, with the replacement token, and store it."""
+    import time as _time
+    entry = {k: v for k, v in entry.items() if k not in _JOB_RESULT_FIELDS}
+    entry.update(status="error", error=entry.get("error") or "analysis_failed", finished_at=_time.time(),
+                 replacement_token=_reissue_token_on_failure(token))
+    if not entry.get("free_check"):
+        entry["failure_email"] = "unsent"
+    paper_jobs_dict[token] = entry
+    return entry
+
+
+async def _send_failure_email(token: str, entry: dict) -> str:
+    """Tell the buyer once that a job failed and give them the link to run it again. Returns what happened.
+
+    The claim is taken before the send, so a retry or the daily sweep cannot send a second email. A send that Resend
+    refuses gives the claim back and leaves the entry "unsent" for the sweep to try again. A send with no reply may
+    have gone out: it is repeated only while Resend still remembers its idempotency key (24 hours). Never raises."""
+    import hashlib as _hashlib
+    import time as _time
+    import httpx
+    from latextools import delivery, lab
+
+    try:
+        if entry.get("failure_email") != "unsent":
+            return "not_needed"
+        session_id, purchase = _purchase_for_token(token)
+        purchase = purchase or {}
+        to = next((a.strip() for a in (entry.get("notify_email"), purchase.get("email"))
+                   if isinstance(a, str) and "@" in a and len(a) <= 254), "")
+        product = entry.get("product") or "paper-review"
+        replacement = entry.get("replacement_token")
+        if not replacement:
+            logger.error("failed paid job has no replacement token: token=%s product=%s", token[:12], product)
+        if not to:
+            logger.error("failed paid job has nobody to email: token=%s product=%s", token[:12], product)
+            return "no_address"
+
+        claim, link = "failed-email:" + token, _restart_link(session_id or "", purchase, replacement or "")
+        if purchase.get("lab_plan"):
+            # The replacement goes back to the plan by itself, so one note a day per person covers any number of them.
+            who = _hashlib.sha256(to.lower().encode()).hexdigest()[:16]
+            claim = f"failed-email:lab:{purchase.get('plan_id')}:{who}:{int(_time.time() // 86400)}"
+            plan = annual_plans_dict.get(purchase.get("plan_id"))
+            link = (lab.group_url(plan) if isinstance(plan, dict) else "") or link
+        no_reply_at = entry.get("failure_email_no_reply_at")
+        if (no_reply_at and _time.time() - no_reply_at > 23 * 3600) \
+                or not paper_token_claims_dict.put(claim, "sending", skip_if_exists=True):
+            outcome = "already_sent"
+            if paper_token_claims_dict.get(claim) != "sent":
+                # The run that held the claim died during the send, or got no reply, so nobody knows whether the email left.
+                # Sending again could send it twice; leave it to a person.
+                outcome = "unknown"
+                logger.error("failure email may not have been sent: token=%s product=%s", token[:12], product)
+        else:
+            result: dict = {}
+            try:
+                async with httpx.AsyncClient(timeout=10.0) as ec:
+                    result = await delivery.send_email(
+                        ec, to=to,
+                        subject=f"Your {delivery._READY_NAMES.get(product, 'order')} did not finish",
+                        html=delivery.html_review_failed(product=product, link=link if replacement else "",
+                                                         error=str(entry.get("error") or "")),
+                        tags=[{"name": "product", "value": product}],
+                        idempotency_key="failed-email:" + token,
+                    )
+            except Exception:
+                logger.exception("failure email raised for token=%s", token[:12])
+            if result.get("status") != "ok":
+                logger.warning("failure email not sent for token=%s: %s", token[:12], result)
+                current = paper_jobs_dict.get(token)
+                if result.get("no_reply") and not no_reply_at and isinstance(current, dict):
+                    paper_jobs_dict[token] = {**current, "failure_email_no_reply_at": _time.time()}
+                paper_token_claims_dict.pop(claim)
+                return "failed"
+            outcome = "sent"
+            paper_token_claims_dict[claim] = "sent"
+        current = paper_jobs_dict.get(token)
+        if isinstance(current, dict) and current.get("status") == "error":
+            paper_jobs_dict[token] = {**{k: v for k, v in current.items() if k != "notify_email"},
+                                      "failure_email": outcome}
+        return outcome
+    except Exception:
+        logger.exception("failure email step failed for token=%s", token[:12])
+        return "failed"
 
 
 def _paper_referral_code(email: str) -> str:
@@ -846,7 +1035,6 @@ def paper_review_pipeline(
     converted from a Word file; it is placed at the top of the report."""
     import asyncio as _asyncio
     import base64
-    import time as _time
     import httpx
 
     from latextools import papercheck, journals, delivery
@@ -854,13 +1042,16 @@ def paper_review_pipeline(
     journal_pack = journals.JOURNAL_SPECS.get(journal_key) if journal_key else None
     product_key = "paper-review-deep" if tier == "deep" else ("paper-review-journal" if journal_key else "paper-review-standard")
 
+    job = _JobRecord(token, "paper-review", notify_email=deliver_email)
+
     def _persist(progress) -> None:
+        if progress.status in ("done", "error"):
+            return   # the final entry is written below, once it is complete
         d = progress.to_dict()
-        if progress.status != "done":
-            d["result_md"] = None
-            d["result_pdf_b64"] = None
-            d["annotated_pdf_b64"] = None
-        paper_jobs_dict[token] = d
+        d["result_md"] = None
+        d["result_pdf_b64"] = None
+        d["annotated_pdf_b64"] = None
+        job.save(d)
 
     async def _run():
         with papercheck.UsageTracker(max_cost_usd=_order_cost_ceiling(product_key)) as usage:
@@ -871,10 +1062,19 @@ def paper_review_pipeline(
                     journal_pack=journal_pack,
                     anonymity_check=anonymity_check,
                 )
-                if source_note and final.get("result_md"):
+                # Only a finished review with text in it is a result. A failed one can still carry the panel transcript.
+                job_status = "done" if job.has_result(final) else "error"
+                if job_status == "error":
+                    # Extraction failures, an incomplete panel and an empty synthesis all return normally.
+                    # The token is spent, so they get the same replacement and email as a crash.
+                    ledger_key = _write_usage_ledger(token, product_key, "error", usage)
+                    job.fail({**final, **({"ledger_key": ledger_key} if ledger_key else {})})
+                    await _send_failure_email(token, job.entry)
+                    return
+                if source_note:
                     final["result_md"] = _prepend_source_note(final["result_md"], source_note)
                 from latextools import coherence as _coh
-                if _coh.in_review_enabled() and final.get("result_md"):
+                if _coh.in_review_enabled():
                     # Behind a flag until Ben approves it for buyers; inside the same usage tracker, so it
                     # counts against this order's cost ceiling.
                     _findings_md, _bible_md = await _coherence_markdown_for_review(pdf_bytes)
@@ -882,16 +1082,7 @@ def paper_review_pipeline(
                     if _bible_md:
                         # The Paper Bible is reference material: last, after the panel transcript.
                         final["result_md"] = final["result_md"].rstrip() + "\n\n" + _bible_md
-                job_status = "done" if final.get("result_md") else "error"
-                replacement_token = None
-                if job_status == "error":
-                    # run_review_pipeline (and its AI-SCoRe delegate) can land on
-                    # status="error" via a normal return — extraction_failed,
-                    # empty_manuscript, L4-synthesis-failure — without raising.
-                    # The token was still spawned/consumed, so treat this the
-                    # same as the except-Exception crash path below.
-                    replacement_token = _reissue_token_on_failure(token)
-                elif deliver_email and final.get("result_md"):
+                if deliver_email:
                     # Register this buyer's referral code and append the
                     # quiet footer now that they actually have a report to
                     # share — see referral_dict's docstring above.
@@ -903,16 +1094,13 @@ def paper_review_pipeline(
                 # Written before the job entry so the entry can carry the ledger key: /paper-review/status uses it
                 # to stamp the first view on the ledger record.
                 ledger_key = _write_usage_ledger(token, product_key, job_status, usage)
-                paper_jobs_dict[token] = {
+                job.save({
                     **final,
-                    "product": "paper-review",
-                    "status": job_status,
-                    **({"upgrade_offers": upgrade_offers} if upgrade_offers and job_status == "done" else {}),
-                    **({"followups": followups} if followups and job_status == "done" else {}),
+                    **({"upgrade_offers": upgrade_offers} if upgrade_offers else {}),
+                    **({"followups": followups} if followups else {}),
                     **({"ledger_key": ledger_key} if ledger_key else {}),
-                    **({"replacement_token": replacement_token} if job_status == "error" else {}),
-                }
-                if deliver_email and final.get("result_md"):
+                })
+                if deliver_email:
                     try:
                         # The email carries the report itself. Only the report:
                         # build_report_attachment is given the review Markdown
@@ -959,15 +1147,9 @@ def paper_review_pipeline(
                         logger.exception("paper_review_pipeline delivery email failed for token=%s", token[:12])
             except Exception:
                 logger.exception("paper_review_pipeline failed for token=%s", token[:12])
-                replacement_token = _reissue_token_on_failure(token)
                 ledger_key = _write_usage_ledger(token, product_key, "error", usage)
-                paper_jobs_dict[token] = {
-                    "status": "error",
-                    "error": "pipeline_failed",
-                    "finished_at": _time.time(),
-                    "replacement_token": replacement_token,
-                    **({"ledger_key": ledger_key} if ledger_key else {}),
-                }
+                job.fail({"error": "pipeline_failed", **({"ledger_key": ledger_key} if ledger_key else {})})
+                await _send_failure_email(token, job.entry)
 
     _asyncio.run(_run())
 
@@ -1057,9 +1239,11 @@ def adjacent_tool_pipeline(
     deliver_email: str = "",
     free_check: bool = False,
     journal_key: str = "",
+    prose_mode: str = "track",
+    prose_max_words: int = 12000,
 ) -> None:
     """Single dispatcher for cover-letter, anonymity-check, citation-gap,
-    revision-review, response-review, resume-review jobs. The product field
+    revision-review, response-review, resume-review and prose-review jobs. The product field
     decides which pipeline runs; all of them write progress + result into
     paper_jobs_dict keyed by token. `free_check` marks a free Citation Gap
     check from the site chat: it gets a lower cost ceiling than a paid order
@@ -1072,8 +1256,8 @@ def adjacent_tool_pipeline(
 
     from latextools import papercheck, paperreview_extras, response_review, response_draft, resume_review, delivery
 
-    def _persist(progress_dict: dict) -> None:
-        paper_jobs_dict[token] = progress_dict
+    job = _JobRecord(token, product, notify_email=deliver_email, free_check=free_check)
+    _persist = job.save
 
     async def _run():
       from latextools import buddy as _buddy
@@ -1087,11 +1271,11 @@ def adjacent_tool_pipeline(
                     title=title_only or "",
                     abstract=abstract_only or "",
                 )
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "running", "progress_pct": 30,
                     "stage": "drafting", "product": product,
                     "started_at": _time.time(),
-                }
+                })
                 async with httpx.AsyncClient(
                     timeout=httpx.Timeout(connect=10.0, read=180.0, write=10.0, pool=10.0),
                 ) as client:
@@ -1099,26 +1283,26 @@ def adjacent_tool_pipeline(
                         client, struct, journal_name or "the target journal",
                         custom_note=custom_note,
                     )
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "done" if res.get("status") == "ok" else "error",
                     "progress_pct": 100,
                     "stage": "done",
                     "product": product,
                     "result_md": res.get("text", ""),
                     "finished_at": _time.time(),
-                }
+                })
 
             elif product in ("anonymity-check", "citation-gap"):
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "running", "progress_pct": 15,
                     "stage": "extracting", "product": product,
                     "started_at": _time.time(),
-                }
+                })
                 struct = papercheck.extract_paper(pdf_bytes)
-                paper_jobs_dict[token] = {
-                    **paper_jobs_dict[token],
+                job.save({
+                    **job.entry,
                     "progress_pct": 50, "stage": "analysing",
-                }
+                })
                 async with httpx.AsyncClient(
                     timeout=httpx.Timeout(connect=10.0, read=300.0, write=10.0, pool=10.0),
                 ) as client:
@@ -1135,7 +1319,7 @@ def adjacent_tool_pipeline(
                                    "(https://purplelink.llc/tools/paper-review/?utm_source=buddy&utm_medium=free-check"
                                    "&utm_content=citation-gap-result) reads the whole manuscript the way a journal "
                                    "reviewer would, from $9.\n")
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "done" if res.get("status") == "ok" else "error",
                     "progress_pct": 100,
                     "stage": "done",
@@ -1144,20 +1328,20 @@ def adjacent_tool_pipeline(
                     "error": "" if res.get("status") == "ok" else "analysis_failed",
                     "raw": res,
                     "finished_at": _time.time(),
-                }
+                })
 
             elif product == "journal-check":
                 # Rule-based only (journals.check_compliance), so no model call and no cost to speak of.
                 from latextools import journals as _journals, upgrades as _upgrades
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "running", "progress_pct": 30,
                     "stage": "extracting", "product": product,
                     "started_at": _time.time(),
-                }
+                })
                 struct = papercheck.extract_paper(pdf_bytes)
                 res = _journals.check_compliance(struct, journal_key)
                 ok = bool(res) and not res.get("error")
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "done" if ok else "error",
                     "progress_pct": 100,
                     "stage": "done",
@@ -1165,19 +1349,19 @@ def adjacent_tool_pipeline(
                     "result_md": _upgrades.compliance_markdown(res) if ok else "",
                     "error": "" if ok else "analysis_failed",
                     "finished_at": _time.time(),
-                }
+                })
 
             elif product == "revision-review":
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "running", "progress_pct": 15,
                     "stage": "extracting", "product": product,
                     "started_at": _time.time(),
-                }
+                })
                 struct = papercheck.extract_paper(pdf_bytes)
-                paper_jobs_dict[token] = {
-                    **paper_jobs_dict[token],
+                job.save({
+                    **job.entry,
                     "progress_pct": 50, "stage": "comparing",
-                }
+                })
                 async with httpx.AsyncClient(
                     timeout=httpx.Timeout(connect=10.0, read=300.0, write=10.0, pool=10.0),
                 ) as client:
@@ -1194,7 +1378,7 @@ def adjacent_tool_pipeline(
                 res_error = res.get("error", "")
                 if res.get("status") == "mismatch" and res_error:
                     res_error = "revision_mismatch:" + res_error
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "done" if res.get("status") == "ok" else "error",
                     "progress_pct": 100,
                     "stage": "done",
@@ -1202,55 +1386,55 @@ def adjacent_tool_pipeline(
                     "result_md": res.get("markdown", ""),
                     "error": res_error,
                     "finished_at": _time.time(),
-                }
+                })
 
             elif product == "response-review":
                 def _emit(progress) -> None:
-                    paper_jobs_dict[token] = {
+                    job.save({
                         "status": progress.status,
                         "progress_pct": progress.progress_pct,
                         "stage": progress.stage,
                         "product": product,
                         "started_at": progress.started_at,
                         "result_md": progress.result_md if progress.status == "done" else None,
-                    }
+                    })
                 final = await response_review.run_response_review(
                     pdf_bytes, reviewer_comments or "", author_response or "",
                     on_progress=_emit,
                 )
-                paper_jobs_dict[token] = {
+                job.save({
                     **final, "product": product,
-                }
+                })
 
             elif product == "response-draft":
                 def _emit_draft(progress) -> None:
-                    paper_jobs_dict[token] = {
+                    job.save({
                         "status": progress.status,
                         "progress_pct": progress.progress_pct,
                         "stage": progress.stage,
                         "product": product,
                         "started_at": progress.started_at,
                         "result_md": progress.result_md if progress.status == "done" else None,
-                    }
+                    })
                 final = await response_draft.run_response_draft(
                     pdf_bytes, reviewer_comments or "", author_notes or "",
                     revised_pdf_bytes=revised_pdf_bytes or None,
                     on_progress=_emit_draft,
                 )
-                paper_jobs_dict[token] = {
+                job.save({
                     **final, "product": product,
-                }
+                })
 
             elif product == "resume-review":
                 def _emit_resume(progress) -> None:
-                    paper_jobs_dict[token] = {
+                    job.save({
                         "status": progress.status,
                         "progress_pct": progress.progress_pct,
                         "stage": progress.stage,
                         "product": product,
                         "started_at": progress.started_at,
                         "result_md": progress.result_md if progress.status == "done" else None,
-                    }
+                    })
                 # pdf_bytes here holds whatever file the customer uploaded —
                 # PDF or DOCX, both accepted (see core.validate_resume_upload)
                 # — the shared param name is just inherited from the other
@@ -1259,31 +1443,51 @@ def adjacent_tool_pipeline(
                     pdf_bytes, resume_filename or "resume.pdf",
                     on_progress=_emit_resume,
                 )
-                paper_jobs_dict[token] = {
+                job.save({
                     **final, "product": product,
-                }
+                })
+
+            elif product in ("prose-review", "prose-review-long"):
+                from latextools import prose_review as _prose
+
+                _started = _time.time()
+
+                def _emit_prose(done: int, total: int) -> None:
+                    job.save({
+                        "status": "running", "stage": "editing", "product": product, "started_at": _started,
+                        "progress_pct": 10 + int(80 * done / max(1, total)),
+                    })
+
+                job.save({"status": "running", "stage": "reading", "progress_pct": 5,
+                                          "product": product, "started_at": _started})
+                res = await _prose.run(pdf_bytes, resume_filename or "manuscript.docx", mode=prose_mode,
+                                       max_words=prose_max_words, on_progress=_emit_prose)
+                if res.status == "done":
+                    job.save({
+                        "status": "done", "progress_pct": 100, "stage": "done", "product": product,
+                        "result_md": res.report_md,
+                        "result_files": [{"name": n, "b64": _base64.b64encode(b).decode("ascii")}
+                                         for n, b in res.files.items()],
+                        "prose_scores": {"before": res.before, "after": res.after},
+                        "prose_stats": res.stats,
+                        "started_at": _started, "finished_at": _time.time(),
+                    })
+                else:
+                    job.save({"status": "error", "error": f"prose_{res.error}", "product": product,
+                                              "finished_at": _time.time()})
             else:
-                paper_jobs_dict[token] = {
-                    "status": "error",
-                    "error": f"unknown_product:{product}",
-                    "finished_at": _time.time(),
-                }
-                return
+                job.save({"status": "error", "error": f"unknown_product:{product}"})
 
-            if paper_jobs_dict[token].get("status") == "error":
-                # Every branch above can land on status="error" via a normal
-                # return (analysis_failed, extraction exceptions caught deeper
-                # in paperreview_extras/response_review, etc.) without this
-                # try block itself raising. The token was already consumed,
-                # so reissue here too — mirrors the except-Exception path below.
-                paper_jobs_dict[token] = {
-                    **paper_jobs_dict[token],
-                    "replacement_token": _reissue_token_on_failure(token),
-                }
+            if not job.has_result(job.entry):
+                # Every branch above can fail with a normal return. The token is spent, so it gets the same
+                # replacement and email as a crash.
+                job.fail()
 
-            _write_usage_ledger(token, product, paper_jobs_dict[token].get("status", "unknown"), usage)
+            _write_usage_ledger(token, product, job.entry["status"], usage)
 
-            if deliver_email:
+            if job.entry["status"] == "error":
+                await _send_failure_email(token, job.entry)
+            elif deliver_email:
                 try:
                     async with httpx.AsyncClient(timeout=10.0) as ec:
                         _email_result = await delivery.send_email(
@@ -1305,15 +1509,9 @@ def adjacent_tool_pipeline(
                     logger.exception("adjacent_tool_pipeline delivery email failed for token=%s product=%s", token[:12], product)
         except Exception:
             logger.exception("adjacent_tool_pipeline failed for token=%s product=%s", token[:12], product)
-            replacement_token = _reissue_token_on_failure(token)
-            paper_jobs_dict[token] = {
-                "status": "error",
-                "error": "pipeline_failed",
-                "finished_at": _time.time(),
-                "product": product,
-                "replacement_token": replacement_token,
-            }
+            job.fail({"error": "pipeline_failed"})
             _write_usage_ledger(token, product, "error", usage)
+            await _send_failure_email(token, job.entry)
 
     _asyncio.run(_run())
 
@@ -1634,25 +1832,49 @@ def web():
                 raise _UploadTooLarge()
         return b"".join(chunks)
 
+    _JSON_BODY_MAX = 16 * 1024
+    _MULTIPART_SLACK = 64 * 1024   # form fields and part headers around the file bytes
+
+    async def _read_json_capped(request: Request, max_bytes: int = _JSON_BODY_MAX) -> dict:
+        """The JSON object in a request body, read in bounded chunks. Raises ValueError when the body is over max_bytes,
+        is not valid JSON, or is not an object, so the caller's existing invalid_json answer covers all three."""
+        import json as _json
+        if _too_large(request, max_bytes):
+            raise ValueError("body too large")
+        chunks: list[bytes] = []
+        total = 0
+        async for chunk in request.stream():
+            total += len(chunk)
+            if total > max_bytes:
+                raise ValueError("body too large")
+            chunks.append(chunk)
+        data = _json.loads(b"".join(chunks))
+        if not isinstance(data, dict):
+            raise ValueError("not an object")
+        return data
+
     async def _read_upload(upload: UploadFile) -> tuple[str | None, bytes | None]:
         """Return (tex_source, zip_bytes); exactly one is non-None."""
-        data = await upload.read()
+        try:
+            data = await _read_capped(upload, core.MAX_ZIP_UPLOAD_BYTES)
+        except _UploadTooLarge:
+            raise core.ValidationError(f"File is too large (max {core.MAX_ZIP_UPLOAD_BYTES // (1024 * 1024)} MB).")
         fname = upload.filename or ""
         if fname.lower().endswith(".zip"):
             core.validate_zip_upload(fname, len(data))
             return None, data
         core.validate_upload(fname, len(data))
-        return data.decode("utf-8", errors="replace"), None
+        return core.decode_tex_upload(data), None
 
-    def _pdf_response(pdf: bytes, filename: str) -> Response:
-        return Response(
-            content=pdf,
-            media_type="application/pdf",
-            headers={
-                "Content-Disposition": f'attachment; filename="{filename}"',
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
+    def _pdf_response(pdf: bytes, filename: str, notes: list[str] | None = None) -> Response:
+        headers = {
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        }
+        if notes:
+            headers["X-Compile-Notes"] = core.compile_notes_header(notes)
+            headers["Access-Control-Expose-Headers"] = "X-Compile-Notes"
+        return Response(content=pdf, media_type="application/pdf", headers=headers)
 
     def _log_reason(text: str) -> str:
         """A validation or compile message with any quoted user text (file names) replaced, keeping file extensions."""
@@ -1673,8 +1895,14 @@ def web():
             first = (res.errors or [{}])[0]
             logger.warning("tool 422 in %s: compile failed, %d errors, first: %s", sys._getframe(1).f_code.co_name,
                            len(res.errors or []), _log_reason(first.get("message", "") if isinstance(first, dict) else first))
+            # Each error gains "hint" and "learn_more" where compile_explain knows the error (2026-12-09); the
+            # message field is unchanged, so older pages that read only message keep working.
+            from latextools import compile_explain
+            route = sys._getframe(1).f_code.co_name
+            tool = "latex-diff" if route.startswith("diff") else "latex-to-pdf"
+            utm = f"?utm_source=tool-{tool}&utm_medium=tool&utm_campaign=compile-error"
             return JSONResponse(
-                {"error": "compile", "errors": res.errors,
+                {"error": "compile", "errors": compile_explain.with_hints(res.errors, utm),
                  "log": res.log[:50_000]},
                 status_code=422,
             )
@@ -1688,6 +1916,8 @@ def web():
     ):
         if not await _enforce_rate_limit_async(request, "compile"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, core.MAX_ZIP_UPLOAD_BYTES + _MULTIPART_SLACK):
+            return JSONResponse({"error": "invalid", "detail": "File is too large."}, status_code=400)
         try:
             tex, zip_bytes = await _read_upload(file)
         except core.ValidationError as e:
@@ -1705,7 +1935,7 @@ def web():
             res = await run_in_threadpool(_do)
         except core.ValidationError as e:
             return _invalid(e)
-        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "compiled.pdf")
+        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "compiled.pdf", res.notes)
 
     @api.post("/diff")
     async def diff_endpoint(
@@ -1717,6 +1947,8 @@ def web():
     ):
         if not await _enforce_rate_limit_async(request, "diff"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, 2 * core.MAX_ZIP_UPLOAD_BYTES + _MULTIPART_SLACK):
+            return JSONResponse({"error": "invalid", "detail": "File is too large."}, status_code=400)
         try:
             old_tex, old_zip = await _read_upload(old)
             new_tex, new_zip = await _read_upload(new)
@@ -1750,6 +1982,12 @@ def web():
                 else:
                     effective_old = old_tex
 
+                # Two project zips: inline each version's \input and \include files, each from its own project, so
+                # an edit inside sections/intro.tex is marked. With a single .tex on either side nothing is
+                # flattened: that side's included text is not there to compare.
+                if old_zip is not None and new_zip is not None:
+                    runner.inline_project_includes(workdir, old_dir)
+
                 return runner.run_diff(
                     workdir, effective_old, effective_new, engine, timeout=120,
                     add_legend=(legend == "true"),
@@ -1761,7 +1999,7 @@ def web():
             res = await run_in_threadpool(_do)
         except core.ValidationError as e:
             return _invalid(e)
-        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "diff.pdf")
+        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "diff.pdf", res.notes)
 
     _DOCX_MIME = (
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -1776,6 +2014,8 @@ def web():
     ):
         if not await _enforce_rate_limit_async(request, "convert"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, core.MAX_ZIP_UPLOAD_BYTES + _MULTIPART_SLACK):
+            return JSONResponse({"error": "invalid", "detail": "File is too large."}, status_code=400)
         if style not in ("manuscript", "preprint"):
             style = "manuscript"
         try:
@@ -1840,7 +2080,8 @@ def web():
                 return {"id": doi, "type": "doi", "status": "not_found", "bib": None}
             if resp.status_code != 200:
                 return {"id": doi, "type": "doi", "status": "error", "bib": None}
-            bib = resp.text.strip()
+            from latextools.bibbuilder import clean_crossref_bibtex
+            bib = clean_crossref_bibtex(resp.text.strip())
             return {"id": doi, "type": "doi", "status": "ok", "bib": bib}
         except Exception:
             return {"id": doi, "type": "doi", "status": "error", "bib": None}
@@ -1892,28 +2133,34 @@ def web():
                 docx_path = workdir / "input.docx"
                 tex_path = workdir / "output.tex"
                 docx_path.write_bytes(data)
-                proc = run_pandoc_sandboxed(
-                    ["pandoc", str(docx_path), "-o", str(tex_path),
-                     "--wrap=none", "--standalone"],
-                    cwd=workdir, timeout=60,
-                )
+                # --extract-media writes the document's images to ./media, which the \includegraphics lines name;
+                # without it the user got a .tex whose figures could not be found (2026-12-09).
+                # The image's apt pandoc (2.x) is older than the 3.12 this was checked with; if it refuses
+                # --extract-media under --sandbox, convert as before (a .tex without its images) rather than fail.
+                base = ["pandoc", str(docx_path), "-o", str(tex_path), "--wrap=none", "--standalone"]
+                proc = run_pandoc_sandboxed(base + ["--extract-media=."], cwd=workdir, timeout=60)
+                if proc.returncode != 0 or not tex_path.exists():
+                    import shutil as _shutil
+                    _shutil.rmtree(workdir / "media", ignore_errors=True)
+                    proc = run_pandoc_sandboxed(base, cwd=workdir, timeout=60)
                 if proc.returncode != 0 or not tex_path.exists():
                     return None, proc.stderr.strip()[:500] or "pandoc failed"
-                return tex_path.read_text(encoding="utf-8", errors="replace"), None
+                return core.word_to_latex_payload(workdir, tex_path), None
 
         try:
-            tex_content, err = await run_in_threadpool(_do)
+            payload, err = await run_in_threadpool(_do)
         except _sp.TimeoutExpired:
             return JSONResponse({"error": "convert", "detail": "Conversion timed out."}, status_code=422)
         except (OSError, RuntimeError) as e:
             return JSONResponse({"error": "convert", "detail": "Conversion failed."}, status_code=422)
         if err:
             return JSONResponse({"error": "convert", "detail": err}, status_code=422)
+        body, media_type, filename = payload
         return Response(
-            content=tex_content.encode("utf-8"),
-            media_type="text/plain; charset=utf-8",
+            content=body,
+            media_type=media_type,
             headers={
-                "Content-Disposition": 'attachment; filename="converted.tex"',
+                "Content-Disposition": f'attachment; filename="{filename}"',
                 "X-Content-Type-Options": "nosniff",
             },
         )
@@ -1947,16 +2194,8 @@ def web():
         if mode not in ("display", "inline"):
             mode = "display"
 
-        math_body = f"\\[{equation}\\]" if mode == "display" else f"${equation}$"
-        tex_src = (
-            "\\documentclass[border=6pt,preview]{standalone}\n"
-            "\\usepackage{amsmath}\n"
-            "\\usepackage{amssymb}\n"
-            "\\usepackage{amsfonts}\n"
-            "\\begin{document}\n"
-            f"{math_body}\n"
-            "\\end{document}\n"
-        )
+        # Pasted delimiters and align/gather blocks are unwrapped; display mode is a tight box (see core).
+        tex_src = core.equation_document(equation, mode)
 
         import subprocess as _sp
 
@@ -2079,7 +2318,7 @@ def web():
             pass  # network failure / unsafe redirect -> leave doi_ok as None
 
     async def _crossref_check(client, r) -> None:
-        from latextools.bibcheck import author_similarity, title_similarity
+        from latextools.bibcheck import author_similarity, match_title
         if not r.title:
             return
         params = {
@@ -2088,7 +2327,7 @@ def web():
             "rows": "1",
             # Pull everything we need for both verification *and* the
             # corrected-bib output in a single round trip.
-            "select": "title,DOI,author,issued,container-title,page,volume,issue,publisher",
+            "select": "title,subtitle,DOI,author,issued,container-title,page,volume,issue,publisher",
             "mailto": "ben@purplelink.llc",
         }
         try:
@@ -2106,16 +2345,16 @@ def web():
                 r.crossref_confidence = 0.0
                 return
             item = items[0]
-            found_title = (item.get("title") or [""])[0]
-            r.crossref_confidence = title_similarity(r.title, found_title)
-            r.crossref_title = found_title
-            r.crossref_doi = item.get("DOI", "")
-
             # Authors: CrossRef returns [{given, family, ...}, ...].
             authors_raw = item.get("author") or []
             r.crossref_authors = [
                 _crossref_author_string(a) for a in authors_raw if a
             ] or None
+
+            r.crossref_confidence, r.crossref_title, r.crossref_title_is_main_only = match_title(
+                r.title, (item.get("title") or [""])[0], (item.get("subtitle") or [""])[0],
+                cited_authors=r.author, found_authors=r.crossref_authors)
+            r.crossref_doi = item.get("DOI", "")
 
             # Year is the first element of issued.date-parts[0].
             issued = item.get("issued") or {}
@@ -2180,13 +2419,12 @@ def web():
 
     def _apply_s2_paper(r, found: dict) -> None:
         """Fill an entry's S2 fields from one S2 paper record (search hit or batch record)."""
-        from latextools.bibcheck import author_similarity, title_similarity
-        found_title = found.get("title", "")
-        r.s2_confidence = title_similarity(r.title, found_title)
-        r.s2_title = found_title
-        r.s2_year = found.get("year")
+        from latextools.bibcheck import author_similarity, match_title
         authors = found.get("authors") or []
         r.s2_authors = [a.get("name", "") for a in authors if a.get("name")] or None
+        r.s2_confidence, r.s2_title, _ = match_title(
+            r.title, found.get("title", ""), cited_authors=r.author, found_authors=r.s2_authors)
+        r.s2_year = found.get("year")
 
         if r.author and r.s2_authors:
             score = author_similarity(r.author, r.s2_authors)
@@ -2312,6 +2550,7 @@ def web():
                         logger.warning("validate-bib: %d of %d network checks cut by the time budget",
                                        len(pending), len(tasks))
 
+        bibcheck.discard_poor_s2_hits(results)
         return JSONResponse({
             "entries": [r.to_dict() for r in results],
             "summary": bibcheck.summarize(results),
@@ -2364,7 +2603,7 @@ def web():
                 workdir = Path(d)
                 md_path = workdir / "input.md"
                 out_path = workdir / f"output.{target}"
-                md_path.write_text(md_source, encoding="utf-8")
+                md_path.write_text(core.markdown_block_breaks(md_source), encoding="utf-8")
                 # --sandbox: the Markdown may name images by path or URL; none
                 # of that may be read or fetched. It does not limit the PDF
                 # engine, which is confined separately as described below.
@@ -2747,7 +2986,6 @@ def web():
     import secrets as _secrets_module
     import time as _time_module
 
-    PAPER_TOKEN_TTL_SECONDS = 7 * 24 * 3600   # 7 days to redeem after pay
     # PAPER_JOB_TTL_SECONDS lives at module scope (see top of file) so the
     # scheduled sweep_stale_paper_jobs cron can share the same constant.
 
@@ -3151,6 +3389,13 @@ def web():
             return JSONResponse({"error": "missing_subscription_id"}, status_code=400)
         dispute_id = str((data or {}).get("dispute_id") or "")[:80]
         res = annual.revoke(_annual_store(), sub_id, reason, _time_module.time(), dispute_id=dispute_id)
+        # A full refund also stops the billing, or Stripe renews a plan that no longer issues reviews (as /lab/revoke).
+        # A refusal is answered 502 so the webhook alerts and Stripe retries; a subscription that is already canceled
+        # counts as stopped. A dispute leaves the billing alone, because a won dispute gives the plan back.
+        if res["ok"] and reason != "dispute" and not await _annual_set_cancel(sub_id, True):
+            snap = await _annual_fetch_subscription(sub_id)
+            if not snap or snap.get("status") != "canceled":
+                return JSONResponse({"error": "stripe_cancel_failed"}, status_code=502)
         return JSONResponse({"ok": res["ok"], "reason": res["reason"], "dropped": res.get("dropped", 0)})
 
     @api.post("/paper-review/annual-restore")
@@ -3696,7 +3941,7 @@ def web():
           <ul>
             <li><a href="/about/">About</a></li>
             <li><a href="/press/">Press</a></li>
-            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="/contact/">Contact</a></li>
             <li><a href="/privacy/">Privacy</a></li>
             <li><a href="/terms/">Terms</a></li>
             <li><a href="/recover/">Find a purchase</a></li>
@@ -3757,6 +4002,8 @@ def web():
                 customer_lifecycle_dict[trial_key] = trial
         if lifecycle_optout_dict.get(_email_key(email)):
             return {"status": "opted_out"}
+        if product == "moderntex":
+            customer_lifecycle_dict[_owner_marker_key(email)] = _owner_marker(email, _time_module.time())
         if customer_lifecycle_dict.get(session_id):
             return {"status": "exists"}
         customer_lifecycle_dict[session_id] = {
@@ -3798,7 +4045,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "feedback"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         payload = payload if isinstance(payload, dict) else {}
@@ -3861,7 +4108,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "trial-signup"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         email = str((payload or {}).get("email", "")).strip()[:254]
@@ -3874,11 +4121,16 @@ def web():
         key = _trial_lifecycle_key(email)
         if lifecycle_optout_dict.get(_email_key(email)) or customer_lifecycle_dict.get(key):
             return {"status": "ok"}
-        lowered = email.lower()
-        for _sid, other in list(customer_lifecycle_dict.items()):
-            if (isinstance(other, dict) and other.get("product") == "moderntex"
-                    and (other.get("email") or "").strip().lower() == lowered):
+        if customer_lifecycle_dict.get(_OWNER_READY_KEY):
+            if customer_lifecycle_dict.get(_owner_marker_key(email)):
                 return {"status": "ok"}  # already owns ModernTex
+        else:
+            # The sweep has not built the owner markers yet: ask the long way, as before.
+            lowered = email.lower()
+            for _sid, other in list(customer_lifecycle_dict.items()):
+                if (isinstance(other, dict) and other.get("product") == "moderntex"
+                        and (other.get("email") or "").strip().lower() == lowered):
+                    return {"status": "ok"}  # already owns ModernTex
 
         now = _time_module.time()
         entry = {
@@ -3933,7 +4185,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "deadline-signup"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         payload = payload if isinstance(payload, dict) else {}
@@ -4058,7 +4310,7 @@ def web():
         if not _ok:
             return _rate_limited(_to_next_hour)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return _miss({"error": "invalid_json"}, 400)
         session_id = (payload or {}).get("session_id", "")
@@ -4233,6 +4485,10 @@ def web():
         base["consumed_tokens"] = list(consumed)
         base["last_consumed_at"] = _time_module.time()
         paper_tokens_dict[session_id] = base
+        # A job that failed at once can have added its replacement between the read and the write above.
+        replacement = paper_token_claims_dict.get("reissue:" + token)
+        if replacement and replacement not in (base.get("tokens") or []):
+            _reissue_token_on_failure(token)
 
     @api.post("/paper-review/submit")
     async def paper_review_submit(
@@ -4344,6 +4600,24 @@ def web():
             if journal_key and journal_key in _jnl.JOURNAL_SPECS:
                 chosen_journal = journal_key
 
+        # The finished report is emailed as an attachment. It goes to the
+        # address typed on the upload form or, when that is blank, to the
+        # address on the Stripe receipt for this purchase, so every buyer
+        # holds a copy that outlives the 30-minute online window.
+        def _usable_email(addr) -> str:
+            return addr if isinstance(addr, str) and "@" in addr and len(addr) <= 254 else ""
+        # A pack is bought by one person and its tokens are handed to others
+        # (a PI and their students), so a pack token never falls back to the
+        # buyer's address: the uploader's report would reach someone they did
+        # not send it to. Pack uploads are emailed only to an address typed here.
+        _pack_cfg = entry.get("product_cfg") or PAID_PRODUCTS.get(entry.get("product_key", ""), {})
+        # A replacement token (attempt 2 or later) does not turn a single purchase into a pack.
+        _attempts = entry.get("attempts") or {}
+        _is_pack = int(_pack_cfg.get("qty", 1) or 1) > 1 \
+            or sum(1 for t in entry.get("tokens") or [] if int(_attempts.get(t, 1)) == 1) > 1
+        _deliver_to = _usable_email(email.strip() if isinstance(email, str) else "") \
+            or ("" if _is_pack else _usable_email(entry.get("email")))
+
         # Initialise the jobs_dict entry so the UI can poll immediately.
         # Uses the async Modal client (.put.aio / .spawn.aio) — calling the
         # blocking equivalents from inside this async handler silently drops
@@ -4363,6 +4637,8 @@ def web():
             "layer_status": {},
             "tier": tier,
             "product": "paper-review",
+            # Who to tell if the job never finishes. Dropped once it does; the status endpoint never returns it.
+            **({"notify_email": _deliver_to} if _deliver_to else {}),
         })
 
         # Only mark the token consumed once the pipeline has actually been
@@ -4371,21 +4647,6 @@ def web():
         # release the claim so the token is still redeemable and report a
         # 500 instead of silently burning the customer's paid credit on a
         # job that never started.
-        # The finished report is emailed as an attachment. It goes to the
-        # address typed on the upload form or, when that is blank, to the
-        # address on the Stripe receipt for this purchase, so every buyer
-        # holds a copy that outlives the 30-minute online window.
-        def _usable_email(addr) -> str:
-            return addr if isinstance(addr, str) and "@" in addr and len(addr) <= 254 else ""
-        # A pack is bought by one person and its tokens are handed to others
-        # (a PI and their students), so a pack token never falls back to the
-        # buyer's address: the uploader's report would reach someone they did
-        # not send it to. Pack uploads are emailed only to an address typed here.
-        _pack_cfg = entry.get("product_cfg") or PAID_PRODUCTS.get(entry.get("product_key", ""), {})
-        _is_pack = int(_pack_cfg.get("qty", 1) or 1) > 1 or len(entry.get("tokens") or []) > 1
-        _deliver_to = _usable_email(email.strip() if isinstance(email, str) else "") \
-            or ("" if _is_pack else _usable_email(entry.get("email")))
-
         # Lab plan batches: the follow-up links (revision review, response draft) are fixed by the batch's original
         # token, so they are known before the spawn and go into the report email. Only lab entries pass this kwarg.
         _lab_spawn_kw = {}
@@ -4563,6 +4824,8 @@ def web():
                 "tier": entry.get("tier", "standard"),
                 "result_md": entry.get("result_md", ""),
                 "annotated_pdf_b64": entry.get("annotated_pdf_b64"),
+                "result_files": entry.get("result_files"),
+                "prose_scores": entry.get("prose_scores"),
                 "structure_summary": entry.get("structure_summary", {}),
                 "l1_summary": entry.get("l1_summary"),
                 "l2_summary": entry.get("l2_summary"),
@@ -4579,6 +4842,11 @@ def web():
             }
             return JSONResponse({k: v for k, v in payload.items() if v is not None or k in ("annotated_pdf_b64",)})
 
+        restart_url = None
+        if status == "error" and entry.get("replacement_token"):
+            _sid, _purchase = _lookup_token(entry["replacement_token"])
+            if isinstance(_purchase, dict):
+                restart_url = _restart_link(_sid, _purchase, entry["replacement_token"]) or None
         return JSONResponse({
             "status": status,
             "progress_pct": entry.get("progress_pct", 0),
@@ -4591,6 +4859,8 @@ def web():
             # token; a fresh, unconsumed token the customer can resubmit
             # with instead of emailing support. See _reissue_token_on_failure.
             "replacement_token": entry.get("replacement_token"),
+            # The page that takes the replacement, for every product (None when no page can).
+            "restart_url": restart_url,
         })
 
     # ------------------------------------------------------------------
@@ -4776,6 +5046,9 @@ def web():
             "status": "queued", "stage": "queued",
             "progress_pct": 0, "started_at": _time_module.time(),
             "product": product, "result_md": None,
+            # For the daily sweep, if the job is killed before it can report its own failure.
+            **({"notify_email": spawn_kwargs["deliver_email"]} if spawn_kwargs.get("deliver_email") else {}),
+            **({"free_check": True} if spawn_kwargs.get("free_check") else {}),
         })
         try:
             await adjacent_tool_pipeline.spawn.aio(token, product, **spawn_kwargs)
@@ -5014,7 +5287,7 @@ def web():
 
     def _buddy_on() -> bool:
         try:
-            return buddy_dict.get("flag:enabled", True) is not False
+            return _buddy_flags().get("flag:enabled", True) is not False
         except Exception:
             return False
 
@@ -5022,7 +5295,7 @@ def web():
         """The 20% code (docs/designs/buddy-coupon.md) is live only once Ben's flag says so (scripts/buddy_flag.py
         coupon on, after the Stripe coupon exists), the chat is on and the Stripe key is set. Fails closed."""
         try:
-            return (buddy_dict.get("flag:coupon", False) is True and _buddy_on()
+            return (_buddy_flags().get("flag:coupon", False) is True and _buddy_on()
                     and bool(_stripe_account.checkout_secret_key()))
         except Exception:
             return False
@@ -5181,12 +5454,14 @@ def web():
             return JSONResponse({"reply": _buddy.OFF_LINE, "off": True})
         if _buddy.looks_like_injection(turns[-1]):
             _buddy_strike(request, "injection")
+        if _buddy.has_card(turns[-1]):
+            return JSONResponse({"reply": _buddy.CARD_LINE})
         # An ask for a discount is answered here, before the model: the offer is a button the server checks, and
         # the model never makes or writes a code. It does not count toward the conversation's length limit.
-        if _buddy.is_coupon_ask(turns[-1]):
-            if _coupon_live():
-                return JSONResponse({"reply": _buddy.COUPON_OFFER_LINE, "offer": "coupon"})
-            return JSONResponse({"reply": _buddy.NO_DEALS_LINE})
+        # While the code is off, the question goes to the model, which knows the student and bundle prices.
+        coupon_live = _coupon_live()
+        if coupon_live and _buddy.is_coupon_ask(turns[-1]):
+            return JSONResponse({"reply": _buddy.COUPON_OFFER_LINE, "offer": "coupon"})
 
         convo_key = f"convo:{convo}"
         try:
@@ -5200,7 +5475,8 @@ def web():
                                  "limited": True})
 
         messages = _buddy.build_messages(turns, state.get("replies") or [])
-        reserve = _buddy.estimate_cost(len(json.dumps(messages)) + len(_buddy.facts()) + len(_buddy.VOICE) + 3000)
+        reserve = _buddy.estimate_cost(len(json.dumps(messages)) + len(_buddy.facts()) + len(_buddy.NOTES)
+                                       + len(_buddy.VOICE) + 3000)
         try:
             if not _buddy.reserve_spend(buddy_dict, reserve):
                 return JSONResponse({"reply": _buddy.nap_line(buddy_dict, reserve), "off": True})
@@ -5210,7 +5486,8 @@ def web():
         actual = 0.0
         try:
             async with _hx.AsyncClient() as c:
-                reply, usage = await _buddy.ask_model(c, api_key, messages)
+                reply, usage = await _buddy.ask_model(c, api_key, messages, _buddy.page_name(body.get("page")),
+                                                      coupon_live)
             actual = _buddy.usage_cost(usage)
             # Prompt caching on the facts block: logged per call, so its savings at real traffic can be read.
             logger.info("buddy chat usage: in=%s cache_read=%s cache_write=%s out=%s cost=$%.5f",
@@ -5225,16 +5502,17 @@ def web():
         if reply is None:
             return JSONResponse({"reply": _buddy.ERROR_LINE})
 
-        screened = _buddy.screen_reply(reply)
-        if screened != reply[:1500]:
+        # Only a leaked instruction is the visitor's doing. The filter's other catches are Buddy's own mistakes, and an
+        # off-topic question is just a question, so neither may shut out an address that a whole campus can share.
+        reply, why = _buddy.screen(reply)
+        if why:
+            logger.warning("buddy reply replaced: %s", why)
+        if why == "leak":
             _buddy_strike(request, "screened")
-        if screened == _buddy.NO_DEALS_LINE and _coupon_live():
-            screened = _buddy.NO_DEALS_LIVE_LINE
-        elif screened.startswith(_buddy.REFUSAL_START):
-            _buddy_strike(request, "off_topic")
-        reply = screened
+        if why == "deal" and coupon_live:
+            reply = _buddy.NO_DEALS_LIVE_LINE
         state["n"] += 1
-        state["replies"] = (state.get("replies") or [])[-(_buddy.HISTORY_TURNS - 1):] + [reply]
+        state["replies"] = (state.get("replies") or [])[-(_buddy.HISTORY_TURNS - 1):] + [[_buddy.turn_key(turns[-1]), reply]]
         state["expires"] = _time_module.time() + _buddy.CONVO_TTL_SECONDS
         buddy_dict[convo_key] = state
         return JSONResponse({"reply": reply})
@@ -5447,7 +5725,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "revision-free-claim"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            body = await request.json()
+            body = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         raw = str((body or {}).get("email") or "").strip() if isinstance(body, dict) else ""
@@ -5748,22 +6026,87 @@ def web():
         return JSONResponse({"token": token, "status_url": f"/paper-review/status?token={token}"})
 
     # ------------------------------------------------------------------
+    # /prose-review/submit — Wording Review ($12 up to 12,000 words, $24 up to 40,000)
+    # ------------------------------------------------------------------
+    @api.post("/prose-review/submit")
+    async def prose_review_submit(
+        request: Request,
+        token: str = Form(...),
+        file: UploadFile = File(...),
+        mode: str = Form("track"),
+        email: str = Form(""),
+    ):
+        """Sentence edits that remove AI-sounding wording (latextools/prose_review.py). Length, file type and pending
+        tracked changes are checked here, before the token is used, so a buyer who sent the wrong file keeps it."""
+        if not await _enforce_rate_limit_async(request, "prose-review"):
+            return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, core.MAX_PAPER_UPLOAD_BYTES):
+            return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
+        session_id, entry = _lookup_token(token)
+        if entry is None:
+            return JSONResponse({"error": "unknown_token"}, status_code=404)
+        if token in (entry.get("consumed_tokens") or []):
+            return JSONResponse({"error": "already_used"}, status_code=409)
+        if entry.get("expires_at", 0) and entry["expires_at"] < _time_module.time():
+            _expire_token_entry(session_id, entry)
+            return JSONResponse({"error": "expired"}, status_code=410)
+        cfg = entry.get("product_cfg") or {}
+        if cfg.get("category") != "prose-review":
+            return JSONResponse({"error": "wrong_product"}, status_code=400)
+        if mode not in ("track", "comment", "list"):
+            mode = "track"
+        try:
+            data = await _read_capped(file, core.MAX_PAPER_UPLOAD_BYTES)
+        except _UploadTooLarge:
+            return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
+        filename = file.filename or "manuscript.docx"
+        try:
+            words = core.validate_prose_upload(filename, data)
+        except core.ValidationError as e:
+            return _invalid(e)
+        max_words = int(cfg.get("max_words") or 12000)
+        if words > max_words:
+            return JSONResponse({"error": "invalid", "detail": (
+                f"This file has about {words:,} words of prose; your order covers up to {max_words:,}. "
+                + ("Buy the 40,000-word review, or send one chapter at a time." if max_words < 40000
+                   else "Send it one part at a time."))}, status_code=400)
+        if words < 150:
+            return JSONResponse({"error": "invalid", "detail":
+                "That file has under 150 words of prose. Send the draft itself."}, status_code=400)
+        product = "prose-review-long" if max_words > 12000 else "prose-review"
+        claimed = await _start_adjacent(token, session_id, entry, product=product, spawn_kwargs={
+            "pdf_bytes": data,
+            "resume_filename": filename,
+            "prose_mode": mode,
+            "prose_max_words": max_words,
+            "deliver_email": email if email and "@" in email else "",
+        })
+        if claimed == "already_used":
+            return JSONResponse({"error": "already_used"}, status_code=409)
+        if claimed == "spawn_failed":
+            return JSONResponse(
+                {"error": "spawn_failed", "detail": "Could not start the review. Your order has not been used; please try again."},
+                status_code=500,
+            )
+        return JSONResponse({"token": token, "status_url": f"/paper-review/status?token={token}"})
+
+    # ------------------------------------------------------------------
     # /paper-review/invoice — generate Stripe invoice for a session
     # ------------------------------------------------------------------
     @api.post("/paper-review/invoice")
     async def paper_review_invoice(request: Request):
-        """Use the Stripe Invoices API to create + finalise a PDF invoice
-        for a past Checkout session, then email the hosted-invoice URL via
-        Resend. The caller provides the Stripe session_id and (optionally)
+        """Use the Stripe Invoices API to issue one PDF invoice, marked as
+        paid, for a past Checkout session, then email it once via Resend.
+        Asking again returns the same invoice. The caller provides the Stripe session_id and (optionally)
         an institutional tax-ID line to append."""
         if not await _enforce_rate_limit_async(request, "paper-review-invoice"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         session_id = (payload or {}).get("session_id", "")
-        tax_id_line = (payload or {}).get("tax_id_line", "")[:200]
+        tax_id_line = str(payload.get("tax_id_line") or "")[:200]
         token = (payload or {}).get("token", "")
         if not session_id or not isinstance(session_id, str):
             return JSONResponse({"error": "missing_session_id"}, status_code=400)
@@ -5809,80 +6152,44 @@ def web():
                 logger.exception("stripe checkout session lookup unreachable")
                 return JSONResponse({"error": "stripe_unreachable"}, status_code=502)
 
-            customer = session.get("customer")
+            if session.get("payment_status") not in ("paid", "no_payment_required"):
+                return JSONResponse(
+                    {"error": "not_paid", "detail": "This order has not been paid yet, so there is no invoice for it."},
+                    status_code=409,
+                )
             customer_email = (
                 (session.get("customer_details") or {}).get("email")
                 or session.get("customer_email")
                 or token_entry.get("email", "")
             )
-            amount_total = session.get("amount_total", 0)
-            currency = session.get("currency", "usd")
+            amount_total = session.get("amount_total") or 0
 
-            # If there's no customer object on the session, create one
-            if not customer:
-                cust_resp = await client.post(
-                    "https://api.stripe.com/v1/customers",
-                    headers={"Authorization": f"Bearer {stripe_key}"},
-                    data={"email": customer_email or "ben@purplelink.llc"},
+            def _remember(**fields):
+                # Re-read first: a redeem or a reissue may have written this record while Stripe was answering.
+                latest = paper_tokens_dict.get(session_id)
+                if isinstance(latest, dict):
+                    paper_tokens_dict[session_id] = {**latest, **fields}
+
+            from latextools import paid_invoice as _paid_invoice
+            try:
+                invoice, already_issued = await _paid_invoice.ensure_paid_invoice(
+                    client, stripe_key, session_id=session_id, session=session, email=customer_email,
+                    tax_id_line=tax_id_line, invoice_id=token_entry.get("invoice_id") or "",
+                    save_id=lambda iid: _remember(invoice_id=iid, invoice_emailed=False),
                 )
-                if cust_resp.status_code >= 300:
-                    logger.error("stripe customer create failed: %s", cust_resp.text[:300])
-                    return JSONResponse({"error": "stripe_customer_failed"}, status_code=502)
-                customer = cust_resp.json().get("id")
+            except _paid_invoice.InvoiceError as err:
+                return JSONResponse({"error": str(err)}, status_code=502)
+            except Exception:
+                logger.exception("stripe invoice step failed")
+                return JSONResponse({"error": "stripe_unreachable"}, status_code=502)
 
-            # Create a draft invoice tied to the customer
-            inv_resp = await client.post(
-                "https://api.stripe.com/v1/invoices",
-                headers={"Authorization": f"Bearer {stripe_key}"},
-                data={
-                    "customer": customer,
-                    "collection_method": "send_invoice",
-                    "days_until_due": "30",
-                    "description": f"Purplelink Paper Review — receipt for Stripe session {session_id[-8:]}",
-                    "footer": (
-                        tax_id_line + ("\n" if tax_id_line else "") +
-                        "Purplelink LLC, 8735 Dunwoody Place #12398, Atlanta, GA 30350, USA."
-                    ),
-                },
-            )
-            if inv_resp.status_code >= 300:
-                logger.error("stripe invoice create failed: %s", inv_resp.text[:300])
-                return JSONResponse({"error": "stripe_invoice_failed"}, status_code=502)
-            invoice = inv_resp.json()
             invoice_id = invoice.get("id")
+            invoice_pdf = invoice.get("invoice_pdf")
+            hosted_invoice_url = invoice.get("hosted_invoice_url")
+            emailed = already_issued and bool(token_entry.get("invoice_emailed"))
 
-            # Add a line item
-            item_resp = await client.post(
-                "https://api.stripe.com/v1/invoiceitems",
-                headers={"Authorization": f"Bearer {stripe_key}"},
-                data={
-                    "customer": customer,
-                    "invoice": invoice_id,
-                    "amount": str(amount_total),
-                    "currency": currency,
-                    "description": f"AI Paper Review (Stripe session {session_id[-8:]})",
-                },
-            )
-            if item_resp.status_code >= 300:
-                logger.error("stripe invoice item create failed: %s", item_resp.text[:300])
-                return JSONResponse({"error": "stripe_invoice_item_failed"}, status_code=502)
-
-            # Finalise
-            final_resp = await client.post(
-                f"https://api.stripe.com/v1/invoices/{invoice_id}/finalize",
-                headers={"Authorization": f"Bearer {stripe_key}"},
-                data={"auto_advance": "false"},
-            )
-            if final_resp.status_code >= 300:
-                logger.error("stripe invoice finalize failed: %s", final_resp.text[:300])
-                return JSONResponse({"error": "stripe_finalize_failed"}, status_code=502)
-            finalised = final_resp.json()
-
-            invoice_pdf = finalised.get("invoice_pdf")
-            hosted_invoice_url = finalised.get("hosted_invoice_url")
-
-            # Email it
-            if customer_email and invoice_pdf:
+            # Email it, once
+            if customer_email and invoice_pdf and not emailed:
                 from latextools import delivery as _delivery
                 try:
                     _email_result = await _delivery.send_email(
@@ -5900,6 +6207,8 @@ def web():
                             "invoice email not sent for invoice_id=%s: %s",
                             invoice_id, _email_result,
                         )
+                    else:
+                        _remember(invoice_emailed=True)
                 except Exception:
                     logger.exception("invoice email failed")
 
@@ -5908,6 +6217,9 @@ def web():
             "invoice_pdf": invoice_pdf,
             "hosted_invoice_url": hosted_invoice_url,
             "amount": amount_total,
+            "already_issued": already_issued,
+            # a finalized invoice cannot be edited; the page tells the buyer how to get the line added
+            "tax_line_not_added": bool(already_issued and tax_id_line and tax_id_line not in (invoice.get("footer") or "")),
         })
 
     return api
@@ -6280,15 +6592,17 @@ def sweep_expired_paper_tokens() -> int:
 
 # Plain function (not a Modal scheduled function): invoked by lifecycle_email_sweep.
 def sweep_stale_paper_jobs() -> int:
-    """Delete paper_jobs_dict entries past their retention window.
+    """Delete results past their retention window and settle jobs that never finished. Returns how many were deleted.
 
-    Delivered jobs (delivered_at set) are purged PAPER_RESULT_GRACE_SECONDS
-    after delivery; everything else is purged PAPER_JOB_TTL_SECONDS after
-    it started. Covers jobs that ended in status == "error", were never
-    polled to completion, or were delivered but never polled again —
-    none of which are cleaned up by the normal /paper-review/status
-    "done" retrieval path. Returns the number of entries purged.
+    - Delivered: deleted PAPER_RESULT_GRACE_SECONDS after the first view.
+    - Finished but never opened: deleted PAPER_JOB_TTL_SECONDS after it started. This runs daily, so the last copy is
+      gone within 48 hours, which is what the privacy page promises.
+    - Failed: deleted PAPER_JOB_TTL_SECONDS after it failed. An unsent failure email is tried again first.
+    - Never finished: a job that is still "running" long after the pipelines' own time limit, or "queued" for a day,
+      was killed before any handler ran. It becomes a failed job: replacement token and one email. A younger job is
+      never touched.
     """
+    import asyncio as _asyncio
     import time as _time
 
     now = _time.time()
@@ -6296,22 +6610,37 @@ def sweep_stale_paper_jobs() -> int:
     for token, entry in list(paper_jobs_dict.items()):
         if not isinstance(entry, dict):
             continue
-        delivered_at = entry.get("delivered_at")
-        if delivered_at is not None:
-            if (now - delivered_at) < PAPER_RESULT_GRACE_SECONDS:
+        status = entry.get("status")
+        started_at, finished_at = entry.get("started_at"), entry.get("finished_at")
+        if entry.get("delivered_at") is not None:
+            if (now - entry["delivered_at"]) < PAPER_RESULT_GRACE_SECONDS:
+                continue
+        elif status == "done":
+            since = started_at or finished_at
+            if since and (now - since) < PAPER_JOB_TTL_SECONDS:
+                continue
+        elif status == "error":
+            if entry.get("failure_email") == "unsent":
+                _asyncio.run(_send_failure_email(token, entry))
+            since = finished_at or started_at
+            if since and (now - since) < PAPER_JOB_TTL_SECONDS:
                 continue
         else:
-            started_at = entry.get("started_at", 0)
-            if not started_at or (now - started_at) < PAPER_JOB_TTL_SECONDS:
+            if not started_at:
+                paper_jobs_dict[token] = {**entry, "started_at": now}
                 continue
-            if entry.get("status") not in ("done", "error"):
-                # A job still "running" a day later was killed (timeout or out of memory) before any handler ran:
-                # the customer polled a spinner, the token is spent and no replacement was issued. Say so once,
-                # here, before the entry goes.
-                logger.error(
-                    "paid job never finished: token=%s status=%s started %.0f h ago; no result, no replacement token",
-                    str(token)[:12], entry.get("status"), (now - started_at) / 3600,
-                )
+            if (now - started_at) < (PAPER_JOB_TTL_SECONDS if status == "queued" else PAPER_JOB_DEAD_SECONDS):
+                continue
+            if paper_jobs_dict.get(token) != entry:
+                continue   # it moved since the list was read, so it is alive
+            failed = _fail_job(token, {**entry, "error": "pipeline_failed"})
+            logger.error(
+                "paid job never finished: token=%s status=%s started %.0f h ago; replacement token %s",
+                str(token)[:12], status, (now - started_at) / 3600,
+                "issued" if failed.get("replacement_token") else "NOT issued",
+            )
+            _asyncio.run(_send_failure_email(token, failed))
+            continue
         try:
             del paper_jobs_dict[token]
         except Exception:
@@ -6369,7 +6698,8 @@ LIFECYCLE_STAGES_BY_PRODUCT = {
     "deadline-reminder": DEADLINE_LIFECYCLE_STAGES,
 }
 # Lifecycle entries that record interest, not a purchase.
-NON_PURCHASE_LIFECYCLE_PRODUCTS = {"moderntex-trial", "deadline-reminder"}
+MODERNTEX_OWNER_PRODUCT = "moderntex-owner"
+NON_PURCHASE_LIFECYCLE_PRODUCTS = {"moderntex-trial", "deadline-reminder", MODERNTEX_OWNER_PRODUCT}
 
 
 def _trial_lifecycle_key(email: str) -> str:
@@ -6378,6 +6708,49 @@ def _trial_lifecycle_key(email: str) -> str:
 
 def _deadline_lifecycle_key(email: str) -> str:
     return "deadline:" + _email_key(email)
+
+
+# "Owns ModernTex" markers, so /lifecycle/trial can ask by key instead of reading every lifecycle entry. One marker per
+# address, kept exactly as long as that address has an active ModernTex purchase entry: /lifecycle/register adds it, the
+# daily sweep adds any that are missing and removes the ones whose entry finished or opted out. It holds nothing the
+# entry did not already hold. "owner-index:ready" says the sweep has built the markers once; until then the trial route
+# still asks the long way, so the first day after this ships behaves as before.
+_OWNER_PREFIX = "owner:moderntex:"
+_OWNER_READY_KEY = "owner-index:ready"
+
+
+def _owner_marker_key(email: str) -> str:
+    return _OWNER_PREFIX + _email_key(email)
+
+
+def _owner_marker(email: str, now: float) -> dict:
+    return {"email": _email_key(email), "product": MODERNTEX_OWNER_PRODUCT, "purchased_at": now,
+            "last_stage_sent": None, "last_sent_at": None}
+
+
+def _reconcile_owner_markers(store, entries, optouts, now: float) -> dict:
+    """Make the owner markers in `store` match `entries` (a snapshot of store.items()). Idempotent."""
+    active = set()
+    for _key, entry in entries:
+        if isinstance(entry, dict) and entry.get("product") == "moderntex" and entry.get("email"):
+            em = _email_key(entry["email"])
+            if not optouts.get(em) and not _lifecycle_entry_finished(entry, now):
+                active.add(em)
+    added = removed = 0
+    for em in active:
+        if not store.get(_OWNER_PREFIX + em):
+            store[_OWNER_PREFIX + em] = _owner_marker(em, now)
+            added += 1
+    for key, _entry in entries:
+        if isinstance(key, str) and key.startswith(_OWNER_PREFIX) and key[len(_OWNER_PREFIX):] not in active:
+            try:
+                del store[key]
+                removed += 1
+            except KeyError:
+                pass
+    if not store.get(_OWNER_READY_KEY):
+        store[_OWNER_READY_KEY] = {"email": "", "product": MODERNTEX_OWNER_PRODUCT, "purchased_at": now}
+    return {"added": added, "removed": removed}
 
 
 DEADLINE_MIN_DAYS_AHEAD = 2
@@ -6418,6 +6791,26 @@ def _deadline_entry(email: str, deadline_iso: str, venue: str, now: float, kind:
         "last_stage_sent": None,
         "last_sent_at": None,
     }, None
+def _deadline_days_left(entry: dict, now: float):
+    """Whole days from the sweep's UTC date to the deadline, or None if the entry has no date."""
+    import datetime as _dt
+    try:
+        day = _dt.date.fromisoformat(str(entry.get("deadline") or "")[:10])
+    except ValueError:
+        return None
+    return (day - _dt.datetime.fromtimestamp(now, _dt.timezone.utc).date()).days
+
+
+def _deadline_subject(subject: str, days_left) -> str:
+    """"A week before ..." only when a week is left; a closer deadline names its days."""
+    if days_left is None or days_left >= 7:
+        return subject
+    if days_left <= 0:
+        return subject.replace("A week before", "Today:", 1)
+    when = "One day" if days_left == 1 else "%d days" % days_left
+    return subject.replace("A week", when, 1)
+
+
 LIFECYCLE_SUBJECTS = {
     "tips": "Getting the most out of your review",
     "review_request": "How did the review hold up?",
@@ -6463,6 +6856,8 @@ def lifecycle_summary(entries, optouts: int = 0) -> dict:
         if not isinstance(entry, dict):
             continue
         product = entry.get("product") or "paper-review"
+        if product == MODERNTEX_OWNER_PRODUCT:
+            continue
         by_product[product] = by_product.get(product, 0) + 1
         stage = entry.get("last_stage_sent")
         if stage:
@@ -6549,7 +6944,7 @@ def _sessions_with_later_purchase(entries) -> set:
 
 
 @app.function(
-    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").add_local_python_source("latextools").add_local_python_source("stripe_account"),
+    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").run_commands(SYSTEM_PATCH).add_local_python_source("latextools").add_local_python_source("stripe_account"),
     timeout=900,
     secrets=[stripe_secret, stripe_secret_new, subscribe_secret],
 )
@@ -6594,7 +6989,7 @@ def backfill_buyer_ledger(max_pages: int = 200) -> dict:
 
 
 @app.function(
-    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").add_local_python_source("latextools").add_local_python_source("stripe_account"),
+    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").run_commands(SYSTEM_PATCH).add_local_python_source("latextools").add_local_python_source("stripe_account"),
     schedule=modal.Cron("0 14 * * *"),  # daily, 14:00 UTC — mid-morning US
     timeout=600,
     secrets=[resend_secret, subscribe_secret, stripe_secret, stripe_secret_new],
@@ -6662,6 +7057,10 @@ def lifecycle_email_sweep() -> dict:
     async def _run():
         nonlocal skipped_optout
         all_entries = list(customer_lifecycle_dict.items())
+        try:
+            _reconcile_owner_markers(customer_lifecycle_dict, all_entries, lifecycle_optout_dict, now)
+        except Exception:
+            logger.exception("owner marker reconcile failed")
         bought_again = _sessions_with_later_purchase(all_entries)
         async with httpx.AsyncClient(timeout=10.0) as client:
             for session_id, entry in all_entries:
@@ -6736,11 +7135,20 @@ def lifecycle_email_sweep() -> dict:
                         unsubscribe_url=unsubscribe_url,
                     )
                 elif stage_name == "deadline_week":
+                    _left = _deadline_days_left(entry, now)
+                    if _left is not None and _left < 0:
+                        # A late sweep (outage, retry) must not send a "to go" email after the deadline.
+                        entry["last_stage_sent"] = stage_name
+                        entry["last_sent_at"] = now
+                        customer_lifecycle_dict[session_id] = entry
+                        logger.info("deadline reminder skipped, deadline passed: session_id=%s", session_id)
+                        continue
                     html = template_fn(
                         venue=entry.get("venue", ""),
                         deadline=entry.get("deadline_label", ""),
                         kind=entry.get("kind", "submission"),
                         unsubscribe_url=unsubscribe_url,
+                        days_left=_deadline_days_left(entry, now),
                     )
                 else:
                     html = template_fn(unsubscribe_url=unsubscribe_url)
@@ -6748,6 +7156,8 @@ def lifecycle_email_sweep() -> dict:
                 subject = LIFECYCLE_SUBJECTS[stage_name]
                 if stage_name == "deadline_week" and entry.get("kind") == "resubmission":
                     subject = LIFECYCLE_SUBJECTS["deadline_week_resubmission"]
+                if stage_name == "deadline_week":
+                    subject = _deadline_subject(subject, _deadline_days_left(entry, now))
 
                 result = await _delivery.send_email(
                     client,

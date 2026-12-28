@@ -34,7 +34,7 @@
     list.setAttribute("data-ready", ready ? "1" : "0");
     if (announce && count !== lastCount) {
       live.textContent = ready
-        ? "Everything required is added. You can draft your response letter."
+        ? "Everything required is added. You can build your reply plan."
         : requiredDone + " of " + requiredTotal + " required items added.";
     }
     lastCount = count;

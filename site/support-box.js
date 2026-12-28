@@ -105,6 +105,7 @@
         // paste should not trip that, so wait out the rest of the time first.
         const wait = MIN_FILL_MS + 100 - (Date.now() - rendered);
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        const human = window.plHuman ? await window.plHuman(form, "support") : "";  // newsletter.js
         const r = await fetch(API, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -115,6 +116,7 @@
             page: location.pathname,
             website: form.elements.website.value,
             t: Date.now() - rendered,
+            human,
           }),
         });
         if (r.status === 204) { done(); return; }

@@ -119,6 +119,9 @@ test("bad ids and methods are refused before any request", async () => {
 test("the citation generator shows the busy message for a 503", async () => {
   const { readFileSync } = await import("node:fs");
   const html = readFileSync(new URL("../../site/tools/citation-generator/index.html", import.meta.url), "utf8");
-  assert.match(html, /r\.status === 503\) throw \{ kind: "busy" \}/);
+  // The lookups live in cite-core.js, shared with the PDF Citation Generator; the page shows the message.
+  const core = readFileSync(new URL("../../site/tools/citation-generator/cite-core.js", import.meta.url), "utf8");
+  assert.match(core, /r\.status === 503\) throw \{ kind: "busy" \}/);
+  assert.match(html, /<script src="\/tools\/citation-generator\/cite-core\.js(\?v=[^"]*)?"><\/script>/);
   assert.match(html, /err\.kind === "busy"\) \{\s*setStatus\("arXiv is busy, try again in a minute\."\)/);
 });

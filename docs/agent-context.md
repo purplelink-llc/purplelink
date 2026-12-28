@@ -52,6 +52,12 @@ under Do Not Track; the CSP allows `www.redditstatic.com` (script) and `alb.redd
 (connect, img), and the privacy policy says so under "Analytics, advertising and cookies". Do not revert it as a
 "third-party load"; surface this note instead.
 
+**Turnstile exception (owner decision, 2026-12-22):** Ben asked for bot protection on the public forms. The CSP allows
+`https://challenges.cloudflare.com` in `script-src` and `frame-src`. Cloudflare only supports its script from that exact
+address, so the self-host rule cannot apply. `window.plHuman` in `site/newsletter.js` loads it when someone presses Send,
+never on page load; `netlify/lib/turnstile.mjs` verifies the token. Off until the site key is in both files and
+`TURNSTILE_SECRET_KEY` is in the Netlify environment. Never gate checkout, webhooks, downloads, updates or license checks.
+
 Invoke design work with the impeccable skill (e.g. `/impeccable critique
 /tools/word-counter/`, `/impeccable audit`, `/impeccable polish`).
 
@@ -124,7 +130,15 @@ Not covered: the Modal digest cron (`backend/digest`), which commits digest file
   Product-page version text and changelog entries in `site/` wait for the next slot.
 
 - Frontend: `bash scripts/deploy.sh` (Netlify `--prod` + IndexNow ping).
-- Backend (Modal): `bash scripts/deploy.sh --backend`.
+- Backend (Modal): `bash scripts/deploy.sh --backend` (changed 2026-12-11). It deploys Modal only: `backend/app.py`
+  (`purplelink-latextools`), `citation_mcp_app.py` (`purplelink-citation-mcp`) and `compile_mcp_app.py`
+  (`purplelink-latex-mcp`). It never runs Netlify, the sitemap or IndexNow; before 12-11 the flag also published the
+  whole site and skipped both MCP apps. It refuses unless HEAD contains `origin/main` (fetched first) and the tree is
+  clean (no tracked changes, no untracked files under `backend/`), so run it from a worktree at `origin/main`
+  (`git worktree add --detach <path> origin/main`, or update the existing `backend-deploy` one with
+  `git checkout --detach origin/main`). It prints the apps and the commit it deployed. `--dry-run` shows the checks and
+  the three `modal deploy` commands without running them. Afterwards stop warm containers older than the deploy
+  (`modal container list --json`, `modal container stop -y <id>`) and live-test one merged fix.
 - The site is live at https://purplelink.llc.
 - ModernTex ($19.99, Stripe): in the ModernTex repo, `scripts/build-release.sh` stages a
   notarized DMG and `scripts/publish-release.sh <version>` uploads the
@@ -160,9 +174,11 @@ email as a paid-but-undelivered incident, not a warning.
 
 See `docs/paper-review-runbook.md` and `docs/security-paper-review.md`.
 
-## Outbound Veil (Mac app) status
+## Penpause (Mac app, formerly Outbound Veil) status
 
-**LIVE since 2026-10-04**, $29.99 one-time. Since 1.1.0 (2026-10-07) there is one download: 7-day trial, then a license key (see docs/products/unified-licensing-2026-10.md). Page: https://purplelink.llc/outbound-veil/.
+Renamed Penpause on 2026-12-26 (1.10.0). Internal ids keep the old name; see `docs/products/outbound-veil.md`.
+
+**LIVE since 2026-10-04**, $29.99 one-time. Since 1.1.0 (2026-10-07) there is one download: 7-day trial, then a license key (see docs/products/unified-licensing-2026-10.md). Page: https://purplelink.llc/penpause/.
 Release 1.0.0 (build 41) is published in the `outbound-veil-files` Blobs store; the YouTube tour is
 `EWlyzL88-uo`. The whole purchase chain was tested end to end in live mode with a one-use 100%-off
 promotion code (Stripe coupon "Outbound Veil launch test", now redeemed): checkout, success page,

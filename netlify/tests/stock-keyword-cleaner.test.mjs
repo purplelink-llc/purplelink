@@ -159,7 +159,9 @@ test("the only request the page script makes is the notify-me form post to Netli
   const form = /<form class="sk-notify"[\s\S]*?<\/form>/.exec(html)[0];
   assert.match(form, /name="stockroom-notify" method="POST" data-netlify="true" data-netlify-honeypot="bot-field"/);
   assert.match(form, /<input type="hidden" name="form-name" value="stockroom-notify">/);
-  assert.match(form, /It does not exist yet\./);
+  // Lenscrib shipped on 2026-12-08: the form now points at the app instead of asking whether to build it.
+  assert.match(form, /<a href="\/lenscrib\/">Lenscrib<\/a>/);
+  assert.doesNotMatch(form, /It does not exist yet|deciding whether to build/);
 });
 
 test("listings: tools index, sitemap, llms.txt, tool counts, share image and card images", () => {

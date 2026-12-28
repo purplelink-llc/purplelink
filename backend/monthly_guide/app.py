@@ -1,9 +1,11 @@
-"""Modal MONTHLY cron for the MuscleOnGLP research-review mini-guide.
+"""Lift While You Lose research-review mini-guide. RETIRED 2026-12-28: no schedule.
 
-Runs on the 1st of each month at 13:00 UTC. Synthesizes the just-ended
+The site sells one product, the Complete Pack, so nothing may list a new paid
+review. A live run also refuses unless ALLOW_PAID_REVIEW=1. The code stays for
+its helpers and tests. It used to run on the 1st of each month: it synthesizes the just-ended
 month's weekly research roundups (published by the research_digest pipeline)
 into a NEW paid $5 PDF mini-guide, then auto-lists it for sale on
-getmuscleonglp.com:
+liftwhileyoulose.com:
 
   clone private repo -> gather the month's roundups -> synthesize a cohesive
   guide -> red-team (medical safety, legal, voice, originality) -> typeset to
@@ -99,7 +101,6 @@ def _resolve_month(month: str) -> tuple[int, int]:
 
 @app.function(
     image=_image,
-    schedule=modal.Cron("0 13 1 * *"),  # 1st of the month, 13:00 UTC
     secrets=[
         modal.Secret.from_name("anthropic-secret"),
         modal.Secret.from_name("github"),
@@ -122,6 +123,8 @@ async def run_monthly_guide(dry_run: bool = False, month: str = ""):
     from muscleonglp.typeset import render_guide_pdf
 
     dry_run = dry_run or os.environ.get("DRY_RUN", "").lower() in ("1", "true", "yes")
+    if not dry_run and os.environ.get("ALLOW_PAID_REVIEW") != "1":
+        raise RuntimeError("Paid research reviews were retired on 2026-12-28; use dry_run=True.")
     gh_token = os.environ.get("GITHUB_TOKEN", "")
     netlify_token = os.environ.get("NETLIFY_AUTH_TOKEN", "")
     resend_key = os.environ.get("RESEND_API_KEY", "")
@@ -193,6 +196,9 @@ async def run_monthly_guide(dry_run: bool = False, month: str = ""):
         from monthly_guide.netlify_api import set_env_var, blobs_set
         from monthly_guide.mailer import notify_new_guide
 
+        # 0. Stop here if the hub page has no place for the card (it once lost it in a redesign).
+        publish.check_hub(site)
+
         # 1. Stripe product + $5 price (idempotent by slug metadata).
         price_id = create_monthly_product(stripe_key, title, slug)
         logger.info("monthly: stripe price=%s", price_id)
@@ -220,7 +226,7 @@ async def run_monthly_guide(dry_run: bool = False, month: str = ""):
 
         # 5. Commit + push (the repo is the source of truth for the next run).
         subprocess.run(["git", "-C", site, "config", "user.email", "ben.ampel@gmail.com"], check=True)
-        subprocess.run(["git", "-C", site, "config", "user.name", "MuscleOnGLP Bot"], check=True)
+        subprocess.run(["git", "-C", site, "config", "user.name", "Lift While You Lose Bot"], check=True)
         subprocess.run(["git", "-C", site, "add", "-A"], check=True)
         subprocess.run(["git", "-C", site, "commit", "-m", f"guides: monthly review {slug}"], check=False)
         subprocess.run(["git", "-C", site, "push", "origin", "HEAD:main"], check=True)

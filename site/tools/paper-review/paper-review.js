@@ -103,4 +103,11 @@
         btn.disabled = false;
       });
   });
+
+  // Back from Stripe: the browser can restore this page as it was left, with the button still disabled.
+  window.addEventListener("pageshow", function (ev) {
+    if (!ev.persisted) return;
+    btn.disabled = false;
+    if (statusEl) statusEl.innerHTML = "";
+  });
 })();

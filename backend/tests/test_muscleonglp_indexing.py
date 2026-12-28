@@ -1,5 +1,5 @@
 # backend/tests/test_muscleonglp_indexing.py
-"""Coverage for getmuscleonglp.com indexing and the monthly page template.
+"""Coverage for liftwhileyoulose.com indexing and the monthly page template.
 
 Search Console showed every weekly roundup since 2026-08-31 as "Discovered -
 currently not indexed", the /research/ hub's sitemap lastmod stuck at
@@ -32,7 +32,7 @@ def _sitemap(*entries: tuple[str, str]) -> str:
 # ---------------------------------------------------------------- lastmod ----
 
 def test_bump_lastmod_changes_only_the_named_entry():
-    xml = _sitemap((HUB_URL, "2026-08-22"), ("https://getmuscleonglp.com/learn/", "2026-08-01"))
+    xml = _sitemap((HUB_URL, "2026-08-22"), ("https://liftwhileyoulose.com/learn/", "2026-08-01"))
     out = bump_lastmod(xml, HUB_URL, "2026-11-02")
     assert f"<loc>{HUB_URL}</loc>\n    <lastmod>2026-11-02</lastmod>" in out
     assert "<lastmod>2026-08-01</lastmod>" in out
@@ -46,7 +46,7 @@ def test_bump_lastmod_does_not_touch_a_longer_url_with_the_same_prefix():
 
 def test_weekly_roundup_refreshes_the_hub_and_keeps_noindex_posts_out():
     old_post = HUB_URL + "2026-10-19/"
-    learn = "https://getmuscleonglp.com/learn/"
+    learn = "https://liftwhileyoulose.com/learn/"
     xml = _sitemap((HUB_URL, "2026-08-22"), (old_post, "2026-10-19"), (learn, "2026-10-24"))
     out = _sitemap_add(xml, "2026-11-02", "2026-11-02")
     assert f"<loc>{HUB_URL}</loc>\n    <lastmod>2026-11-02</lastmod>" in out
@@ -61,19 +61,19 @@ def test_monthly_sitemap_add_refreshes_the_guides_hub(tmp_path):
     assert publish.sitemap_add(str(tmp_path), "research-review-2026-10", "2026-11-01")
     xml = (tmp_path / "sitemap.xml").read_text()
     assert f"<loc>{publish.GUIDES_HUB_URL}</loc>\n    <lastmod>2026-11-01</lastmod>" in xml
-    assert "<loc>https://getmuscleonglp.com/guides/research-review-2026-10/</loc>" in xml
+    assert "<loc>https://liftwhileyoulose.com/guides/research-review-2026-10/</loc>" in xml
 
 
 # --------------------------------------------------------------- indexnow ----
 
 def test_payload_keeps_only_site_urls_once_in_order():
     body = indexnow.build_payload([
-        "https://getmuscleonglp.com/research/x/", "https://purplelink.llc/a/",
-        "https://getmuscleonglp.com/research/", "https://getmuscleonglp.com/research/x/",
+        "https://liftwhileyoulose.com/research/x/", "https://purplelink.llc/a/",
+        "https://liftwhileyoulose.com/research/", "https://liftwhileyoulose.com/research/x/",
     ])
-    assert body["host"] == "getmuscleonglp.com"
-    assert body["keyLocation"] == f"https://getmuscleonglp.com/{indexnow.KEY}.txt"
-    assert body["urlList"] == ["https://getmuscleonglp.com/research/x/", "https://getmuscleonglp.com/research/"]
+    assert body["host"] == "liftwhileyoulose.com"
+    assert body["keyLocation"] == f"https://liftwhileyoulose.com/{indexnow.KEY}.txt"
+    assert body["urlList"] == ["https://liftwhileyoulose.com/research/x/", "https://liftwhileyoulose.com/research/"]
 
 
 class _Resp:

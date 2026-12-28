@@ -60,8 +60,8 @@ test("a paid Suite order is acknowledged and emails the suite page link once", a
   assert.deepEqual(mail.to, ["buyer@example.com"]);
   assert.match(mail.subject, /Purplelink Mac Suite/);
   assert.match(mail.text, /https:\/\/purplelink\.llc\/suite\/success\/\?session_id=cs_live_suite_abcdefghij/);
-  assert.match(mail.text, /That page has eleven things: the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae Plus key/);
-  assert.match(mail.html, /ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads/);
+  assert.match(mail.text, /That page has eleven things: the ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae key/);
+  assert.match(mail.html, /ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads/);
   assert.match(mail.html, /\/suite\/success\//);
 });
 
@@ -116,7 +116,7 @@ test("a paid Keyfeel order emails the download page, the Input Monitoring note a
   assert.match(mail.text, /Input Monitoring/);
   assert.match(mail.text, /never the characters/);
   assert.match(mail.text, /Your Keyfeel license key[^\n]*\nKFL1-/);
-  assert.doesNotMatch(mail.text, /MTX1|Vitae|Outbound Veil/i);
+  assert.doesNotMatch(mail.text, /MTX1|Vitae|Penpause/i);
   assert.doesNotMatch(mail.text, /—|–/);
   assert.match(mail.html, /keyfeel\/success\//);
   assert.match(mail.html, /KFL1-/);
@@ -161,7 +161,7 @@ test("a paid Tapefolio order emails the download page, the first-run note and th
   assert.match(mail.text, /The first time each model runs on a Mac, it can take a few minutes while macOS prepares it for the Neural Engine/);
   assert.doesNotMatch(mail.text, /built in|no download/i);
   assert.match(mail.text, /mishear some words and mislabel some speakers/);
-  assert.doesNotMatch(mail.text, /MTX1|KFL1|Vitae|Outbound Veil|Keyfeel|Input Monitoring/i);
+  assert.doesNotMatch(mail.text, /MTX1|KFL1|Vitae|Penpause|Keyfeel|Input Monitoring/i);
   assert.doesNotMatch(mail.text, /—|–/);
   assert.match(mail.html, /tapefolio\/success\//);
   assert.match(mail.html, /TFL1-/);

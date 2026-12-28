@@ -4,26 +4,28 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>ModernPaper - PDF Reader and Editor for Academics</title>
+    <title>PDF Reader for Researchers on Mac | ModernPaper</title>
     <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/support-box.js" defer></script>
     <script src="/motion.js" defer></script>
     <script src="/product-flair.js" defer></script>
-    <meta name="description" content="ModernPaper is a Mac PDF reader and editor for academics: annotations, a search index, OCR, read-aloud, forms, page tools and redaction. $49 once, with a 7-day trial.">
+    <meta name="description" content="Read and mark up papers on your Mac, then export your notes with a citation key and page on every passage. Free for 7 days, then $49 once.">
     <link rel="canonical" href="https://purplelink.llc/modernpaper/">
-    <meta property="og:title" content="ModernPaper - PDF Reader and Editor for Academics">
-    <meta property="og:description" content="Annotate, search across your library, read scans with OCR, fill forms and redact, all on your Mac with no account. $49 once, with a 7-day trial.">
+    <meta property="og:title" content="ModernPaper: a Mac PDF reader with notes you can cite">
+    <meta property="og:description" content="Highlight papers and export your notes as Markdown that cites each passage by page. Library search, OCR and redaction, on your Mac with no account. $49 once.">
     <meta property="og:image" content="https://purplelink.llc/assets/og/modernpaper.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/modernpaper/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="ModernPaper - PDF Reader and Editor for Academics">
-    <meta name="twitter:description" content="Annotate, search across your library, read scans with OCR, fill forms and redact, all on your Mac with no account. $49 once, with a 7-day trial.">
+    <meta name="twitter:title" content="ModernPaper: a Mac PDF reader with notes you can cite">
+    <meta name="twitter:description" content="Highlight papers and export your notes as Markdown that cites each passage by page. Library search, OCR and redaction, on your Mac with no account. $49 once.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/modernpaper.png">
     <script type="application/ld+json">
 {
@@ -33,21 +35,21 @@
       "@type": "SoftwareApplication",
       "screenshot": "https://purplelink.llc/assets/modernpaper-screens/hero-1920.webp",
       "name": "ModernPaper",
+      "softwareVersion": "1.4.0",
       "applicationCategory": "ProductivityApplication",
-      "applicationSubCategory": "PDF reader and editor",
+      "applicationSubCategory": "PDF reader for researchers",
       "operatingSystem": "macOS 14 or later",
       "url": "https://purplelink.llc/modernpaper/",
       "description": "ModernPaper is a Mac PDF reader and editor for people who read papers for a living. It annotates, searches across a library of PDFs, reads scans with OCR, reads pages aloud, fills forms, rearranges pages and redacts text, and it runs on the Mac with no account.",
       "softwareRequirements": "macOS 14 or later.",
+      "downloadUrl": "https://purplelink.llc/.netlify/functions/modernpaper-download?download=1",
       "offers": {
         "@type": "Offer",
         "price": "49.00",
         "priceCurrency": "USD",
         "url": "https://purplelink.llc/modernpaper/",
         "category": "One-time purchase, free 7-day trial, updates included",
-        "seller": {
-          "@id": "https://purplelink.llc/#organization"
-        },
+        "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
         "hasMerchantReturnPolicy": {
           "@type": "MerchantReturnPolicy",
           "applicableCountry": "US",
@@ -57,9 +59,60 @@
           "refundType": "https://schema.org/FullRefund"
         }
       },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      }
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is ModernPaper a subscription?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It is $49 once, in US dollars, and every future version is included, major versions too. The trial runs seven days from the first time you open the app, and you can ask for a refund within 14 days of purchase."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What still works after the trial without a license key?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Reading, searching, read-aloud and exporting your notes keep working. Saving annotations, forms, page tools, redaction and the Claude panel need a license key."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does ModernPaper upload my PDFs?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not unless you use the optional Claude panel. The app runs on your Mac with no account, and the only routine network use is a once-a-day update check that asks before installing and, during the trial or after it without a license, a few anonymous trial counts. If you add your own Anthropic API key, what you ask about goes from your Mac to Anthropic, not through Purplelink. Without a key the panel is off, and no document text is sent."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does redaction remove the text or only cover it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It removes the words from the saved file. A black box drawn over a name leaves the name in the file, and Redact does not."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can ModernPaper open Word files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It opens Word, Excel, PowerPoint, OpenDocument, EPUB, Markdown, web pages, saved emails, CSV, RTF, text and pictures as a PDF. The conversion happens on your Mac, offline."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which Macs does it run on?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Macs with macOS 14 or later, on Apple silicon or Intel."
+          }
+        }
+      ]
     },
     {
       "@type": "BreadcrumbList",
@@ -82,6 +135,7 @@
 }
     </script>
     <link rel="stylesheet" href="/product-flair.css">
+    <link rel="stylesheet" href="/modernpaper/modernpaper.css">
     <script src="/tools/paper-review/paid-tool-landing.js" defer></script>
     <script src="/buddy-chat/loader.js" defer></script>
   </head>
@@ -105,112 +159,93 @@
 
     <main id="main-content">
 
-    <div class="app-hero">
-      <img class="app-hero-icon" src="/assets/modernpaper-icon.webp" width="120" height="120" fetchpriority="high" alt="ModernPaper app icon">
+    <div class="app-hero mp-hero">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
-          <span class="platform-tag platform-macos">macOS</span>
-          <span class="product-status product-status-live">7-day trial &middot; <span id="price">$49</span> once</span>
+          <img class="app-hero-icon mp-icon" src="/assets/modernpaper-icon.webp" width="44" height="44" alt="">
+          <span class="mp-brand">ModernPaper</span>
+          <span class="platform-tag platform-macos">macOS 14 or later</span>
+          <span class="product-status product-status-live">Free 7-day trial &middot; <span id="price">$49</span> to keep</span>
         </div>
-        <h1 class="app-hero-name">ModernPaper</h1>
-        <p class="app-hero-tagline">A PDF reader and editor for people who read papers for a living. It annotates, searches across your whole library, reads scans with OCR, fills forms and redacts, and it all runs on your Mac with no account.</p>
+        <h1 class="app-hero-name mp-headline">Read papers on your Mac and keep notes you can cite.</h1>
+        <p class="app-hero-tagline">ModernPaper is a PDF reader for researchers. Highlight and comment as you read, then export your notes with a citation key and page on every passage. It also searches a folder of papers, reads aloud and redacts.</p>
         <div class="app-hero-actions" id="buy">
-          <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="modernpaper">Buy ModernPaper, $49</button>
-          <a class="btn btn-ghost" id="trial-download" href="/.netlify/functions/modernpaper-download?download=1">Try it free for 7 days</a>
+          <a class="btn btn-primary" id="trial-download" href="/.netlify/functions/modernpaper-download?download=1">Try it free for 7 days</a>
+          <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="modernpaper">Buy ModernPaper, $49</button>
         </div>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
-        <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $49 payment. Your license key is on the page after you pay and in your receipt email. Every future version is included. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase for a refund. Version 1.1.0, released December 3, 2026. 16 MB disk image. Needs macOS 14 or later, on Apple silicon or Intel.</p>
-        <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=modernpaper-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life, $99.99 once.</p>
+        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with ModernTex and Tapefolio in the <a href="/products/?set=academic&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=modernpaper-academic" data-track="home_cta" data-track-meta="pairs-modernpaper-academic">Academic set</a>, 30% off all three.</p><!-- pairs-well:end -->
+        <p class="buy-assurance">$49 once after the trial, with a 14-day refund. Checkout can show the price in your local currency.</p>
+        <details class="hero-fine">
+          <summary>Trial, license, refunds and requirements</summary>
+          <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account. Buying is a single $49 payment. Your license key is on the page after you pay and in your receipt email. Every future version is included. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase for a refund. Version 1.4.0, released December 26, 2026. 18 MB disk image. Needs macOS 14 or later, on Apple silicon or Intel.</p>
+          <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=modernpaper-buy">Mac Suite</a>: ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once. Students pay $34.30 for ModernPaper or $49.99 for the Suite with the <a href="/students/">student discount</a>.</p>
+        </details>
       </div>
-      <figure class="app-hero-window">
-        <div class="frame-soft">
-          <picture>
-            <source type="image/avif" srcset="/assets/modernpaper-screens/hero-640.avif 640w, /assets/modernpaper-screens/hero-800.avif 800w, /assets/modernpaper-screens/hero-1360.avif 1360w, /assets/modernpaper-screens/hero-1920.avif 1920w" sizes="(min-width: 1100px) 42vw, 88vw">
-            <img src="/assets/modernpaper-screens/hero-1360.webp" srcset="/assets/modernpaper-screens/hero-640.webp 640w, /assets/modernpaper-screens/hero-800.webp 800w, /assets/modernpaper-screens/hero-1360.webp 1360w, /assets/modernpaper-screens/hero-1920.webp 1920w" sizes="(min-width: 1100px) 42vw, 88vw" alt="ModernPaper 1.1.0 in dark mode with a sample paper open: the paper's contents in a sidebar on the left, and the first page with its title, abstract and two columns of text" width="1360" height="860" decoding="async">
-          </picture>
-        </div>
-        <figcaption>ModernPaper 1.1.0 on an invented sample paper, with its contents in the sidebar.</figcaption>
+      <figure class="app-hero-window mp-hero-window">
+            <picture>
+              <source type="image/avif" srcset="/assets/modernpaper-screens/hero-640.avif 640w, /assets/modernpaper-screens/hero-800.avif 800w, /assets/modernpaper-screens/hero-1360.avif 1360w, /assets/modernpaper-screens/hero-1920.avif 1920w" sizes="(min-width: 1000px) 54vw, 92vw">
+              <img src="/assets/modernpaper-screens/hero-1360.webp" srcset="/assets/modernpaper-screens/hero-640.webp 640w, /assets/modernpaper-screens/hero-800.webp 800w, /assets/modernpaper-screens/hero-1360.webp 1360w, /assets/modernpaper-screens/hero-1920.webp 1920w" sizes="(min-width: 1000px) 54vw, 92vw" alt="ModernPaper with an invented paper open. The table of contents is on the left, two highlighted passages show on page 1, and the Comments panel on the right lists four highlights with their page and the comments written on them" width="1360" height="860" fetchpriority="high" decoding="async">
+            </picture>
+        <figcaption>ModernPaper 1.4.0 on an invented paper, with its highlights and comments listed at the right.</figcaption>
       </figure>
     </div>
 
-    <section class="features-section" aria-labelledby="does-h">
-      <div class="features-header">
-        <h2 id="does-h">What it does</h2>
-      </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>Read and mark up</h3>
-          <p>Highlights, notes and drawings, with a Read mode that can read the page aloud with a system voice.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Find things</h3>
-          <p>A search index across your PDFs, and OCR so scanned articles search like any other file.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Fix the file</h3>
-          <p>Fill forms, rearrange pages, and redact text so it is removed from the file, not just covered.</p>
-        </div>
-      </div>
+    <section class="mp-section" id="tour" aria-labelledby="does-h">
+      <h2 id="does-h">From a stack of PDFs to notes you can use</h2>
+      <ol class="mp-uses">
+        <li class="mp-use">
+          <div class="mp-use-text">
+            <h3>Mark the paper, then export your notes</h3>
+            <p>Highlights, notes and drawings save into the PDF itself. Preview, Acrobat and other readers show them too.</p>
+            <p>Export Annotations writes them as one Markdown file. Each passage keeps its quote, your comment, its page and a citation key, ready for Obsidian, Zettlr or a Pandoc draft. A matching BibTeX entry can go beside it.</p>
+            <p>For one passage, Copy with Citation copies the quote with its key and page.</p>
+          </div>
+          <figure class="mp-shot">
+            <pre class="mp-note" tabindex="0" aria-label="Part of an exported note">- **highlight**, yellow `#FFDB4D`, p. 1 (Dana): “Margin notes, questions and summaries transform, because the reader has to put the idea into new words.” [@quillfeather2026reading, p. 1]
+  Select vs. transform: use this framing in the intro of my chapter.
+- **highlight**, green `#8CE080`, p. 1 (Dana): “lose the spatial memory of where a passage sat” [@quillfeather2026reading, p. 1]
+  Find the screen-reading study they cite.</pre>
+            <figcaption>Excerpt from the Markdown file ModernPaper 1.3.2 exported from the paper above.</figcaption>
+          </figure>
+        </li>
+
+        <li class="mp-use">
+          <div class="mp-use-text">
+            <h3>Search every paper in a folder</h3>
+            <p>A search index across your PDFs shows each page that holds your words. Choose a result to open the paper at that page.</p>
+            <p>Scans have no text to search. ModernPaper runs OCR so scanned articles search like any other file once you save them.</p>
+          </div>
+          <figure class="mp-shot">
+            <picture>
+              <source type="image/avif" srcset="/assets/modernpaper-screens/search-640.avif 640w, /assets/modernpaper-screens/search-1120.avif 1120w" sizes="(min-width: 900px) 48vw, 92vw">
+              <img src="/assets/modernpaper-screens/search-1120.webp" srcset="/assets/modernpaper-screens/search-640.webp 640w, /assets/modernpaper-screens/search-1120.webp 1120w" sizes="(min-width: 900px) 48vw, 92vw" alt="The Search Folder window with the words margin notes. Four invented papers are listed, each with the page and the sentence where the words appear in bold" width="1120" height="720" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>Search Folder on five invented papers.</figcaption>
+          </figure>
+        </li>
+
+        <li class="mp-use">
+          <div class="mp-use-text">
+            <h3>Read without the columns</h3>
+            <p>Read mode sets a paper as one column in a typeface and size you choose. It can read the paper aloud, and it can skip the citations and the reference list.</p>
+            <p>You can also keep the page as printed and change its color. Sepia, Midnight and Black change only the screen.</p>
+          </div>
+          <figure class="mp-shot">
+            <picture>
+              <source type="image/avif" srcset="/assets/modernpaper-screens/read-640.avif 640w, /assets/modernpaper-screens/read-800.avif 800w, /assets/modernpaper-screens/read-1360.avif 1360w, /assets/modernpaper-screens/read-1920.avif 1920w" sizes="(min-width: 900px) 56vw, 92vw">
+              <img src="/assets/modernpaper-screens/read-1360.webp" srcset="/assets/modernpaper-screens/read-640.webp 640w, /assets/modernpaper-screens/read-800.webp 800w, /assets/modernpaper-screens/read-1360.webp 1360w, /assets/modernpaper-screens/read-1920.webp 1920w" sizes="(min-width: 900px) 56vw, 92vw" alt="The same invented paper in Read mode: one wide column of serif text, with controls for playing, speed, voice, colors, typeface and text size above it" width="1360" height="860" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>Read mode on the same paper.</figcaption>
+          </figure>
+        </li>
+
+      </ol>
     </section>
 
-
-    <section class="flair-scene flair-scene--swap" id="tour" data-flair="steps" aria-labelledby="tour-h">
-      <div class="flair-track" data-flair-track>
-        <div class="flair-stage">
-          <div class="flair-head">
-            <h2 id="tour-h">A paper in ModernPaper</h2>
-            <p>These are captures of version 1.1.0 on a Mac. The paper, its authors and its data are invented for this page.</p>
-          </div>
-          <div class="flair-steps-wrap">
-            <ol class="flair-steps flair-steps--tour">
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Mark it up</h3>
-                  <p>When you save, highlights and notes go into the PDF itself. The Pages sidebar shows every page with its marks, so you can see where you stopped.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <picture>
-                    <source type="image/avif" srcset="/assets/modernpaper-screens/pages-640.avif 640w, /assets/modernpaper-screens/pages-800.avif 800w, /assets/modernpaper-screens/pages-1360.avif 1360w, /assets/modernpaper-screens/pages-1920.avif 1920w" sizes="(min-width: 900px) 60vw, 88vw">
-                    <img src="/assets/modernpaper-screens/pages-1360.webp" srcset="/assets/modernpaper-screens/pages-640.webp 640w, /assets/modernpaper-screens/pages-800.webp 800w, /assets/modernpaper-screens/pages-1360.webp 1360w, /assets/modernpaper-screens/pages-1920.webp 1920w" sizes="(min-width: 900px) 60vw, 88vw" alt="ModernPaper with the Pages sidebar open: three page thumbnails on the left, and the first page of the sample paper with two passages highlighted in yellow and a note icon beside each" width="1360" height="860" loading="lazy" decoding="async">
-                  </picture>
-                  <figcaption>Two highlighted passages, each with a margin note.</figcaption>
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Change how the page looks</h3>
-                  <p>Pick a page theme for the light in the room. Midnight is shown here, and Sepia, Grey, Dusk and Black are in the same menu. The theme changes the screen only, and the PDF stays as it was.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <picture>
-                    <source type="image/avif" srcset="/assets/modernpaper-screens/midnight-640.avif 640w, /assets/modernpaper-screens/midnight-800.avif 800w, /assets/modernpaper-screens/midnight-1360.avif 1360w, /assets/modernpaper-screens/midnight-1920.avif 1920w" sizes="(min-width: 900px) 60vw, 88vw">
-                    <img src="/assets/modernpaper-screens/midnight-1360.webp" srcset="/assets/modernpaper-screens/midnight-640.webp 640w, /assets/modernpaper-screens/midnight-800.webp 800w, /assets/modernpaper-screens/midnight-1360.webp 1360w, /assets/modernpaper-screens/midnight-1920.webp 1920w" sizes="(min-width: 900px) 60vw, 88vw" alt="The same sample paper in the Midnight page theme: a dark blue page with light text" width="1360" height="860" loading="lazy" decoding="async">
-                  </picture>
-                  <figcaption>The Midnight theme on the same paper.</figcaption>
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Open a Word file</h3>
-                  <p>A .docx file opens as a PDF, converted on your Mac. A bar at the top says nothing was uploaded. Save the file to keep the PDF.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <picture>
-                    <source type="image/avif" srcset="/assets/modernpaper-screens/docx-640.avif 640w, /assets/modernpaper-screens/docx-800.avif 800w, /assets/modernpaper-screens/docx-1360.avif 1360w, /assets/modernpaper-screens/docx-1920.avif 1920w" sizes="(min-width: 900px) 60vw, 88vw">
-                    <img src="/assets/modernpaper-screens/docx-1360.webp" srcset="/assets/modernpaper-screens/docx-640.webp 640w, /assets/modernpaper-screens/docx-800.webp 800w, /assets/modernpaper-screens/docx-1360.webp 1360w, /assets/modernpaper-screens/docx-1920.webp 1920w" sizes="(min-width: 900px) 60vw, 88vw" alt="A Word document titled Seminar reading guide (draft) open in ModernPaper as a PDF, under a bar that reads: Converted from a Word document on this Mac; nothing was uploaded. Save to keep it as a PDF." width="1360" height="860" loading="lazy" decoding="async">
-                  </picture>
-                  <figcaption>A Word draft, opened as a PDF with no upload.</figcaption>
-                </figure>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="screenshots-section compare-section" aria-labelledby="redact-h">
+    <section class="mp-section" aria-labelledby="redact-h">
       <h2 id="redact-h">Redaction removes the words</h2>
-      <p class="section-intro">A black box drawn over a name leaves the name in the file, where copy and paste can still find it. Redact takes the words out. Drag the line to compare the original notes with the copy ModernPaper saved.</p>
+      <p class="mp-lede">A black box drawn over a name leaves the name in the file, where copy and paste can still find it. Redact takes the words out of the copy you save.</p>
       <figure class="flair-compare" data-flair="compare">
         <div class="flair-compare-frame">
           <div class="flair-compare-pane">
@@ -233,74 +268,139 @@
       </figure>
     </section>
 
-    <section class="features-section" aria-labelledby="new-h">
-      <div class="features-header">
-        <h2 id="new-h">New in 1.1</h2>
-      </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>Open more than PDFs</h3>
-          <p>Word, Excel, PowerPoint, Markdown, web pages, CSV, RTF, text and pictures open as a PDF, offline. Create PDF from Files combines any mix into one PDF with a bookmark for each.</p>
+    <section class="mp-section" aria-labelledby="more-h">
+      <h2 id="more-h">When the file needs work</h2>
+      <dl class="mp-facts">
+        <div><dt>Submit a paper</dt><dd>Check for Submission lists problems that journal and graduate-school portals often refuse. Save Compressed Copy fits a file under a size limit such as 5 MB.</dd></div>
+        <div><dt>Compare two versions</dt><dd>Compare with Earlier Version marks what changed between two PDFs, word by word.</dd></div>
+        <div><dt>Get the data out</dt><dd>Export tables to Excel, the document to Word or Markdown, and the pictures as images.</dd></div>
+        <div><dt>Fill and sign</dt><dd>Fill in forms, turn a flat form into one you can type in, and place a signature you drew once.</dd></div>
+      </dl>
+      <details class="mp-reference">
+        <summary>Everything ModernPaper does</summary>
+        <div class="u-scroll-x" tabindex="0" role="region" aria-label="Everything ModernPaper does">
+        <table class="compare-table specs-table">
+          <tbody>
+            <tr><th scope="row">Open</th><td>PDF, Word, Excel, PowerPoint, OpenDocument, EPUB, Markdown, web pages, saved emails, CSV, RTF, text and pictures. Files that are not PDFs are converted on your Mac. Every PDF reopens at the page you left.</td></tr>
+            <tr><th scope="row">Mark</th><td>Highlight, underline, strike through, notes with replies, drawing, shapes, text boxes, stamps and a signature.</td></tr>
+            <tr><th scope="row">Pages</th><td>Move, rotate, crop, insert, delete, extract and split pages. Add page numbers, Bates numbers, watermarks, a logo and bookmarks. Combine files into one PDF.</td></tr>
+            <tr><th scope="row">Copies</th><td>Save a copy that is compressed, password-protected, flattened, grayscale, a booklet, or clean of hidden properties, attachments and scripts.</td></tr>
+            <tr><th scope="row">Export</th><td>Annotations as Markdown with a BibTeX entry, the document as Word or Markdown, tables as Excel, pages and pictures as images, and read-aloud as an audio file.</td></tr>
+            <tr><th scope="row">Scans</th><td>OCR adds a text layer you can search and copy.</td></tr>
+          </tbody>
+        </table>
         </div>
-        <div class="feature-item">
-          <h3>Edit the page</h3>
-          <p>Type anywhere with a text box, add Approved, Draft or Confidential stamps, sign with a signature you draw once, and put a logo on every page.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Work with pages</h3>
-          <p>Crop pages or trim white margins, delete blank pages, rotate odd, even or landscape pages at once, add page numbers, Bates numbers and watermarks, and split a file at its bookmarks.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Export and share</h3>
-          <p>Export as an editable Word document or as images. Save Clean Copy removes hidden properties, attachments and scripts. Compare with Earlier Version marks what changed, word by word.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="screenshots-section tour-section">
-      <h2>Watch what is new in 1.1</h2>
-      <p class="section-intro">A one-minute tour of the new page tools, exports and file types.</p>
+      </details>
+      <details class="mp-reference">
+        <summary>Watch the version 1.1 tour, one minute</summary>
       <div class="yt-embed" data-motion="youtube" data-youtube-id="kAe328BkPU0" data-youtube-title="ModernPaper 1.1.0: new PDF tools for the Mac">
         <img class="yt-poster" src="/assets/video/modernpaper-1-1-poster.webp" alt="" width="1440" height="810" loading="lazy" decoding="async">
         <a class="yt-play" href="https://www.youtube.com/watch?v=kAe328BkPU0" rel="noopener">Play the video on YouTube</a>
       </div>
+      </details>
     </section>
 
-    <section class="features-section" aria-labelledby="price-h">
-      <div class="features-header">
-        <h2 id="price-h">Price and trial</h2>
+    <section class="mp-section" aria-labelledby="not-h">
+      <h2 id="not-h">What it will not do</h2>
+      <dl class="mp-facts">
+        <div><dt>Edit the words on a page</dt><dd>You can add a text box, but you cannot rewrite the text a PDF already holds. PDF Expert and Acrobat Pro can.</dd></div>
+        <div><dt>Manage your references</dt><dd>ModernPaper reads and marks files. Zotero is free and keeps the library, and the two work side by side.</dd></div>
+        <div><dt>Follow you to an iPad</dt><dd>It runs on Macs only. Your marks travel inside the PDF, and another reader can show them.</dd></div>
+        <div><dt>Know every cite key</dt><dd>It guesses the title, authors, year and key from the file. You can correct them before you export.</dd></div>
+      </dl>
+    </section>
+
+    <section class="mp-section bg-purple-xlight" aria-labelledby="privacy-h">
+      <h2 id="privacy-h">What stays on your Mac</h2>
+      <p class="mp-lede">Your papers, notes and search index stay on your Mac unless you use the optional Claude panel. ModernPaper has no account.</p>
+      <dl class="mp-facts mp-facts--after">
+        <div><dt>The internet</dt><dd>You do not need it to read, search or annotate. ModernPaper checks this site once a day for updates and asks before it installs one. It also sends the anonymous <a href="/privacy/#app-trial-counts">trial counts</a>.</dd></div>
+        <div><dt>The Claude panel is optional</dt><dd>You can ask questions about a paper with your own Anthropic API key, which stays in your Mac's Keychain. What you ask about goes straight to Anthropic, and Anthropic bills you. Without a key the panel is off.</dd></div>
+      </dl>
+    </section>
+
+    <section class="mp-section" aria-labelledby="price-h">
+      <h2 id="price-h">Price and trial</h2>
+      <p class="mp-lede">The complete app is free for seven days from the first time you open it, with no account. After that it is $49 once, and every future version is included.</p>
+      <p class="mp-lede">If you do not buy it, you can still read, search, listen and export your notes. Saving annotations, forms, page tools, redaction and the Claude panel need a license key.</p>
+      <p class="mp-lede">ModernPaper is made by Ben Ampel, who runs Purplelink alone from Atlanta. Apple has notarized it, which means Apple scanned it for known malware.</p>
+    </section>
+
+    <section class="mp-section" id="compare" aria-labelledby="compare-h">
+      <h2 id="compare-h">How it compares</h2>
+      <ul class="mp-list">
+        <li><strong>Preview</strong> is free and already on your Mac. It is enough if you only read and highlight.</li>
+        <li><strong>Zotero</strong> is free. Use its reader if your library already lives there.</li>
+        <li><strong>Highlights Pro</strong> also exports notes as Markdown and runs on iPhone and iPad. It is a subscription.</li>
+        <li><strong>ModernPaper</strong> puts cited notes, OCR, redaction and read-aloud in one app for one payment.</li>
+      </ul>
+      <p class="mp-note">Prices and sources are in my guide to the <a href="/guides/best-pdf-apps-for-mac/">best PDF apps for Mac</a>, which compares eight of them.</p>
+    </section>
+
+    <section class="faq-section" id="faq" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">Frequently asked questions</h2>
+      <div class="faq-list" data-motion="stagger">
+        <details class="faq-item">
+          <summary>Is ModernPaper a subscription?</summary>
+          <div class="faq-body">No. It is $49 once, in US dollars, and every future version is included, major versions too. The trial runs seven days from the first time you open the app, and you can ask for a refund within 14 days of purchase.</div>
+        </details>
+        <details class="faq-item">
+          <summary>What still works after the trial without a license key?</summary>
+          <div class="faq-body"><p>Reading, searching, read-aloud and exporting your notes keep working. Saving annotations, forms, page tools, redaction and the Claude panel need a license key.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Does ModernPaper upload my PDFs?</summary>
+          <div class="faq-body">Not unless you use the optional Claude panel. The app runs on your Mac with no account, and the only routine network use is a once-a-day update check that asks before installing and, during the trial or after it without a license, a few anonymous trial counts. If you add your own Anthropic API key, what you ask about goes from your Mac to Anthropic, not through Purplelink. Without a key the panel is off, and no document text is sent.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Does redaction remove the text or only cover it?</summary>
+          <div class="faq-body">It removes the words from the saved file. A black box drawn over a name leaves the name in the file, and Redact does not.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Can ModernPaper open Word files?</summary>
+          <div class="faq-body"><p>Yes. It opens Word, Excel, PowerPoint, OpenDocument, EPUB, Markdown, web pages, saved emails, CSV, RTF, text and pictures as a PDF. The conversion happens on your Mac, offline.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Which Macs does it run on?</summary>
+          <div class="faq-body"><p>Macs with macOS 14 or later, on Apple silicon or Intel.</p></div>
+        </details>
       </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>Seven days free</h3>
-          <p>The trial counts from the first time you open the app. No account and nothing to enter.</p>
-        </div>
-        <div class="feature-item">
-          <h3>What stays free</h3>
-          <p>After the trial, reading, searching and read-aloud keep working. Saving annotations, forms, page tools, redaction and the Claude panel need a license key.</p>
-        </div>
-        <div class="feature-item">
-          <h3>$49, once</h3>
-          <p>One payment in US dollars, through Stripe. The key arrives by email and on the page after you pay, and works offline. Every future version is included, major versions too.</p>
-        </div>
+    </section>
+
+    <!-- support-box:start -->
+    <section class="support-box support-box--compact" data-support-box data-support-topic="modernpaper" aria-labelledby="sb-heading">
+      <h2 class="support-box-head" id="sb-heading">Write to Ben</h2>
+      <p class="support-box-lede">A question about ModernPaper that this page does not answer? Write to Ben here.</p>
+      <form class="support-box-form" novalidate hidden>
+      <div class="support-box-field">
+        <label for="sb-email">Your email</label>
+        <input type="email" id="sb-email" name="email" autocomplete="email" inputmode="email" spellcheck="false" maxlength="254" required aria-describedby="sb-email-hint sb-email-error">
+        <p class="support-box-hint" id="sb-email-hint">Used only to reply to this message.</p>
+        <p class="support-box-error" id="sb-email-error" hidden></p>
       </div>
+      <div class="support-box-field">
+        <label for="sb-message">Message</label>
+        <textarea id="sb-message" name="message" rows="6" maxlength="5000" required aria-describedby="sb-message-hint sb-message-error"></textarea>
+        <p class="support-box-hint" id="sb-message-hint">What you did, what you expected and what you saw. For a purchase, include the email you paid with.</p>
+        <p class="support-box-error" id="sb-message-error" hidden></p>
+      </div>
+      <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit" class="btn btn-primary">Send message</button>
+      </form>
+      <p class="support-box-status" data-sb-status role="status" aria-live="polite"></p>
+      <p class="support-box-fine">Prefer your own mail app? Write to <a href="mailto:ben@purplelink.llc?subject=Support%3A%20ModernPaper">ben@purplelink.llc</a>. The form delivers your message by email through Resend and does not store it on this site. <a href="/privacy/#support-form">Privacy</a>.</p>
     </section>
+    <!-- support-box:end -->
 
-    <section class="specs-section" aria-labelledby="claude-h">
-      <h2 id="claude-h">The Claude panel is optional</h2>
-      <p>If you want to ask questions about a paper, you can add your own Anthropic API key. The key is kept in your Mac's Keychain, and what you ask about goes straight from your Mac to Anthropic, not through Purplelink. Anthropic bills you for that use. Without a key the panel is off and nothing is sent.</p>
+    <section class="closing-cta" data-motion="reveal" aria-labelledby="closing-cta-heading">
+      <h2 id="closing-cta-heading">Try it on your next paper.</h2>
+      <p>Seven days of the full app, with no account. Your notes stay in your PDFs whether or not you buy it.</p>
+      <div class="closing-cta-actions">
+        <a class="btn btn-primary" href="/.netlify/functions/modernpaper-download?download=1">Try it free for 7 days</a>
+        <a class="btn btn-ghost" href="#buy">Buy ModernPaper, $49</a>
+      </div>
+      <p class="closing-cta-fine">macOS 14 or later &middot; Apple silicon and Intel &middot; Signed and notarized</p>
     </section>
-
-    <section class="specs-section" aria-labelledby="req-h">
-      <h2 id="req-h">System requirements</h2>
-      <table class="compare-table specs-table" data-motion="rows">
-        <tbody>
-          <tr><th scope="row">Mac</th><td>macOS 14.0 or later.</td></tr>
-          <tr><th scope="row">Internet</th><td>Not needed to read, search or annotate. Used for the once-a-day update check, which asks before installing, and by the optional Claude panel.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
     </main>
     <footer class="footer">
       <div class="footer-grid">
@@ -329,7 +429,7 @@
           <p class="footer-head">Products</p>
           <ul>
             <li><a href="/moderntex/">ModernTex</a></li>
-            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
             <li><a href="/vitae/">Vitae</a></li>
             <li><a href="/legroom/">Legroom</a></li>
             <li><a href="/keyfeel/">Keyfeel</a></li>
@@ -339,6 +439,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>
@@ -380,7 +481,7 @@
             <li><a href="/press/">Press</a></li>
             <li><a href="/photography/">Photography</a></li>
             <li><a href="/support/">Support</a></li>
-            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="/contact/">Contact</a></li>
             <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
             <li><a href="/privacy/">Privacy</a></li>
             <li><a href="/terms/">Terms</a></li>

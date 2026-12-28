@@ -304,10 +304,10 @@ test("trial-reminder.js reveals the nearest form on a download click and posts o
 
 test("the privacy page names the trial emails of all five apps and their retention", () => {
   const html = read("privacy/index.html");
-  for (const label of ["ModernTex trial emails", "Outbound Veil trial emails", "Legroom trial emails", "Keyfeel trial emails", "Tapefolio trial emails"]) {
+  for (const label of ["ModernTex trial emails", "Penpause trial emails", "Legroom trial emails", "Keyfeel trial emails", "Tapefolio trial emails"]) {
     assert.ok(html.includes(label), `missing: ${label}`);
   }
-  assert.match(html, /Outbound Veil, Legroom, Keyfeel or Tapefolio trial emails is deleted when its one reminder is sent, and in any case within 14 days/);
+  assert.match(html, /Penpause, Legroom, Keyfeel or Tapefolio trial emails is deleted when its one reminder is sent, and in any case within 14 days/);
 });
 
 // The page script, run against a small fake DOM: a download click reveals the nearest form, and a submit posts
@@ -335,7 +335,7 @@ function runPageScript() {
   };
   const posts = [];
   const fetch = async (url, opts) => { posts.push({ url, body: JSON.parse(opts.body) }); return { ok: true, status: 200, json: async () => ({ ok: true }) }; };
-  vm.runInNewContext(read("trial-reminder.js"), { document, fetch, setTimeout });
+  vm.runInNewContext(read("trial-reminder.js"), { window: { plHuman: async () => "tok" }, document, fetch, setTimeout });
   return { hero, closing, listeners, link, posts };
 }
 
@@ -357,7 +357,7 @@ test("trial-reminder.js: a submit validates, posts the address and honeypot, and
   hero.email.value = " Me@Example.org ";
   hero.handlers.submit({ preventDefault() {} });
   await new Promise((r) => setTimeout(r, 10));
-  assert.deepEqual(posts, [{ url: "/.netlify/functions/legroom-reminder", body: { email: "Me@Example.org", website: "" } }]);
+  assert.deepEqual(posts, [{ url: "/.netlify/functions/legroom-reminder", body: { email: "Me@Example.org", website: "", human: "tok" } }]);
   assert.match(hero.status.textContent, /on its way to Me@Example\.org/);
   assert.equal(hero.email.disabled, true);
 });

@@ -45,7 +45,7 @@ def render(markdown):
     for block in blocks:
         lines = block.splitlines()
         if all(re.match(r"\s*[-*] ", l) for l in lines):
-            items = "".join(f"<li>{inline(re.sub(r'^\s*[-*] ', '', l))}</li>" for l in lines)
+            items = "".join("<li>" + inline(re.sub(r"^\s*[-*] ", "", l)) + "</li>" for l in lines)
             out.append(f"<ul>{items}</ul>")
         elif re.match(r"#{1,3} ", lines[0]) and len(lines) == 1:
             out.append(f"<h2>{inline(re.sub(r'^#+ ', '', lines[0]))}</h2>")

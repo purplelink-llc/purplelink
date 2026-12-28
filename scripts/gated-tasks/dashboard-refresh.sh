@@ -11,7 +11,7 @@ GATE_NAME="dashboard-refresh"
 
 T="$HOME/.purplelink/traffic"
 X="$T/artifact-export"
-ART="https://claude.ai/artifact/9ipzFZUBAci9n2Y4hRpWGx"
+ART="https://claude.ai/artifact/UWBH9rYzx11RANU8hy4Vhe"
 TODAY="$(date +%Y-%m-%d)"
 log "start"
 [ -d "$X" ] || { log "artifact-export folder missing (drive not mounted?), skipping"; exit 0; }

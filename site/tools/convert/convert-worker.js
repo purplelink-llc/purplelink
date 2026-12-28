@@ -86,6 +86,8 @@ async function decodeHeif(bytes, opts, progress) {
     img.display({ data: data.data, width: w, height: h }, function (r) { r ? resolve() : reject(new Error("The photo could not be decoded. It may use a HEIC feature this decoder does not support.")); });
   });
   images.forEach(function (i) { i.free && i.free(); });
+  // iPhone photos are Display P3; the canvas is sRGB, so convert or the colours come out dull (see convert-core).
+  if (Convert.heifColorSpace(bytes) === "display-p3") Convert.p3ToSrgb(data.data);
   var bmp = await createImageBitmap(data);
   return { bitmap: bmp, width: w, height: h, notes: notes };
 }
@@ -378,7 +380,8 @@ async function xlsxToCsv(bytes, name, opts, progress) {
   var book = await openWorkbook(bytes, progress);
   bytes = null;
   var zip = book.zip, wb = book.wb, shared = book.shared, styles = book.styles, sheets = book.sheets;
-  var pick = opts.sheets === "all" ? sheets : [sheets[0]];
+  var visible = sheets.filter(function (s) { return s.state === "visible"; });
+  var pick = opts.sheets === "all" ? sheets : [(visible[0] || sheets[0])];
   var d = separator(opts), outputs = [], notes = [], rows = 0, lost = 0;
   var base = Convert.outName(name, "x").replace(/\.x$/, ""), folder = base + "-sheets";
   var names = Convert.uniqueNames(pick.map(function (s) { return Convert.sheetFileName(s.name) + ".csv"; }));
@@ -395,7 +398,8 @@ async function xlsxToCsv(bytes, name, opts, progress) {
   }
   var hidden = pick.filter(function (s) { return s.state !== "visible"; }).map(function (s) { return "“" + s.name + "”"; });
   if (hidden.length) notes.push("Hidden sheets were included: " + hidden.join(", ") + ".");
-  if (opts.sheets !== "all" && sheets.length > 1) notes.push("This workbook has " + sheets.length + " sheets. The first, “" + sheets[0].name + "”, was converted; choose All sheets for the rest.");
+  if (opts.sheets !== "all" && sheets.length > 1) notes.push("This workbook has " + sheets.length + " sheets. “" + pick[0].name + "” was converted; choose All sheets for the rest.");
+  if (opts.sheets !== "all" && visible.length && pick[0] !== sheets[0]) notes.push("The first sheet is hidden, so the first visible one was used.");
   if (lost) notes.push(lost + " formula" + (lost === 1 ? " has" : "s have") + " no saved result in the file, so " + (lost === 1 ? "its cell is" : "their cells are") + " empty. Open the workbook in Excel and save it once to store the results.");
   var res = { outputs: outputs, notes: notes };
   res.summary = pick.length === 1
@@ -689,7 +693,7 @@ async function xlsxToLatex(bytes, name, opts, progress) {
   for (var i = 0; i < pick.length; i++) {
     progress(0.3 + 0.65 * (i / pick.length), "Reading " + pick[i].name);
     var xml = await partText(book.zip, pick[i].path, "The sheet \u201c" + pick[i].name + "\u201d");
-    var r = Convert.sheetRows(xml, book.shared, book.styles, book.wb.date1904, Convert.MAX_CELLS, false, true);
+    var r = Convert.sheetRows(xml, book.shared, book.styles, book.wb.date1904, Convert.MAX_CELLS, false, true, true);
     xml = null;
     var t = Convert.latexTable(r.rows, r.kinds, { header: opts.header, booktabs: opts.booktabs, float: opts.float, caption: pick[i].name, label: Convert.latexLabel(pick[i].name, used) });
     if (!t.tex) { notes.push("The sheet \u201c" + pick[i].name + "\u201d is empty and was left out."); continue; }
@@ -731,7 +735,7 @@ self.onmessage = async function (e) {
       var pair = Convert.CONVERSIONS[m.pair];
       var opts = Convert.options(m.pair, m.opts);
       var kind = Convert.kindOf(bytes.subarray(0, 4096), m.name);
-      var why = Convert.refuse(m.pair, kind, bytes.length);
+      var why = Convert.refuse(m.pair, kind, bytes.length, m.name);
       if (why) throw new Error(why);
       if (pair.canvas && (typeof OffscreenCanvas === "undefined" || typeof createImageBitmap === "undefined")) throw new Error("This browser cannot convert pictures in the background. Use a current version of Chrome, Edge, Firefox or Safari.");
       progress(0.04, "Reading");

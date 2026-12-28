@@ -1,0 +1,112 @@
+{
+ "id": "howto-export-pdf-highlights-notes",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Export PDF highlights and notes to Markdown on Mac (Preview can't)",
+ "short_title": "Preview cannot export your PDF highlights",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://talk.macpowerusers.com/t/annotation-markdown-workflow-help/26647",
+  "https://forum.obsidian.md/t/automatically-retrieve-highlights-in-pdf-and-link-it-with-obsidian-note-blocks/7947"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "osascript -l JavaScript \"$HOWTO_REPO/video/howto/fixtures/modernpaper/export-pdf-highlights-notes/annotations.js\" \"$HOWTO_REPO/video/howto/fixtures/modernpaper/export-pdf-highlights-notes/barnacle paper.pdf\"",
+    "output": "3 pages, 3 highlights, 2 with notes, on pages 1, 2, 3"
+   },
+   {
+    "cmd": "plutil -extract en_GB json -o - /System/Applications/Preview.app/Contents/Resources/MainMenu.loctable | grep -o -i -E '\"[^\"]*export[^\"]*\"' | LC_ALL=C sort -u | paste -sd ' ' -",
+    "output": "\"Export As…\" \"Export as PDF…\""
+   },
+   {
+    "cmd": "plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -o -i -E '\"[^\"]*(export[^\"]*(highlight|note|annotation|markdown)|(highlight|note|annotation|markdown)[^\"]*export)[^\"]*\"' | wc -l | sed 's/^ */Export notes strings: /'",
+    "output": "Export notes strings: 0"
+   },
+   {
+    "cmd": "plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -o '\"Highlights and Notes\"' | head -1",
+    "output": "\"Highlights and Notes\""
+   }
+  ],
+  "docs": [],
+  "notes": "Run 2026-12-21 on the Mac mini (macOS 27.2.1, Preview 11.0) under /bin/zsh with PATH /usr/bin:/bin:/usr/sbin, the way scripts/howto_gate.py re-runs them. Run 1 runs annotations.js (committed beside the fixture) through PDFKit, read only, on the invented fixture 'barnacle paper.pdf': a three page made-up paper written with cupsfilter, with three yellow highlights added through PDFKit, two of them carrying a note. The annotation author is set to 'Reader'; Info holds only Title and Creator 'Purplelink sample'; strings shows no author, user path or host name. Run 2 lists every Export item in Preview 11.0's own English (en_GB) menu strings: Export As and Export as PDF, which save the document in another file format. Run 3 counts Preview's English strings that pair export with highlight, note, annotation or Markdown: none. Run 4 shows Preview does have a Highlights and Notes view (View > Highlights and Notes lists them in the sidebar). So Preview shows your highlights but has no command that saves them as a note; free routes exist outside macOS (Skim's notes export, the pdfannots command line tool), so the video says only that Preview cannot do it. Sources (both answered 200 on 2026-12-21 and still describe the problem): the MPU Talk thread asks for a way to read and highlight PDFs on a Mac and export the highlights and notes to Markdown for Obsidian; the Obsidian Forum thread asks to retrieve PDF highlights and annotations straight into notes. The topic bank's Apple Community thread 8288666 and thread 255519997 found today both redirect to the support.apple.com home page, so neither is cited. ModernPaper: the live page https://purplelink.llc/modernpaper/ (read 2026-12-21, version 1.3.0) says File > Export Annotations (Shift-Command-E) writes what you marked as one Markdown file, each highlight with its quote, colour and page, the note's front matter holds title, authors, year, DOI and a cite key, every passage ends in a Pandoc citation, you can edit the details before saving, and a matching .bib entry can go beside the note; and that exporting notes keeps working after the trial. The steps scene uses only those words. ModernPaper's source (Sources/RectoAnnotate/AnnotationEditor.swift comments() and CommentList.sections) lists every annotation already on the pages, so highlights made in Preview are exported too; the video does not claim this beyond 'your highlights'. Pictures: the screen was locked at run time (CGSSessionScreenIsLocked true), so no new capture was possible. highlights.jpg is the real ModernPaper 1.1.0 window capture on the live page (site/assets/modernpaper-screens/pages-1920.webp) of the invented sample paper with a highlighted passage and its note icon, cropped to 1800x1012 from the top. No after state is shown: no ModernPaper launch option runs Export Annotations, so no exported note appears on screen and the app scene states only the page's claim."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF highlights",
+   "title": "Your highlights, out of the PDF",
+   "sub": "Preview has no way to export them.",
+   "narration": "You highlighted a paper in Preview, and now you want those passages in your notes. Preview has no way to export them."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ osascript -l JavaScript annotations.js 'barnacle paper.pdf'",
+    "3 pages, 3 highlights, 2 with notes, on pages 1, 2, 3",
+    "$ plutil -extract en_GB json -o - MainMenu.loctable | grep -o -i export",
+    "\"Export As…\" \"Export as PDF…\"",
+    "Export notes strings: 0"
+   ],
+   "narration": "This paper has three highlights, two with notes. Preview's File menu has two export commands, and both save the whole document as a file. None of Preview's words pair export with highlights or notes."
+  },
+  {
+   "type": "cause",
+   "text": "Preview lists your highlights in its Highlights and Notes sidebar, but it cannot save them as a note.",
+   "narration": "Preview can show your highlights. Choose Highlights and Notes from the View menu and they appear in the sidebar. But there is no command to save them. You copy each passage by hand, and type its page number yourself."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "ModernPaper",
+   "lines": [
+    "Open the PDF in ModernPaper",
+    "Choose File > Export Annotations",
+    "Check the title, authors and cite key",
+    "Save the Markdown note"
+   ],
+   "ui": "Shift-Command-E. Each highlight keeps its quote, colour and page.",
+   "narration": "Open the PDF in ModernPaper, and choose Export Annotations from the File menu, or press Shift Command E. Check the title, authors and cite key, then save. You get one Markdown file. Each highlight keeps its quote, colour and page, with your note under it."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Exports your highlights and notes as a Markdown note that cites every passage by page. Runs on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/export-pdf-highlights-notes/highlights.jpg",
+   "narration": "ModernPaper is a PDF reader for people who read papers for a living. It exports your highlights and notes as a Markdown note that cites every passage by page, ready for Obsidian, Zettlr or a Pandoc draft. It runs on your Mac with no account. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Export notes?",
+   "before": "Export notes strings: 0",
+   "after": "Save the Markdown note"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Get highlights\nout of a PDF?",
+   "lines": [
+    "3 pages, 3 highlights, 2 with notes, on pages 1, 2, 3",
+    "Export notes strings: 0"
+   ],
+   "hl": "Export notes strings: 0"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Export highlights to Markdown",
+   "img": "video/assets/howto/modernpaper/export-pdf-highlights-notes/highlights.jpg",
+   "zoom": 1.3,
+   "pos": "0% 90%"
+  }
+ }
+}

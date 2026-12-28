@@ -18,7 +18,7 @@
 	</array>
 	<key>StartCalendarInterval</key>
 	<array>
-		<dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>42</integer></dict>
+		<dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>25</integer></dict>
 	</array>
 	<key>StandardErrorPath</key>
 	<string>/Users/benampel/Library/Logs/purplelink-cost-console-refresh.launchd.log</string>

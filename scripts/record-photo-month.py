@@ -8,6 +8,8 @@ only pay once a month:
             before. Read the total at https://accountmanagement.gettyimages.com/Reports/Statement.
   vecteezy  left the sweep 2026-10-20. Vecteezy confirms a month's earnings after month end and pays about the
             15th. Read the confirmed amount for the month under Payments at https://contributors.vecteezy.com/earnings.
+  fineartamerica  left the sweep 2026-12-18 (photo overhaul plan): $0 since October, and its sign-in lasts hours. Add up
+            the profit on that month's orders at https://fineartamerica.com/controlpanel/sales (0 if none).
 
     python3 scripts/record-photo-month.py getty 2026-10 3.45            # October's total, in dollars
     python3 scripts/record-photo-month.py vecteezy 2026-10 0 --dry-run  # show the rows, write nothing
@@ -28,6 +30,8 @@ only pay once a month:
             before. Read the total at https://accountmanagement.gettyimages.com/Reports/Statement.
   vecteezy  left the sweep 2026-10-20. Vecteezy confirms a month's earnings after month end and pays about the
             15th. Read the confirmed amount for the month under Payments at https://contributors.vecteezy.com/earnings.
+  fineartamerica  left the sweep 2026-12-18 (photo overhaul plan): $0 since October, and its sign-in lasts hours. Add up
+            the profit on that month's orders at https://fineartamerica.com/controlpanel/sales (0 if none).
 
     python3 scripts/record-photo-month.py getty 2026-10 3.45            # October's total, in dollars
     python3 scripts/record-photo-month.py vecteezy 2026-10 0 --dry-run  # show the rows, write nothing
@@ -43,8 +47,26 @@ day it read, so the lifetime balance starts from 0 without a gap.
 import argparse, csv, datetime, re, sys
 from pathlib import Path
 
-PLATFORMS = ("getty", "vecteezy")
+PLATFORMS = ("getty", "vecteezy", "fineartamerica")
 SNAPSHOTS = Path(__file__).resolve().parent.parent / "photo-licensing-workspace" / "analytics" / "snapshots.csv"
+# FAA's swept "balance" was the UNPAID balance (it fell to 0 after each payout), not lifetime earnings. Its lifetime
+# figure lives in the order ledger the sweep used to rewrite, so the first hand entry starts from that total.
+FAA_LEDGER_NAME = "faa-sales.csv"
+
+
+def faa_ledger_total(snapshots: Path) -> float:
+    """Sum of paid FAA orders in faa-sales.csv beside snapshots.csv; owner purchases (no total) count 0."""
+    try:
+        rows = list(csv.DictReader(open(snapshots.parent / FAA_LEDGER_NAME, newline="", encoding="utf-8")))
+    except OSError:
+        return 0.0
+    total = 0.0
+    for r in rows:
+        try:
+            total += float((r.get("total") or "").strip() or 0)
+        except ValueError:
+            continue
+    return round(total, 2)
 
 
 def main(argv=None) -> int:
@@ -79,6 +101,8 @@ def main(argv=None) -> int:
         return 1
     balances = [r for r in plat if r["metric"] == "balance"]
     last = float(balances[-1]["value"]) if balances else 0.0
+    if a.platform == "fineartamerica" and not any(r["metric"] == "statement_month_total" for r in plat):
+        last = max(last, faa_ledger_total(a.snapshots))
     new = round(last + amount, 2)
 
     today = datetime.date.today().isoformat()

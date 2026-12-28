@@ -252,6 +252,51 @@ def test_revoke_unknown_subscription_is_not_ok(env):
 
 
 
+def test_full_refund_stops_the_stripe_billing(env):
+    http, app, _, stripe = env
+    _register(http)
+    r = http.post("/paper-review/annual-revoke", json={"subscription_id": SUB, "reason": "refund"}, headers=H)
+    assert r.status_code == 200 and r.json()["ok"] is True
+    assert stripe["cancel_calls"] == [(SUB, True)]
+
+
+def test_refund_that_stripe_refuses_to_stop_is_retried_until_it_does(env):
+    http, app, _, stripe = env
+    _register(http)
+    stripe["cancel_ok"], stripe["snap"] = False, _snap(_plan(app)["period_end"])
+    body = {"subscription_id": SUB, "reason": "refund"}
+    r = http.post("/paper-review/annual-revoke", json=body, headers=H)
+    assert r.status_code == 502 and r.json()["error"] == "stripe_cancel_failed"
+    assert _plan(app)["revoked"] is True            # the reviews stop at once; only the billing stop is retried
+    stripe["cancel_ok"] = True
+    assert http.post("/paper-review/annual-revoke", json=body, headers=H).status_code == 200
+    assert stripe["cancel_calls"] == [(SUB, True), (SUB, True)]
+
+
+def test_refund_fails_loudly_when_stripe_cannot_be_read(env):
+    http, app, _, stripe = env
+    _register(http)
+    stripe["cancel_ok"], stripe["snap"] = False, None
+    r = http.post("/paper-review/annual-revoke", json={"subscription_id": SUB, "reason": "refund"}, headers=H)
+    assert r.status_code == 502
+
+
+def test_refund_of_an_already_canceled_subscription_succeeds(env):
+    http, app, _, stripe = env
+    _register(http)
+    stripe["cancel_ok"], stripe["snap"] = False, _snap(_plan(app)["period_end"], status="canceled")
+    r = http.post("/paper-review/annual-revoke", json={"subscription_id": SUB, "reason": "refund"}, headers=H)
+    assert r.status_code == 200 and r.json()["ok"] is True
+
+
+def test_dispute_and_unknown_plan_leave_the_stripe_billing_alone(env):
+    http, app, _, stripe = env
+    _register(http)
+    http.post("/paper-review/annual-revoke", json={"subscription_id": SUB, "reason": "dispute", "dispute_id": "dp_1"}, headers=H)
+    http.post("/paper-review/annual-revoke", json={"subscription_id": "sub_nope", "reason": "refund"}, headers=H)
+    assert stripe["cancel_calls"] == []
+
+
 def _revoke(http, reason, dispute_id=""):
     body = {"subscription_id": SUB, "reason": reason}
     if dispute_id:
@@ -629,3 +674,19 @@ def test_unknown_referral_code_makes_no_pending_reward(env):
     http, app, _, _ = env
     _register(http, referral_code="NOPE")
     assert "referral" not in _plan(app)
+
+
+# ---- a failed review ---------------------------------------------------------------------------------------
+
+def test_a_failed_review_gives_the_plan_its_review_back(env):
+    from latextools import annual
+    http, app, sent, stripe = env
+    tokens = _register(http).json()["tokens"]
+    entry = app.paper_tokens_dict.get("cs_a1")
+    app.paper_tokens_dict["cs_a1"] = {**entry, "consumed_tokens": [tokens[0]]}
+    assert annual.plan_view(app._annual_store(), _plan(app), time.time())["unused"] == 11
+    new = app._reissue_token_on_failure(tokens[0])
+    assert app._reissue_token_on_failure(tokens[0]) == new
+    unused = annual.unused_tokens(app._annual_store(), _plan(app))
+    assert len(unused) == 12 and new in unused and tokens[0] not in unused
+    assert app.paper_tokens_dict.get("cs_a1")["expires_at"] == 0     # the plan's own term still decides when it ends

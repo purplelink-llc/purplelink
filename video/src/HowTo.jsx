@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useLayoutEffect, useRef } from "react";
 import { AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { brand, clamp01, expoOut, FONT_BODY, FONT_DISPLAY, FORMATS } from "./theme.js";
+import { accelIn, brand, clamp01, expoOut, FONT_BODY, FONT_DISPLAY, FORMATS } from "./theme.js";
 import { Backdrop, useFonts } from "./V2.jsx";
 import { Bumpered, BUMPER } from "./Bumper.jsx";
 import { buildHowTo, DRIFT } from "./howto/plan.js";
@@ -68,15 +68,21 @@ function Card({ v, children, style }) {
   );
 }
 
+const HOOK_EXIT = 0.385; // s; about half the 0.7 s entrance (exits run shorter than entrances)
+
 function Hook({ sc, v, cues, dur }) {
   const t = useT();
   const rv = (d, l = 0.7) => expoOut(clamp01((t - d) / l));
+  // Exit: the text card lifts and fades over the scene's last HOOK_EXIT s on an accelerating curve, so the cut to
+  // the next scene doesn't snap. It never starts before the QA still (Scene's frame: hold + 0.15, at most dur - 0.2).
+  const exitStart = Math.max(dur - HOOK_EXIT, Math.min(cues.hold + 0.15, dur - 0.2) + 1 / brand.fps);
+  const out = accelIn(clamp01((t - exitStart) / Math.max(1 / brand.fps, dur - exitStart)));
   return (
     <AbsoluteFill>
       <Backdrop px={0} py={0} />
       <Drift cues={cues} dur={dur}>
       {/* With a capture the text keeps to the app scene's column (left in 16:9, top in 9:16), clear of the laptop. */}
-      <Card v={v} style={{ display: "grid", gap: v ? 34 : 30, ...(sc.img ? (v ? { top: 200 } : { left: 110, right: "auto", width: 580, top: 200 }) : {}) }}>
+      <Card v={v} style={{ display: "grid", gap: v ? 34 : 30, opacity: 1 - out, transform: `translateY(${(-12 * out).toFixed(2)}px)`, ...(sc.img ? (v ? { top: 200 } : { left: 110, right: "auto", width: 580, top: 200 }) : {}) }}>
         <Q name="kicker" style={{ fontFamily: FONT_BODY, fontWeight: 800, fontSize: v ? 40 : 34, letterSpacing: "0.1em", textTransform: "uppercase", color: PURPLE, ...up(rv(cues.kicker)) }}>{sc.kicker || "Problem"}</Q>
         <Q name="title" style={{ fontFamily: FONT_DISPLAY, fontWeight: 650, fontSize: sc.img ? (v ? 100 : 88) : (v ? 112 : 136), lineHeight: 1.04, letterSpacing: "-0.02em", color: INK, ...up(rv(cues.title), 34) }}>{sc.title}</Q>
         {sc.sub && <Q name="sub" style={{ fontFamily: FONT_BODY, fontWeight: 500, fontSize: sc.img ? (v ? 50 : 40) : (v ? 54 : 56), lineHeight: 1.3, color: MUTED, ...up(rv(cues.sub)) }}>{sc.sub}</Q>}

@@ -71,6 +71,7 @@ async def send_email(
     attachments: Optional[list[dict]] = None,
     tags: Optional[list[dict]] = None,
     from_name: Optional[str] = None,
+    idempotency_key: Optional[str] = None,
 ) -> dict:
     """POST to Resend. Returns {"status": "ok"|"skipped"|"error", ...}.
 
@@ -80,6 +81,9 @@ async def send_email(
 
     *attachments* — list of {"filename": str, "content": bytes-or-base64-str}
     *tags* — list of {"name": "...", "value": "..."} for Resend analytics
+    *idempotency_key* — Resend sends one email per key for 24 hours, so a
+    repeat after a lost reply is safe. An error with "no_reply": True means
+    the request may have been accepted.
     """
     api_key = os.environ.get("RESEND_API_KEY")
     if not api_key:
@@ -126,6 +130,8 @@ async def send_email(
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
+    if idempotency_key:
+        headers["Idempotency-Key"] = idempotency_key[:256]
 
     # Retry transient failures (network errors, timeouts, 429 rate-limit,
     # 5xx) with exponential backoff, mirroring the hardening applied to the
@@ -139,7 +145,7 @@ async def send_email(
             resp = await client.post(RESEND_API_URL, json=body, headers=headers)
         except Exception as e:
             logger.warning("Resend send attempt %d/%d failed: %s", attempt, max_attempts, e)
-            last_err = {"status": "error", "reason": str(e)[:200]}
+            last_err = {"status": "error", "reason": str(e)[:200], "no_reply": True}
             if attempt < max_attempts:
                 await asyncio.sleep((attempt * attempt) * 2.0)  # 2s, 8s
                 continue
@@ -169,6 +175,8 @@ async def send_email(
                 "status": "error",
                 "reason": f"resend_http_{resp.status_code}",
                 "detail": text,
+                # An earlier attempt with no reply may still have gone out.
+                **({"no_reply": True} if (last_err or {}).get("no_reply") else {}),
             }
             if transient and attempt < max_attempts:
                 logger.warning(
@@ -213,18 +221,20 @@ _READY_NAMES = {
     "citation-gap": "Citation Gap report",
     "anonymity-check": "Anonymity Check",
     "journal-check": "Journal check",
-    "cover-letter": "cover letter draft",
+    "cover-letter": "cover letter checklist",
     "revision-review": "Revision Review",
     "response-review": "Response to Reviewers check",
     "response-draft": "response letter draft",
     "resume-review": "Resume Review",
+    "prose-review": "Wording Review",
+    "prose-review-long": "Wording Review",
 }
 _LINK = 'style="color: #6d28d9;"'
 _READY_NEXT = {
     "paper-review": (
         f'Next, if you need it: <a href="https://purplelink.llc/tools/citation-gap/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Citation Gap Analysis</a> '
         f'($3) lists prior work a reviewer may expect you to cite, and <a href="https://purplelink.llc/tools/cover-letter/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Cover Letter</a> '
-        '($2) drafts the letter from your abstract. When the reviews come back, '
+        '($2) gives a checklist and outline for the letter you write. When the reviews come back, '
         f'<a href="https://purplelink.llc/tools/paper-review/revision/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Revision Review</a> '
         f'($5) and <a href="https://purplelink.llc/tools/response-review/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Response Review</a> '
         '($12) are the next two steps of the '
@@ -298,8 +308,8 @@ def build_report_attachment(
 
 
 _READY_DELETION = (
-    "The manuscript and the online copy are deleted 30 minutes after you "
-    "first open the result, or after 24 hours."
+    "The manuscript and the online copy are deleted within about a day after "
+    "you first open the result, or within 48 hours if you never do."
 )
 
 
@@ -323,8 +333,8 @@ def html_review_ready(
     else:
         retention = (
             "Open it within 24 hours and save a copy when the page loads. The result "
-            "is deleted from our server 30 minutes after you first open it, or after "
-            "24 hours if you never do."
+            "is deleted from our server within about a day after you first open it, or "
+            "within 48 hours if you never do."
         )
     name = _READY_NAMES.get(product, "result")
     refund_amount = f"${amount_cents / 100:.2f}".rstrip("0").rstrip(".")
@@ -428,6 +438,58 @@ def html_purchase_link(*, product_name: str, link: str, buyer_code: str = "", bu
 """
 
 
+def _failure_reason_html(product: str, error: str) -> str:
+    """What the buyer has to change before running it again, or "" when the fault was ours."""
+    if error.startswith("revision_mismatch:"):
+        return f"<p>{_html.escape(error.split(':', 1)[1].strip())}</p>"
+    if error.startswith("extraction_failed") or error in ("empty_manuscript", "prose_unreadable"):
+        return ("<p>We could not read the text of the file you uploaded. A scan, a password or a damaged export is "
+                "the usual cause. Export the file again before you upload it.</p>")
+    return {
+        "no_reviewer_comments_parsed": "<p>We could not find any reviewer comments in the text you pasted. Number "
+                                       "each reviewer's comments, or separate them clearly.</p>",
+        "prose_pending_revisions": "<p>Your Word file already has tracked changes. Accept or reject them in Word, "
+                                   "then save the file.</p>",
+        "prose_too_long": "<p>Your file is longer than your order covers.</p>",
+        "prose_too_short": "<p>Your file has under 150 words of text.</p>",
+        "prose_no_paragraphs": "<p>No paragraph in your file is long enough to edit. If every sentence sits on its "
+                               "own line, join them into paragraphs.</p>",
+    }.get(error, "")
+
+
+def html_review_failed(*, product: str, link: str, error: str = "") -> str:
+    """Sent once when a paid job ends without a result. *link* runs it again at no charge; without one (no
+    replacement could be issued) the email offers the refund instead."""
+    name = _html.escape(_READY_NAMES.get(product, "order"))
+    if link:
+        action = f"""
+  <p>You can run it again at no charge. Open this link and upload your files
+  again (we did not keep them).</p>
+  <p>
+    <a href="{_html.escape(link)}"
+       style="display: inline-block; background: #7c3aed; color: #fff;
+              padding: 12px 22px; border-radius: 6px; text-decoration: none;
+              font-weight: 600;">
+      Run it again
+    </a>
+  </p>
+  <p style="color: #555; font-size: 0.9em;">If you would rather have your money
+  back, reply to this email and we will refund you.</p>"""
+    else:
+        action = """
+  <p>Reply to this email and we will refund you or run it again.</p>"""
+    return f"""
+<div style="{_EMAIL_BASE_CSS}">
+  <h2 style="color: #6d28d9;">Your {name} did not finish</h2>
+  <p>We could not complete your {name}, so there is no report to open.</p>
+  {_failure_reason_html(product, error)}{action}
+  <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 24px 0;">
+  <p style="color: #888; font-size: 0.85em;">Sent by Purplelink LLC. Questions:
+  reply to this email.</p>
+</div>
+"""
+
+
 def html_free_revision_link(*, link: str, expires_at: float = 0) -> str:
     """Sent when a Deep review buyer claims the Revision Review that comes with it."""
     import datetime as _dt
@@ -524,7 +586,7 @@ def html_invoice_ready(*, invoice_url: str, amount_cents: int) -> str:
     return f"""
 <div style="{_EMAIL_BASE_CSS}">
   <h2 style="color: #6d28d9;">Your Purplelink invoice</h2>
-  <p>The invoice for your {dollars} purchase is ready.</p>
+  <p>The invoice for your {dollars} purchase is ready. It is marked as paid, so nothing is due.</p>
   <p>
     <a href="{invoice_url}"
        style="display: inline-block; background: #7c3aed; color: #fff;
@@ -705,7 +767,7 @@ def html_lifecycle_mtx_before_submit(*, unsubscribe_url: str, **_ignored) -> str
     review ($14) adds AI reviewers on methods, statistics and data integrity,
     a table pairing your central claims with the evidence offered for them,
     and quotes of the passages it questions. Results in minutes; the
-    manuscript is deleted 30 minutes after you first open the result.</li>
+    manuscript is deleted within about a day after you first open the result.</li>
   </ol>
   <p>
     <a href="https://purplelink.llc/tools/paper-review/?utm_source=email&amp;utm_campaign=mtx-d21"
@@ -753,7 +815,7 @@ def html_lifecycle_decision_reminder(*, manuscript_title: str = "", unsubscribe_
     </a>
   </p>
   <p style="color: #555; font-size: 0.9em;">If it was accepted, congratulations.
-  The <a href="https://purplelink.llc/guides/camera-ready-checklist/?utm_source=email&amp;utm_campaign=decision" style="color: #555;">camera-ready checklist</a>
+  The <a href="https://purplelink.llc/guides/pre-submission-checklist-before-submitting/?utm_source=email&amp;utm_campaign=decision" style="color: #555;">camera-ready checklist</a>
   covers the last step.</p>
   {_lifecycle_footer(unsubscribe_url)}
 </div>
@@ -763,12 +825,25 @@ def html_lifecycle_decision_reminder(*, manuscript_title: str = "", unsubscribe_
 _DEADLINE_REASON = "because you asked for one reminder before a deadline on purplelink.llc. This is the only one."
 
 
+def _deadline_heading(days_left) -> tuple[str, str]:
+    """Heading and timing phrase for a deadline reminder. A deadline closer than a week at sign-up is
+    sent on the next sweep, so the email must not say a week is left (2026-12-09 audit)."""
+    if days_left is None or days_left >= 7:
+        return "A week to go", "a week ahead"
+    if days_left <= 0:
+        return "Deadline today", "before the deadline"
+    if days_left == 1:
+        return "One day to go", "before the deadline"
+    return "%d days to go" % days_left, "before the deadline"
+
+
 def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: str = "submission",
-                                 unsubscribe_url: str, **_ignored) -> str:
+                                 unsubscribe_url: str, days_left: int | None = None, **_ignored) -> str:
     """Sent a week before a deadline someone entered on the submission checklist,
     a template page, or (kind="resubmission") the response letter template."""
     if kind == "resubmission":
-        return _html_resubmission_week(venue=venue, deadline=deadline, unsubscribe_url=unsubscribe_url)
+        return _html_resubmission_week(venue=venue, deadline=deadline, unsubscribe_url=unsubscribe_url,
+                                       days_left=days_left)
     where = _html.escape((venue or "").strip()[:80])
     when = _html.escape((deadline or "").strip()[:40])
     if where and when:
@@ -777,11 +852,12 @@ def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: s
         lead = "Your submission is due on %s." % when
     else:
         lead = "Your submission deadline is about a week away."
+    heading, ahead = _deadline_heading(days_left)
     utm = "utm_source=email&amp;utm_campaign=deadline"
     return f"""
 <div style="{_EMAIL_BASE_CSS}">
-  <h2 style="color: #6d28d9;">A week to go</h2>
-  <p>{lead} You asked for one email a week ahead, while there is still time
+  <h2 style="color: #6d28d9;">{heading}</h2>
+  <p>{lead} You asked for one email {ahead}, while there is still time
   to fix what a reviewer would catch.</p>
   <ol style="padding-left: 20px;">
     <li><strong>Go through the checklist.</strong> The
@@ -793,7 +869,7 @@ def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: s
     <li><strong>Get a read before a reviewer does.</strong> Paper Review ($14)
     has seven AI reviewers read the manuscript for methods, statistics and
     claims the data do not support, and checks every reference against
-    CrossRef. It takes a few minutes, which leaves the week for fixing.</li>
+    CrossRef. It takes a few minutes, which leaves the time for fixing.</li>
   </ol>
   <p>
     <a href="https://purplelink.llc/tools/paper-review/?{utm}"
@@ -811,7 +887,7 @@ def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: s
 """
 
 
-def _html_resubmission_week(*, venue: str, deadline: str, unsubscribe_url: str) -> str:
+def _html_resubmission_week(*, venue: str, deadline: str, unsubscribe_url: str, days_left: int | None = None) -> str:
     where = _html.escape((venue or "").strip()[:80])
     when = _html.escape((deadline or "").strip()[:40])
     if where and when:
@@ -820,11 +896,12 @@ def _html_resubmission_week(*, venue: str, deadline: str, unsubscribe_url: str) 
         lead = "Your revision is due on %s." % when
     else:
         lead = "Your resubmission deadline is about a week away."
+    heading, ahead = _deadline_heading(days_left)
     utm = "utm_source=email&amp;utm_campaign=resubmit"
     return f"""
 <div style="{_EMAIL_BASE_CSS}">
-  <h2 style="color: #6d28d9;">A week to go</h2>
-  <p>{lead} You asked for one email a week ahead, while there is still time
+  <h2 style="color: #6d28d9;">{heading}</h2>
+  <p>{lead} You asked for one email {ahead}, while there is still time
   to make sure every comment has an answer.</p>
   <ol style="padding-left: 20px;">
     <li><strong>Every comment, answered.</strong> The free
@@ -909,7 +986,7 @@ def html_lifecycle_trial_features(*, unsubscribe_url: str, **_ignored) -> str:
     <li><strong>A table from a spreadsheet.</strong> Paste cells from Excel
     or Google Sheets into the Table Editor and get booktabs LaTeX back.</li>
   </ul>
-  <p><strong>New in 2.1:</strong> Insert &gt; Theorem-like Environment adds a
+  <p><strong>New in 2.1:</strong> LaTeX &gt; Insert &gt; Theorem-like Environment adds a
   theorem, lemma or proof and sets up amsthm for you; File &gt; Export &gt;
   Project as ZIP collects everything a journal or arXiv upload needs; and a
   setting in Settings &gt; Compile builds the .tex file you are looking at

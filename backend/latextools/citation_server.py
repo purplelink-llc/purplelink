@@ -362,9 +362,7 @@ def build_server(public: bool = False) -> FastMCP:
         ok = [e for e in entries if e["status"] == "ok"]
         log.info("doi_to_bibtex dois=%d ok=%d", len(entries), len(ok))
         bib = "\n\n".join(e["bibtex"] for e in ok)
-        failed = [e["doi"] for e in entries if e["status"] != "ok"]
-        if failed:
-            notes.append("No BibTeX for: " + ", ".join(failed) + ". They may be mistyped or registered with another agency.")
+        notes.extend(cc.bibtex_failure_notes(entries))
         text = "\n".join(x for x in [f"BibTeX for {len(ok)} of {len(entries)} DOIs.", bib, " ".join(notes), _footer(LINK_BIBTEX, NOTE_MODERNTEX)] if x)
         return _result(text, {"entries": entries, "bibtex": bib, "notes": notes})
 

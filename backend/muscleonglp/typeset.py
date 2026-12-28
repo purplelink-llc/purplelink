@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import tempfile
+import unicodedata
 from pathlib import Path
 
 from latextools import runner
@@ -51,12 +52,46 @@ _LATEX_SPECIAL_CHARS = {
 }
 
 
+_GREEK = {
+    ch: rf"$\{name}$" for name, ch in {
+        "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "eta": "η", "theta": "θ",
+        "kappa": "κ", "lambda": "λ", "rho": "ρ", "sigma": "σ", "tau": "τ", "phi": "φ", "chi": "χ", "psi": "ψ",
+        "omega": "ω", "Delta": "Δ", "Sigma": "Σ", "Omega": "Ω",
+    }.items()
+}
+
+
+def _escape_char(ch: str) -> str:
+    """One character as LaTeX that pdflatex with T1 fonts can always set.
+
+    Paper titles arrive from PubMed with characters nobody can see (a zero-width space in a title stopped the
+    December 2026 guide) or that the fonts lack, and one of them fails the whole PDF. Invisible characters are dropped.
+    A symbol we cannot set is spelled out, never dropped, so a claim cannot change silently.
+    """
+    if ch in _LATEX_SPECIAL_CHARS:
+        return _LATEX_SPECIAL_CHARS[ch]
+    if ch in _GREEK:
+        return _GREEK[ch]
+    category = unicodedata.category(ch)
+    if category[0] == "C" or category in ("Zl", "Zp") or ch == "\u00ad":  # control, zero-width, soft hyphen, BOM
+        return " " if category in ("Zl", "Zp") else ""
+    if category == "Zs":
+        return " "
+    if ord(ch) <= 0xFF:
+        return ch
+    decomposed = unicodedata.decomposition(ch)
+    if decomposed.startswith(("<super>", "<sub>")):
+        command = "textsuperscript" if decomposed.startswith("<super>") else "textsubscript"
+        return rf"\{command}{{" + _escape_latex(unicodedata.normalize("NFKC", ch)) + "}"
+    if category[0] in "LM":  # accented and typographic letters: keep the base letter
+        plain = "".join(c for c in unicodedata.normalize("NFKD", ch) if ord(c) < 0x80)
+        if plain or category[0] == "M":
+            return plain
+    return "(" + unicodedata.name(ch, "symbol").lower() + ")"
+
+
 def _escape_latex(text: str) -> str:
-    # Drop C0 control characters (U+0000-U+001F) — they have no place in the
-    # guide text and pdflatex aborts on them ("Unicode character ^^[").
-    return "".join(
-        _LATEX_SPECIAL_CHARS.get(ch, "" if ord(ch) < 0x20 else ch) for ch in text
-    )
+    return "".join(_escape_char(ch) for ch in unicodedata.normalize("NFC", text))
 
 
 _DISCLAIMER_RE = re.compile(r"medical advice|disclaimer|not medical", re.I)
@@ -83,7 +118,8 @@ def _body_to_latex(text: str) -> str:
         elif line.strip() == "":
             out.append("")
         else:
-            out.append(_escape_latex(line))
+            # The model marks its run-in headings with Markdown bold.
+            out.append(re.sub(r"\*\*(.+?)\*\*", r"\\textbf{\1}", _escape_latex(line)))
     if in_disclaimer:
         out.append(r"\vspace{5pt}\end{minipage}}")
     return "\n".join(out)
@@ -98,9 +134,9 @@ def _references_to_latex(references) -> str:
     parts = [r"\section*{The Research This Month}"]
     for key, title, meta, url in references:
         entry = (r"\noindent{\color{brand}\bfseries (" + _escape_latex(key) + r")}~ "
-                 + _escape_latex(title))
+                 + _escape_latex(title.rstrip(". ") if meta else title))
         if meta:
-            entry += r".\ {\color{softink}\small " + _escape_latex(meta) + r"}"
+            entry += ("" if title.rstrip(". ").endswith(("?", "!")) else ".") + r"\ {\color{softink}\small " + _escape_latex(meta) + r"}"
         if url:
             safe = url.replace("%", r"\%").replace("#", r"\#")
             entry += r"\ {\small\href{" + safe + r"}{\color{bright}Read the paper $\rightarrow$}}"
@@ -141,7 +177,7 @@ _TEX_TEMPLATE = r"""\documentclass[11pt]{article}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0pt}
 \renewcommand{\footrulewidth}{0pt}
-\fancyfoot[L]{\footnotesize\color{softink}\textbf{MuscleOnGLP}\quad getmuscleonglp.com}
+\fancyfoot[L]{\footnotesize\color{softink}\textbf{Lift While You Lose}\quad liftwhileyoulose.com}
 \fancyfoot[C]{\footnotesize\color{softink}Educational, not medical advice}
 \fancyfoot[R]{\footnotesize\color{softink}\thepage}
 
@@ -153,7 +189,7 @@ _TEX_TEMPLATE = r"""\documentclass[11pt]{article}
 
 \noindent\colorbox{brand}{\begin{minipage}[t]{\dimexpr\textwidth-2\fboxsep\relax}
 \vspace{7pt}
-{\color{tint}\footnotesize\bfseries MUSCLEONGLP \textbullet\ MONTHLY RESEARCH REVIEW}\\[5pt]
+{\color{tint}\footnotesize\bfseries LIFT WHILE YOU LOSE \textbullet\ MONTHLY RESEARCH REVIEW}\\[5pt]
 {\color{white}\LARGE\bfseries __TITLE__}\\[4pt]
 {\color{tint}\small __SUBTITLE__}
 \vspace{9pt}

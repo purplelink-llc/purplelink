@@ -27,6 +27,7 @@ import { getStore } from "@netlify/blobs";
 import { clientIp, overDailyLimit } from "../lib/ratelimit.mjs";
 import { stripeFetchAny } from "../lib/stripe-account.mjs";
 import { SITE_ORIGIN, createPortalSession, sendPortalEmail, signPortalToken, verifyPortalToken } from "../lib/portal-link.mjs";
+import { readJson } from "../lib/body.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const STORE = "live-sheets";
@@ -430,7 +431,8 @@ export default async function handler(request) {
 
   if (request.method === "POST") {
     let body;
-    try { body = await request.json(); } catch (_) { return json(400, { error: "bad_json" }); }
+    body = await readJson(request);
+    if (!body || typeof body !== "object") return json(400, { error: "bad_json" });
     if (body?.action === "portal") {
       // Manage or cancel. The session id is only a bearer of the order, so it does not open Stripe's
       // billing portal itself: it emails a 30-minute link to the address on the order (GET ?portal=).

@@ -1,0 +1,116 @@
+{
+ "id": "howto-dark-mode-pdf-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "PDF still white in Dark Mode on Mac? Turn the page dark too",
+ "short_title": "PDF still white in Dark Mode?",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://community.adobe.com/t5/acrobat-discussions/how-do-i-invert-colors-on-document/m-p/13555634",
+  "https://blog.sangeeth.dev/notes/preview-app-adds-dark-mode-toggle-for-pdfs-on-macos-tahoe-ios-and-ipados-26/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "osascript -l JavaScript \"$HOWTO_REPO/video/howto/fixtures/modernpaper/dark-mode-pdf-mac/page-colour.js\" \"$HOWTO_REPO/video/howto/fixtures/modernpaper/dark-mode-pdf-mac/moth survey.pdf\"",
+    "output": "light: window #FFFFFF, page #FFFFFF\ndark: window #1E1E1E, page #FFFFFF"
+   },
+   {
+    "cmd": "plutil -extract en_GB json -o - /System/Applications/Preview.app/Contents/Resources/MainMenu.loctable | grep -o 'Use Dark Appearance for PDF'",
+    "output": "Use Dark Appearance for PDF"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/mac-help/use-a-light-or-dark-appearance-mchl52e1c2d2/mac",
+   "https://support.apple.com/guide/mac-help/adjust-the-display-colors-mchl11ddd4b3/mac"
+  ],
+  "notes": "Run 2026-12-23 on macOS 27.2.1, Preview 11.0; scripts/howto_gate.py re-runs both. The topics file said Preview has no invert and no free fix: that is stale. Preview's own menu has 'Use Dark Appearance for PDF' (run 2; also in MainMenu.nib beside the action toggleDarkAppearanceContent:). The sangeeth.dev note (200, read in full 2026-12-23) places it in the View menu and dates it to macOS 26 Tahoe. Preview's menu was not opened for this check, and one web result says the item shows only while the Mac is in Dark Mode; that is not confirmed, so the video does not say it. No Apple page describing the item was found (the Preview guide pages reachable for macOS 27 and a support.apple.com search, 2026-12-23), so the docs are Apple's Dark Mode page and the Invert colors page, which backs the fallback for older macOS. Limit of run 1: it draws the page with PDFKit and prints one paper pixel under each system appearance, with the system window colour as the control that does change. It is not a recording of Preview, and the narration describes it as macOS drawing the page. The Adobe thread (200) is a person who wants to invert a document to read it in the dark. Not cited: Apple Community threads (redirect, not readable) and pages with wrong Preview steps. ModernPaper: the live page (Version 1.3.0, read 2026-12-23) says 'Pick a page theme for the light in the room. Midnight is shown here, and Sepia, Grey, Dusk and Black are in the same menu. The theme changes the screen only, and the PDF stays as it was.' Pictures: the page as ModernPaper 1.3.0 itself draws it, saved by the app's --snapshot launch option with --theme normal and midnight, from the invented moth survey.pdf, cropped to 1800x1012 from the top. They show the page, not the window, because the Mac was locked and window capture was not possible."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF in Dark Mode",
+   "title": "Dark Mode is on. The PDF is still white.",
+   "sub": "Windows and menus go dark. The page may not.",
+   "narration": "It is late, your Mac is in Dark Mode, and you open a PDF. The windows are dark, and the page is still bright white.",
+   "img": "video/assets/howto/modernpaper/dark-mode-pdf-mac/normal.jpg",
+   "img_at": "page"
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ osascript -l JavaScript page-colour.js \"moth survey.pdf\"",
+    "light: window #FFFFFF, page #FFFFFF",
+    "dark: window #1E1E1E, page #FFFFFF"
+   ],
+   "narration": "Here macOS draws the same PDF in light and in dark. The window colour drops from white to nearly black. The page stays pure white both times."
+  },
+  {
+   "type": "cause",
+   "text": "Dark Mode changes the menu bar, the Dock, windows and built-in apps. A PDF page keeps the colours it was made with.",
+   "narration": "Dark Mode changes the menu bar, the Dock, windows and built-in apps. A PDF is laid out like a printed sheet, so its page keeps the colours it was made with until the app showing it changes them."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Preview, macOS 26 or later",
+   "lines": [
+    "Open the PDF in Preview",
+    "Open the View menu",
+    "Choose Use Dark Appearance for PDF"
+   ],
+   "ui": "Older macOS: System Settings > Accessibility > Display > Invert colors.",
+   "narration": "Preview can do this for free on macOS 26 or later. Open the PDF, open the View menu, and choose Use Dark Appearance for PDF. On an older Mac, turn on Invert colors in the Accessibility settings, under Display. That one changes the whole screen, not only the PDF."
+  },
+  {
+   "type": "check",
+   "label": "Preview's own menu names",
+   "ok": "The option is in Preview",
+   "lines": [
+    "$ plutil -extract en_GB json -o - MainMenu.loctable | grep -o 'Use Dark ...'",
+    "Use Dark Appearance for PDF"
+   ],
+   "narration": "If you want to be sure your Mac has it, look for that exact name in Preview's menu file."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Midnight, Sepia, Grey, Dusk and Black page themes. The PDF stays as it was.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/dark-mode-pdf-mac/midnight.jpg",
+   "narration": "If you read PDFs a lot, ModernPaper lets you pick a page theme for the light in the room: Midnight, Sepia, Grey, Dusk or Black. The theme changes the screen only, and the PDF stays as it was. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Still white?",
+   "before": "dark: window #1E1E1E, page #FFFFFF",
+   "after": "Choose Use Dark Appearance for PDF"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "White PDF in\nDark Mode?",
+   "lines": [
+    "light: window #FFFFFF, page #FFFFFF",
+    "dark: window #1E1E1E, page #FFFFFF"
+   ],
+   "hl": "dark: window #1E1E1E, page #FFFFFF"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Read a PDF in the dark",
+   "img": "video/assets/howto/modernpaper/dark-mode-pdf-mac/midnight.jpg",
+   "zoom": 1.3,
+   "pos": "0% 10%"
+  }
+ }
+}

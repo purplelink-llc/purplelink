@@ -36,6 +36,7 @@ const TAX_CODE = "txcd_10202000";
 const APPS = {
   moderntex: ["ModernTex for macOS", 1999], keyfeel: ["Keyfeel for macOS", 999], tapefolio: ["Tapefolio for macOS", 2999],
   lenscrib: ["Lenscrib for macOS", 1999], nee: ["Née for macOS", 1499], panely: ["Panely for macOS", 999], summonly: ["Summonly for macOS", 999],
+  modernpaper: ["ModernPaper for macOS", 4900],
 };
 const ENV_PRICE_APPS = ["STRIPE_PRICE_OUTBOUND_VEIL", "STRIPE_PRICE_LEGROOM", "STRIPE_PRICE_LENSES"];
 

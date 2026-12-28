@@ -112,6 +112,19 @@ class AdMobRows(unittest.TestCase):
             self.assertAlmostEqual(r["net"] / 100, series[r["date"][:7]], places=2)
 
 
+    def test_daily_cents_add_up_to_the_month_and_stay_with_their_app(self):
+        gp = {f"2026-10-{d:02d}": 0.004 for d in range(1, 11)}          # 4 cents in all, every day alone rounds to 0
+        admob = {"globepin": {"daily": gp, "monthly": {"2026-09": 0.45, "2026-10": 0.04}},
+                 "circledhoops": {"daily": {"2026-10-16": 0.0593}, "monthly": {"2026-10": 0.0593}}}
+        rows = td.admob_month_rows(admob, self.TODAY)
+        by = {}
+        for r in rows:
+            by[(r["detail"], r["date"][:7])] = by.get((r["detail"], r["date"][:7]), 0) + r["net"]
+        self.assertEqual(by, {("GlobePin", "2026-09"): 45, ("GlobePin", "2026-10"): 4, ("Circled Hoops", "2026-10"): 6})
+        self.assertEqual(round(td.admob_revenue_by_month(admob, ["2026-10"])["2026-10"], 4), 0.0993)
+        self.assertEqual({r["source"] for r in rows}, {td.SRC_ADS})
+
+
 class BalanceRows(unittest.TestCase):
     def data(self):
         # Alamy: 5 -> 7 (rise 2) -> 1 (payout) -> 4 (rise 3, measured from 1). Vecteezy only steps up once.
@@ -141,6 +154,22 @@ class BalanceRows(unittest.TestCase):
     def test_platform_with_a_ledger_is_skipped(self):
         self.assertFalse([r for r in self.rows() if r["detail"].startswith("Getty")])
 
+    def getty(self, listed_dates):
+        data = {"2026-09-28": {("getty", "balance"): 2.22}, "2026-10-22": {("getty", "balance"): 5.46},
+                "2026-11-22": {("getty", "balance"): 22.74}, "2026-12-22": {("getty", "balance"): 26.49},
+                "2027-01-22": {("getty", "balance"): 28.49}}
+        listed = [{"source": "Photo licensing", "detail": "Getty / iStock", "item": "x", "net": n, "date": d, "gross": None}
+                  for d, n in listed_dates]
+        with mock.patch.object(td, "_load_photo_dashboard_module", lambda: fake_photo_module(data)):
+            return [(r["date"], r["net"]) for r in td.photo_balance_rows(listed) if r["detail"].startswith("Getty")]
+
+    def test_getty_statements_count_from_december_and_closed_months_do_not_move(self):
+        self.assertEqual(self.getty([("2026-08-10", 222)]), [("2026-12-22", 375), ("2027-01-22", 200)])
+
+    def test_getty_sales_itemised_later_are_not_counted_twice(self):
+        self.assertEqual(self.getty([("2026-08-10", 222), ("2026-11-14", 375)]), [("2027-01-22", 200)])
+        self.assertEqual(self.getty([("2026-08-10", 222), ("2026-11-14", 100)]), [("2026-12-22", 275), ("2027-01-22", 200)])
+
     def test_october_rows_versus_the_monthly_photo_figure(self):
         # Documented relationship: rows add the rises (2 + 3 + 0.5 = 5.5); the monthly figure is the net balance change
         # per platform, floored at 0 (Alamy 4 - 5 -> 0, Vecteezy 0.5), so the rows are never below it.
@@ -156,6 +185,28 @@ class BalanceRows(unittest.TestCase):
         self.assertEqual(by_platform["Vecteezy"], 0.5)
         self.assertGreaterEqual(sum(by_platform.values()) + 2.0, monthly)  # + Getty's 2.0 rise, which has no rows here
         self.assertEqual(monthly, 2.5)
+
+    def test_an_etsy_sale_is_booked_net_of_etsy_fees(self):
+        # Etsy reports the sale price; the seller keeps price less 6.5% + 3% + $0.25 an order (2026-12-18: $24.99 -> $22.37)
+        data = {"2026-12-17": {("etsy", "revenue"): 0.0, ("etsy", "sales"): 0.0},
+                "2026-12-18": {("etsy", "revenue"): 24.99, ("etsy", "sales"): 1.0}}
+        with mock.patch.object(td, "_load_photo_dashboard_module", lambda: fake_photo_module(data)):
+            rows = [r for r in td.photo_balance_rows([]) if r["detail"] == "Etsy"]
+        self.assertEqual([(r["date"], r["gross"], r["net"]) for r in rows], [("2026-12-18", 2499, 2237)])
+        self.assertIn("before Etsy fees", rows[0]["item"])
+
+    def test_an_etsy_rise_the_order_ledger_already_lists_is_not_counted_twice(self):
+        # 2026-12-19: the Dec 17 Etsy order was in the marketplace ledger and its balance rise came back on Dec 18 under
+        # Photo licensing. A rise matching an unused ledger order (same gross, within 3 days) is skipped; a second rise
+        # with no order left to match still becomes a row.
+        data = {"2026-12-16": {("etsy", "revenue"): 0.0, ("etsy", "sales"): 0.0},
+                "2026-12-18": {("etsy", "revenue"): 24.99, ("etsy", "sales"): 1.0},
+                "2026-12-20": {("etsy", "revenue"): 49.98, ("etsy", "sales"): 2.0}}
+        orders = [{"date": "2026-12-17", "source": "Etsy, Gumroad, Payhip", "detail": "Etsy", "gross": 2499, "net": 2237}]
+        with mock.patch.object(td, "_load_photo_dashboard_module", lambda: fake_photo_module(data)):
+            rows = [r for r in td.photo_balance_rows([], orders) if r["detail"] == "Etsy"]
+        self.assertEqual([(r["date"], r["gross"]) for r in rows], [("2026-12-20", 2499)])
+        self.assertEqual(len(orders), 1)  # the caller's list is not consumed
 
     def test_without_photo_tracking_there_are_no_rows(self):
         with mock.patch.object(td, "_load_photo_dashboard_module", side_effect=FileNotFoundError("none")):
@@ -190,7 +241,7 @@ class ByDay(unittest.TestCase):
 
 class Block(unittest.TestCase):
     def setUp(self):
-        for name, repl in (("photo_sale_rows", lambda: []), ("photo_balance_rows", lambda listed: []),
+        for name, repl in (("photo_sale_rows", lambda: []), ("photo_balance_rows", lambda listed, marketplace=None, status=None: []),
                            ("photo_totals_only_note", lambda listed: "")):
             p = mock.patch.object(td, name, repl)
             p.start()

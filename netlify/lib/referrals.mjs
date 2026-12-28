@@ -25,8 +25,8 @@ export const LIST_CENTS = {
   "paper-review-standard": 1400, "paper-review-journal": 2400, "paper-review-deep": 3900,
   "paper-review-pack-5": 9900, "paper-review-pack-20": 34900,
   "cover-letter": 200, "anonymity-check": 200, "citation-gap": 300, "revision-review": 500,
-  "response-review": 1200, "response-draft": 2400, "resume-review": 500,
-  "kit-faceless": 4900, "kit-monetization": 2900, "kit-clip": 1000,
+  "response-review": 1200, "response-draft": 2400, "resume-review": 500, "prose-review": 1200, "prose-review-long": 2400,
+  "kit-faceless": 4900, "kit-monetization": 2900, "kit-clip": 1000, "kit-social": 3900,
   "outbound-veil": 2999, "legroom": 999,
 };
 

@@ -1,0 +1,108 @@
+{
+ "id": "howto-split-pdf-by-bookmarks",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Split a PDF into chapters at its bookmarks on Mac (Preview can't)",
+ "short_title": "Preview cannot split a PDF into chapters",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://community.adobe.com/questions-9/how-can-i-split-a-large-book-pdf-in-to-separate-files-of-different-chapters-automatically-1651314",
+  "https://www.physicsforums.com/threads/splitting-a-352mb-pdf-calculus-textbook-by-chapters.1036901/",
+  "https://forums.macrumors.com/threads/split-pdf-file-into-multiple-pdf-files.1886574/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "osascript -l JavaScript \"$HOWTO_REPO/video/howto/fixtures/modernpaper/split-pdf-by-bookmarks/bookmarks.js\" \"$HOWTO_REPO/video/howto/fixtures/modernpaper/split-pdf-by-bookmarks/pond field notes.pdf\"",
+    "output": "9 pages, 3 bookmarks: Water p1, Plants p4, Insects p7"
+   },
+   {
+    "cmd": "plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -o -i '\"[^\"]*split[^\"]*\"' | wc -l | sed 's/^ */Split strings: /'",
+    "output": "Split strings: 0"
+   },
+   {
+    "cmd": "plutil -extract AMDescription.AMDSummary raw '/System/Library/Automator/Split PDF.action/Contents/Info.plist'",
+    "output": "Creates a new single-page PDF document from each page of an input PDF document"
+   }
+  ],
+  "docs": [],
+  "notes": "Run 2026-12-19 on the Mac mini (macOS 27.2.1, Preview 11.0) under /bin/zsh with PATH /usr/bin:/bin:/usr/sbin, re-run the same way by scripts/howto_gate.py. Run 1 runs bookmarks.js (committed beside the fixture) on the invented fixture 'pond field notes.pdf' through PDFKit, read only, and lists its top-level bookmarks with the page each opens. The fixture is a nine page invented text in three chapters with a three item outline, written directly as a plain PDF by a short Python script (PDFKit on macOS 27.2.1 drops a new outline on write); Info has only Title 'Pond Field Notes' and Creator 'Purplelink sample', no author, checked with strings. Run 2 counts Preview 11.0's own English strings that contain 'split': none. Run 3 reads the summary of Automator's only split action, Split PDF: one single-page PDF per page, not per chapter. So macOS can split a PDF page by page (Automator) or by dragging thumbnails out of Preview one range at a time, but nothing on the Mac splits at bookmarks. Sources (all answered 200 on 2026-12-19 and still describe the problem): the Adobe Community question from 2026-10-14 asks how to split a large book PDF into chapter files automatically and the reply points to splitting by bookmarks; the Physics Forums thread asks how to split a 1,050 page textbook into chapters; the MacRumors thread asks how to split a 200 page PDF and the answer is Automator's Split PDF, one file per page. The topic bank's Apple Community thread 7574866 and every Apple Community thread tried today (255530731, 251563560) redirect to the support.apple.com home page, so none is cited. ModernPaper: the live page https://purplelink.llc/modernpaper/ (read 2026-12-19) says it can 'split a file at its bookmarks'; the 1.1.0 release notes list 'Split a file every few pages or at its bookmarks'. Neither names the menu path; the steps scene names it from ModernPaper's source: Sources/Recto/AppDelegate.swift puts 'Split into Files...' in the File menu (beside Export as Word and Export Pages as Images), and Sources/Recto/SplitTools.swift shows a folder sheet with a 'Split:' pop-up whose choices are 'Every' and 'At each top-level bookmark', a 'Split' button, and the message that the parts go into a new folder so no file is replaced. Pictures: the screen was locked at run time (CGSSessionScreenIsLocked true, login window frontmost); a howto_mp_capture.sh copy of the 1.1.0 release with the app's own --window-snapshot option drew no window, so no new capture was possible and it was not retried. contents.jpg is the real ModernPaper window capture on the live page (site/assets/modernpaper-screens/hero-1920.webp) of the invented sample paper with the Contents sidebar listing its bookmarks, cropped to 1800x1012 from the top. No after state is shown: no ModernPaper launch option runs Split into Files, so the app scene states only the page's claim."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Split a PDF",
+   "title": "One PDF, many chapters",
+   "sub": "Preview cannot split it at the bookmarks.",
+   "narration": "You have one long PDF, and you want each chapter as its own file. Preview cannot split it at the bookmarks."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ osascript -l JavaScript bookmarks.js 'pond field notes.pdf'",
+    "9 pages, 3 bookmarks: Water p1, Plants p4, Insects p7",
+    "$ plutil -extract en json -o - Localizable.loctable | grep -o -i 'split' | wc -l",
+    "Split strings: 0"
+   ],
+   "narration": "This nine page PDF has three bookmarks, one for each chapter. Search Preview's own menu words for Split. There are none."
+  },
+  {
+   "type": "cause",
+   "text": "Automator's Split PDF makes one file per page. Preview makes you drag each chapter's pages out by hand.",
+   "narration": "The Mac does have one split tool. Automator's Split PDF action makes a new file for every single page, not for every chapter. In Preview, you select each chapter's thumbnails and drag them out, one chapter at a time, checking the page numbers yourself."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "ModernPaper",
+   "lines": [
+    "Open the PDF in ModernPaper",
+    "Choose File > Split into Files",
+    "Split: At each top-level bookmark",
+    "Pick a place, then click Split"
+   ],
+   "ui": "The parts go into a new folder, so no file is replaced.",
+   "narration": "Open the PDF in ModernPaper, and choose Split into Files from the File menu. Set Split to At each top-level bookmark. Pick where the parts should go, then click Split. They land in a new folder, so nothing is replaced."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Split a PDF at its bookmarks, delete blank pages and add page numbers. Runs on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/split-pdf-by-bookmarks/contents.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. It splits a file at its bookmarks, deletes blank pages and adds page numbers, and it runs on your Mac with no account. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "By chapter?",
+   "before": "Split strings: 0",
+   "after": "Choose File > Split into Files"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Split a PDF\nby chapter?",
+   "lines": [
+    "9 pages, 3 bookmarks: Water p1, Plants p4, Insects p7",
+    "Split strings: 0"
+   ],
+   "hl": "Split strings: 0"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Split a PDF at its bookmarks",
+   "img": "video/assets/howto/modernpaper/split-pdf-by-bookmarks/contents.jpg",
+   "zoom": 1.3,
+   "pos": "0% 10%"
+  }
+ }
+}

@@ -1,0 +1,29 @@
+/* Keyboard sound test. External file for the strict CSP (style-src 'self'). Tokens only, no hardcoded surfaces. */
+.ks-app { display: grid; gap: 18px; }
+.ks-box { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: var(--panel); display: grid; gap: 12px; }
+.ks-box h2 { margin: 0; font-family: var(--font-display); font-size: 1.15rem; }
+.ks-box p { margin: 0; color: var(--muted); }
+.ks-type { width: 100%; box-sizing: border-box; min-height: 9rem; resize: vertical; font: inherit; line-height: 1.55; padding: 12px 14px; border: 1.5px solid var(--field-line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.ks-type:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.ks-row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.ks-switch[aria-checked="true"] { background: var(--purple); color: oklch(99% 0.003 310); border-color: var(--purple); }
+:where(:root:not([data-theme="light"])) .ks-switch[aria-checked="true"] { color: oklch(18% 0.06 310); }
+.ks-status { min-height: 1.5em; color: var(--muted); }
+.ks-profiles { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+.ks-profiles legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
+.ks-profile { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.ks-profile label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 600; }
+.ks-profile input { width: 18px; height: 18px; accent-color: var(--purple); }
+.ks-profile:has(input:checked) { border-color: var(--purple); background: color-mix(in oklch, var(--purple) 12%, var(--bg)); }
+.ks-profile:has(input:focus-visible) { outline: 2px solid var(--purple); outline-offset: 2px; }
+.ks-vol { display: inline-flex; align-items: center; gap: 10px; }
+.ks-vol input { width: min(220px, 50vw); accent-color: var(--purple); min-height: 44px; }
+.ks-out { font-variant-numeric: tabular-nums; min-width: 3.2em; }
+.ks-stat { display: flex; align-items: baseline; gap: 8px; }
+.ks-stat strong { font-family: var(--font-display); font-size: 1.4rem; color: var(--ink); }
+.ks-note { color: var(--muted); }
+.ks-limits ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; color: var(--muted); }
+.ks-product { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: var(--panel); display: grid; gap: 10px; }
+.ks-product h2 { margin: 0; font-family: var(--font-display); font-size: 1.15rem; }
+.ks-product p { margin: 0; }
+.ks-app a:not(.btn), .tool-faq a, .tool-howto a { color: var(--purple); }

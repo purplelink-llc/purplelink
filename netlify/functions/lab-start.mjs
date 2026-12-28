@@ -14,6 +14,7 @@
  */
 import { clientIp, overDailyLimit } from "../lib/ratelimit.mjs"
 import { escapeHtml, page } from "../lib/fn-page.mjs"
+import { readForm } from "../lib/body.mjs"
 
 const MODAL_BASE = "https://ben-ampel--purplelink-latextools-web.modal.run"
 const START_URL = "/labs/start/"
@@ -22,7 +23,7 @@ const KEY_PATTERN = /^lg_[A-Za-z0-9_-]{16,64}$/
 export const PER_IP_DAILY = 30
 const STYLES = { styles: ["/labs/plan.css"] }
 const TITLE = "Start a review"
-const NEXT_STEPS = `<p class="lab-note">The button uses one review from your group's plan and opens the upload page. Have the manuscript ready first. On the next page, upload it (PDF or Word .docx) and pick the domain profile that best matches it. The review starts on Submit and typically takes 4 to 8 minutes. The report is emailed as a PDF.</p>`
+const NEXT_STEPS = `<p class="lab-note">The button uses one review from your group's plan and opens the upload page. Have the manuscript ready first. On the next page, upload it (PDF or Word .docx) and pick the domain profile that best matches it. The review starts on Submit and typically takes 5 to 12 minutes. The report is emailed as a PDF.</p>`
 
 async function modal(path, body, secret) {
   try {
@@ -78,7 +79,7 @@ export default async function handler(request, context) {
   if (!secret) return new Response("Server misconfigured", { status: 500 })
 
   if (request.method === "POST") {
-    const body = Object.fromEntries(new URLSearchParams(await request.text().catch(() => "")))
+    const body = await readForm(request)
     const key = String(body.k ?? "")
     if (!KEY_PATTERN.test(key)) return invalidKey()
     if (await overDailyLimit("lab-start-ip", clientIp(request), PER_IP_DAILY)) {

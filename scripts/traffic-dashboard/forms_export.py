@@ -14,7 +14,10 @@ from pathlib import Path
 SITE_ID = "b264591f-fbbe-4048-9d9d-7051cf497823"   # purplelink.llc (same as traffic_dashboard.PURPLELINK_SITE_ID)
 PER_PAGE = 100
 # Fixed-choice questions whose answers a build rule reads (form name -> field names). Nothing else is copied.
-ANSWER_FIELDS = {"grant-review-waitlist": ["would-pay-19", "funder", "role"]}
+ANSWER_FIELDS = {
+    "grant-review-waitlist": ["would-pay-19", "funder", "role"],
+    "social-agent-playbook-waitlist": ["would-pay-39", "posting-for", "current-tool"],
+}
 
 
 def summarize(forms: list, today: dt.date) -> list:

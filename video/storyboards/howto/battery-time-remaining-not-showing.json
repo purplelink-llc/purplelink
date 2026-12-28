@@ -1,0 +1,90 @@
+{
+ "id": "howto-battery-time-remaining-not-showing",
+ "app": "batterymeter",
+ "title": "Battery time remaining not showing on Mac (see it in Activity Monitor)",
+ "short_title": "MacBook battery time remaining gone? Activity Monitor still shows it",
+ "url": "purplelink.llc/batterymeter",
+ "page": "https://purplelink.llc/batterymeter/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://discussions.apple.com/thread/7781254",
+  "https://9to5mac.com/2016/12/13/how-to-check-macbook-battery-time-remaining-activity-monitor/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "ls /System/Applications/Utilities | grep -c \"Activity Monitor\"",
+    "output": "1"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/activity-monitor/actmntr43697/mac",
+   "https://support.apple.com/guide/mac-help/mchlp1115/mac"
+  ],
+  "notes": "Read 2026-12-18. Apple's Activity Monitor guide 'View energy consumption in Activity Monitor on Mac' (actmntr43697, macOS 27 version by its links): 'In the Activity Monitor app on your Mac, click Energy.' The bottom of the window shows overall energy use, and on a Mac laptop the battery fields Remaining charge, Time until full (plugged in), Time on AC, Time remaining (unplugged) 'The estimated amount of battery time remaining', Time on battery and Battery (Last 12 hours). Apple's Mac User Guide 'Monitor your Mac laptop's battery' (mchlp1115): the Battery status menu shows an estimated time only while charging ('The estimated amount of time that's needed to fully charge the battery appears at the top of the menu'), and says nothing about time remaining on battery. The recorded run only confirms Activity Monitor is in /System/Applications/Utilities on this Mac (a Mac mini, Mac17,16, macOS 27.2.1, no battery), so no battery reading was taken and none is shown on screen. Demand: Apple Community thread 7781254 'Macbook not showing battery time remaining' (title from search; Apple Community redirects automated fetches) and 9to5Mac's how-to on reading the estimate in Activity Monitor's Energy tab, which says to wait for the bottom panel to update. BatteryMeter's page states its menu shows time to full or empty, and that the menu bar text can be percent and time. Nothing on this Mac was changed."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Mac battery",
+   "title": "Where did the time remaining go?",
+   "sub": "The battery menu shows no time left.",
+   "narration": "You unplug your MacBook and want to know how long the battery will last, but the battery menu does not show a time."
+  },
+  {
+   "type": "cause",
+   "text": "Apple's guide to the battery menu lists a time estimate only while charging. Activity Monitor lists Time remaining for when you unplug.",
+   "narration": "Apple's guide to the battery menu describes a time estimate only while the Mac is charging. Activity Monitor is where Apple lists the time remaining on battery."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Activity Monitor",
+   "lines": [
+    "Open Activity Monitor in Utilities",
+    "Click Energy at the top",
+    "Run on battery, not the charger",
+    "Read Time remaining at the bottom"
+   ],
+   "ui": "Give it a minute after you unplug. The estimate updates as you work.",
+   "narration": "Open Activity Monitor from the Utilities folder and click Energy at the top. Run on battery, not the charger. At the bottom of the window, Time remaining shows the estimate. Give it a minute after you unplug, because the number updates as you work."
+  },
+  {
+   "type": "app",
+   "name": "BatteryMeter",
+   "line": "Shows time to full or empty in its menu, and can put the time in the menu bar next to the percent.",
+   "url": "purplelink.llc/batterymeter",
+   "img": "site/batterymeter/img/live-charging-1120.webp",
+   "icon": "site/assets/batterymeter-icon.webp",
+   "narration": "BatteryMeter is a free menu bar app for Apple silicon MacBooks. Its menu shows the time to full or to empty, and you can choose to show the time in the menu bar next to the percent, so you do not need to open Activity Monitor."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Time remaining?",
+   "after": "Read Time remaining at the bottom",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Battery time\nleft on Mac",
+   "lines": [
+    "Activity Monitor",
+    "Energy, Time remaining"
+   ],
+   "hl": "Energy, Time remaining"
+  },
+  "C": {
+   "kind": "product",
+   "name": "BatteryMeter",
+   "line": "Time left in the menu bar",
+   "img": "site/batterymeter/img/live-charging-1120.webp",
+   "icon": "site/assets/batterymeter-icon.webp",
+   "zoom": 1.3,
+   "pos": "100% 100%"
+  }
+ }
+}

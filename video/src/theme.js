@@ -8,6 +8,8 @@ export const FONT_BODY = `"${brand.fonts.body.family}", system-ui, sans-serif`;
 
 // Exponential ease-out for entrances. No bounce, no overshoot.
 export const expoOut = Easing.bezier(0.16, 1, 0.3, 1);
+// Accelerating ease-in for exits: starts slow, leaves quickly. Pair with expoOut entrances.
+export const accelIn = Easing.bezier(0.3, 0, 1, 1);
 // Gentler ease-out for long camera moves.
 export const camOut = Easing.bezier(0.33, 1, 0.68, 1);
 

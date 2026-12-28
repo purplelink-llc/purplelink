@@ -107,7 +107,7 @@ test("flag on for ModernTex: managed, tax-coded inline price, no payment_method_
   assert.equal(body.get("line_items[0][price_data][unit_amount]"), "1999");
   assert.equal(body.get("payment_method_types[0]"), null);
   assert.equal(body.get("metadata[product]"), "moderntex");
-  assert.equal(body.get("custom_fields[0][key]"), "heard");
+  assert.equal(body.get("custom_fields[0][key]"), null);
   assert.equal(body.get("allow_promotion_codes"), "true");
   assert.equal(body.get("customer_creation"), "if_required");
 });

@@ -11,6 +11,7 @@
 .rc-selects select { padding:.55rem .6rem; border-radius:10px; border:1px solid var(--field-line); background:var(--panel); color:inherit; font-size:.95rem }
 .rc-selects select:focus-visible { outline:2px solid var(--purple); outline-offset:2px }
 .rc-result-head { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:.5rem }
+.rc-result-actions { display:flex; gap:.5rem; flex-wrap:wrap }
 .rc-result-head h2 { margin:0; font-size:1rem }
 .rc-out { white-space:pre-wrap; word-break:break-word; margin:0; padding:.75rem; border-radius:10px; background:rgba(0,0,0,.35); overflow:auto; max-height:420px }
 .rc-out code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.85rem; line-height:1.5; white-space:inherit }

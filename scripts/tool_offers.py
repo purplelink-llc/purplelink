@@ -10,8 +10,8 @@ Idempotent: it removes the old generic ModernTex block and any earlier offer car
 card for the tools listed here. It touches nothing else on a page.
 
 Rules (docs/growth-briefs/delphi-2026-10/FINAL-REPORT.md, section 6): no discounts, bundles or
-education pricing, no social proof, no compliance claims. Only ModernTex, Tapefolio, Outbound Veil
-and Vitae are ever offered from a tool page.
+education pricing, no social proof, no compliance claims. Only ModernTex, Tapefolio, Penpause,
+Vitae, ModernPaper and Lenscrib are ever offered from a tool page.
 """
 import re
 import sys
@@ -35,14 +35,24 @@ APPS = {
         "meta": "Free for 7 days, then $29.99 once. Needs macOS 26 or later on a Mac with Apple silicon.",
     },
     "outbound-veil": {
-        "name": "Outbound Veil",
-        "href": "/outbound-veil/",
+        "name": "Penpause",
+        "href": "/penpause/",
         "meta": "Free for 7 days, then $29.99 once. Needs macOS 14 or later.",
+    },
+    "lenscrib": {
+        "name": "Lenscrib",
+        "href": "/lenscrib/",
+        "meta": "Free for 7 days, then $19.99 once. Needs macOS 14 or later on a Mac with Apple silicon.",
+    },
+    "modernpaper": {
+        "name": "ModernPaper",
+        "href": "/modernpaper/",
+        "meta": "Free for 7 days, then $49 once. Needs macOS 14 or later.",
     },
     "vitae": {
         "name": "Vitae",
         "href": "/vitae/",
-        "meta": "The app is free, with no limits on your record. Needs macOS 15 or later.",
+        "meta": "Free for 7 days, then $24.99 once. Needs macOS 15 or later.",
     },
 }
 
@@ -73,6 +83,31 @@ OFFERS = {
         "This gives you one formatted citation to copy and does not keep your reference list.",
         "ModernTex suggests citations from your .bib files as you type, searching by author, title or key.",
     ),
+    "pdf-citation-generator": (
+        "modernpaper",
+        "This cites one PDF at a time and keeps nothing.",
+        "ModernPaper is a PDF reader for papers, with highlights and notes, a search index across your PDFs, and OCR so scanned articles search like any other file.",
+    ),
+    "caption-safe-zone-checker": (
+        "lenscrib",
+        "This checks frames for video and social posts, not stock photos.",
+        "Lenscrib is for stock photo contributors. It drafts a title, a description and keywords for each photo on your Mac and writes them into your image files, and its submission check looks for visible text such as signs and brands and for faces that need a model release.",
+    ),
+    "stock-keyword-checker": (
+        "lenscrib",
+        "This checks a title and keywords you have already written. It does not look at the picture.",
+        "Lenscrib drafts a title, a description and keywords for each photo on your Mac, for stock photo sites, and your photos stay on your Mac until you upload them to an agency.",
+    ),
+    "alt-text-generator": (
+        "lenscrib",
+        "This is a guided writer for one image. It does not look at the picture or write anything for you.",
+        "Lenscrib drafts a title, a description and keywords for each photo on your Mac, for stock photo sites, and your photos stay on your Mac until you upload them to an agency. Batch alt text is not released yet.",
+    ),
+    "lecture-video-to-slides": (
+        "modernpaper",
+        "This saves the slides as pictures in a PDF and does not read the text on them.",
+        "ModernPaper opens the PDF to add highlights and notes, and reads scans with OCR. It is a PDF reader for papers on the Mac.",
+    ),
     "reference-converter": (
         "moderntex",
         "This converts references between BibTeX, RIS and EndNote, and stops there.",
@@ -98,15 +133,20 @@ OFFERS = {
         "This reads a finished PDF and cannot change the source it came from.",
         "ModernTex is an editor for a thesis written in LaTeX across several files, with a sidebar to jump between chapters, sections and bibliography files.",
     ),
+    "arxiv-latex-cleaner": (
+        "moderntex",
+        "This cleans a copy of the project you add here, one zip at a time.",
+        "ModernTex checks anonymization, page limits, references, figures and submission packaging before you send a manuscript.",
+    ),
     "camera-ready-checker": (
         "moderntex",
         "This checks the final PDF after it has been built.",
-        "ModernTex checks anonymization, page limits, required sections and submission packaging before you send a manuscript.",
+        "ModernTex checks anonymization, page limits, references, figures and submission packaging before you send a manuscript.",
     ),
     "submission-checklist": (
         "moderntex",
         "This checklist is yours to tick through by hand.",
-        "ModernTex checks anonymization, page limits, required sections and submission packaging automatically before you send a manuscript.",
+        "ModernTex checks anonymization, page limits, references, figures and submission packaging automatically before you send a manuscript.",
     ),
     "transcript-cleaner": (
         "tapefolio",
@@ -116,17 +156,17 @@ OFFERS = {
     "metadata-cleaner": (
         "outbound-veil",
         "This cleans files and pasted text that you hand to it. It does not watch what you type.",
-        "Outbound Veil checks what you type for personal information, such as names, phone numbers and card numbers, before you send it or paste it into ChatGPT or claude.ai in Chrome. The check runs on your Mac. It will miss some things, and it is not a compliance product.",
+        "Penpause checks what you type for personal information, such as names, phone numbers and card numbers, before you send it or paste it into ChatGPT or claude.ai in Chrome. The check runs on your Mac. It will miss some things, and it is not a compliance product.",
     ),
     "pii-checker": (
         "outbound-veil",
         "This checks text you paste in, and it does not find names.",
-        "Outbound Veil checks what you type for personal information, including names, before you send it. It runs in the Mac menu bar and checks on your Mac, in places such as the ChatGPT and claude.ai prompt boxes in Chrome. It will miss some things, and it is not a compliance product.",
+        "Penpause checks what you type for personal information, including names, before you send it. It runs in the Mac menu bar and checks on your Mac, in places such as the ChatGPT and claude.ai prompt boxes in Chrome. It will miss some things, and it is not a compliance product.",
     ),
     "anonymity-check": (
         "outbound-veil",
         "This reads a finished manuscript PDF for leaks in a blind submission.",
-        "Outbound Veil is a different check. It marks names, contact details and ID numbers in the text you are typing, before you send it. It is not a manuscript leak scan, it will miss some things, and it is not a compliance product.",
+        "Penpause is a different check. It marks names, contact details and ID numbers in the text you are typing, before you send it. It is not a manuscript leak scan, it will miss some things, and it is not a compliance product.",
     ),
     "academic-email-signature": (
         "vitae",

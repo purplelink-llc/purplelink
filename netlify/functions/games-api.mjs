@@ -36,6 +36,7 @@ import { applyResult, boardRow, checkReport, DAILY_REPORT_CAP, RETIRED_RATED, SP
 import CHESS_INDEX from "../lib/chess-index.json" with { type: "json" };
 import SPORTS_DAYS from "../lib/sports-days.json" with { type: "json" };
 import SPORTS_POOL from "../lib/sports-pool.json" with { type: "json" };
+import { readJson } from "../lib/body.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
@@ -289,7 +290,8 @@ export function createHandler({ getStore: rawGetStore, env, fetchFn = (...a) => 
     if (request.method !== "POST") return json(405, { error: "method_not_allowed" });
     if (!origin) return json(403, { error: "forbidden_origin" });
     let b;
-    try { b = await request.json(); } catch (_) { return json(400, { error: "bad_json" }, origin); }
+    b = await readJson(request, 256 * 1024);
+    if (!b || typeof b !== "object") return json(400, { error: "bad_json" }, origin);
     const action = String(b.action || "");
 
     try {

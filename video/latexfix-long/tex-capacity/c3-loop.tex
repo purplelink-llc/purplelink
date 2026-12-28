@@ -1,0 +1,9 @@
+\documentclass{article}
+\newcount\n
+\def\loop#1\repeat{\def\body{#1}\iterate}
+\def\iterate{\body\let\next\iterate\else\let\next\relax\fi\next}
+\let\repeat=\fi
+\begin{document}
+\loop\advance\n by 1 \expandafter\def\csname item\the\n\endcsname{x}\ifnum\n<2000000 \repeat
+Done.
+\end{document}

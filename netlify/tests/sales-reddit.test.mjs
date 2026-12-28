@@ -38,3 +38,22 @@ test("ledger rows say which orders came from a Reddit ad, never the click id", a
   assert.equal(byId.cs_plain.reddit, null);
   assert.ok(!JSON.stringify(body).includes("click-abc"), "the Reddit click id must not leave Stripe");
 });
+
+test("a renewal names the Checkout Session that started its subscription; an unknown one names none", async () => {
+  const before = globalThis.fetch;
+  const sub = { ...session("cs_trial", { product: "vitae-plus-monthly" }), mode: "subscription", subscription: "sub_1", status: "complete", payment_status: "no_payment_required", amount_total: 0 };
+  const invoice = (id, subscription) => ({ id, status: "paid", billing_reason: "subscription_cycle", subscription, amount_paid: 599, currency: "usd", created: 1793600000, status_transitions: { paid_at: 1793600000 }, lines: { data: [] } });
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/checkout/sessions")) return Response.json({ data: [sub], has_more: false });
+    if (String(url).includes("/v1/invoices")) return Response.json({ data: [invoice("in_1", "sub_1"), invoice("in_2", "sub_other")], has_more: false });
+    return before(url);
+  };
+  try {
+    const r = await sales(new Request("https://purplelink.llc/.netlify/functions/sales?days=3650", { headers: { "x-stats-token": "tok-123" } }));
+    const byId = Object.fromEntries((await r.json()).ledger.map((x) => [x.id, x]));
+    assert.equal(byId.in_1.kind, "renewal");
+    assert.equal(byId.in_1.checkout, "cs_trial");
+    assert.equal(byId.in_1.checkoutTs, 1793000000);
+    assert.equal("checkout" in byId.in_2, false);
+  } finally { globalThis.fetch = before; }
+});

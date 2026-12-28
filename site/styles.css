@@ -259,6 +259,23 @@ select { max-width: 100%; }
 
 .topbar nav a:hover { color: var(--ink); }
 
+/* Phones only: shown by the 720px rules below. */
+.topbar-menu {
+  display: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  cursor: pointer;
+}
+.topbar-menu[aria-expanded="true"] { background: var(--purple-xlight); }
+
 .topbar nav a[aria-current="page"] {
   color: var(--ink);
   font-weight: 600;
@@ -1326,12 +1343,16 @@ dd {
 
   .topbar nav {
     width: 100%;
-    overflow-x: auto;
+    /* Wrap instead of scrolling sideways, so every link (About included) is visible on a phone. */
+    flex-wrap: wrap;
+    column-gap: 18px;
     padding-bottom: 2px;
-    /* Affordance: subtle right-edge fade so users see there's more nav off-screen. */
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-            mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   }
+
+  /* One row: brand and Menu button (theme.js). The links open below it. */
+  [data-nav-menu] .topbar { flex-flow: row wrap; align-items: center; gap: 0 16px; padding-block: 8px; }
+  [data-nav-menu="closed"] .topbar nav { display: none; }
+  .topbar-menu { display: inline-flex; }
 
 
   .hero-bottom {
@@ -1430,9 +1451,80 @@ dd {
 
 .app-hero-actions {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
+  align-items: center;
 }
+
+/* Product hero buttons (PR 1130). Rounded corners have little to no click effect in a powered replication
+   (Kohavi et al. 2025, arXiv 2512.24521), so the 8px plate is a look choice over the site pill. One button is
+   filled; the other keeps a visible border and label (NN/g 2017: weak signifiers cost 22% more looking time).
+   No coloured glow; a dark bottom edge gives the fill its depth. */
+.app-hero-actions > .btn {
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  letter-spacing: 0.005em;
+}
+.app-hero-actions > .btn-primary,
+.app-hero-actions > .btn-primary:hover { box-shadow: inset 0 -2px 0 oklch(0% 0 0 / 0.2); }
+.app-hero-actions > .btn-primary ~ .btn-primary,
+.app-hero-actions > .btn-ghost,
+.app-hero-actions > .btn-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--purple-dim);
+  box-shadow: none;
+}
+.app-hero-actions > .btn-primary ~ .btn-primary:hover,
+.app-hero-actions > .btn-ghost:hover,
+.app-hero-actions > .btn-secondary:hover {
+  background: var(--purple-xlight);
+  border-color: var(--purple);
+  color: var(--ink);
+  box-shadow: none;
+}
+@media (max-width: 560px) {
+  .app-hero-actions > .btn { flex: 1 1 100%; }
+}
+/* Other buttons and fields in the hero copy (Hear it, the email forms) share the 8px corner. */
+.app-hero-copy .btn,
+.app-hero-copy .trial-remind-row input { border-radius: 8px; }
+
+/* The short lines under the hero buttons: one size, muted, close together. */
+.app-hero-copy :is(.buy-assurance, .buy-proof, .buy-suite, .buy-bundle) {
+  margin: 4px 0 0;
+  max-width: 60ch;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.55;
+}
+.app-hero-copy .buy-proof-quote { color: var(--ink); }
+
+/* Hero fine print (trial, license, refunds, requirements), folded under one line. */
+.hero-fine {
+  margin-top: 14px;
+  max-width: 64ch;
+  border-top: 1px solid var(--line);
+}
+.hero-fine summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  cursor: pointer;
+  list-style: none;
+}
+.hero-fine summary::-webkit-details-marker { display: none; }
+.hero-fine summary::after { content: "+"; font-size: 1.05rem; line-height: 1; }
+.hero-fine[open] summary::after { content: "\2212"; }
+.hero-fine summary:hover,
+.hero-fine summary:focus-visible { color: var(--ink); }
+.hero-fine .waitlist-fine-print { margin: 0 0 8px; }
 
 /* The pick-two bundle line under the buy buttons (scripts/apply_bundle_nudge.py). */
 .buy-bundle {
@@ -1442,6 +1534,28 @@ dd {
   line-height: 1.5;
   color: var(--muted);
 }
+
+/* The ModernTex page keeps its hero to the buy buttons; the Suite and bundle lines sit in its own section at body size. */
+#more-apps :is(.buy-suite, .buy-bundle) { margin: 0 0 10px; max-width: 65ch; font-size: 1rem; line-height: 1.6; color: var(--ink); }
+
+/* The pair option under the Buy button when the app's Buy link sent the visitor (site/moderntex/trial-pair.js). */
+.buy-pair { margin: 4px 0 0; font-size: 0.88rem; line-height: 1.55; }
+.buy-pair[hidden] { display: none; }
+.buy-pair-btn {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.buy-pair-btn:hover { color: var(--ink); }
+.buy-pair-btn:focus-visible { color: var(--ink); outline: 2px solid currentColor; outline-offset: 2px; }
+.buy-pair-btn:disabled { cursor: default; opacity: 0.6; }
 
 /* ─── Feature section ──────────────────────────────────────────────────── */
 
@@ -2776,6 +2890,9 @@ dd {
   font-family: ui-monospace, monospace; font-size: 0.85rem;
 }
 .tool-result iframe { width: 100%; height: 600px; border: 1px solid var(--line); border-radius: 10px; }
+.tool-note { border: 1px solid var(--line); border-left: 3px solid var(--purple); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; font-size: 0.9rem; }
+.tool-note p { margin: 0 0 6px; font-weight: 600; }
+.tool-note ul { margin: 0; padding-left: 1.2em; }
 .tool-preview { margin-top: 14px; }
 .dropzone + .dropzone { margin-top: 16px; }
 .tool-privacy { font-size: 0.85rem; color: var(--muted); text-align: center; margin-top: 8px; }
@@ -3082,7 +3199,7 @@ dd {
 .kit-dl-btn { display: block; margin: 10px auto; max-width: 440px; }
 
 /* ============================================================
-   Vitae Plus (/vitae/plus/ and its success page)
+   Vitae purchase (/vitae/plus/ and its success page)
    The license key box: monospaced, wraps anywhere, and one click
    selects the whole key so it can be copied by hand if needed.
    ============================================================ */
@@ -3100,7 +3217,7 @@ dd {
 /* Four extras read as a 2 x 2 grid instead of 3 + 1 with an empty cell. */
 .plus-grid-2 { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 700px) { .plus-grid-2 { grid-template-columns: 1fr; } }
-/* Plan cards on /vitae/plus/: two side by side, stacked on narrow screens. */
+/* Buy card on /vitae/plus/ (one card since 2026-12-19; the grid still stacks if a second is ever added). */
 .plus-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; max-width: 720px; }
 .plus-plan { display: flex; flex-direction: column; gap: 8px; padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 .plus-plan h3 { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; margin: 0; color: var(--ink); }
@@ -3108,6 +3225,7 @@ dd {
 .plus-plan-price span { font-family: var(--font-body); font-size: 1rem; font-weight: 400; color: var(--muted); }
 .plus-plan-note { color: var(--muted); font-size: 0.92rem; line-height: 1.6; margin: 0 0 8px; flex-grow: 1; }
 .plus-plan .btn { align-self: flex-start; }
+.plus-plans-single { max-width: 380px; }
 .plus-plans-status { max-width: 720px; }
 .plus-plans-fine { color: var(--muted); font-size: 0.88rem; line-height: 1.65; max-width: 62ch; margin: 4px 0 0; }
 
@@ -3707,6 +3825,7 @@ dd {
 
 .pr-field-help-spaced { margin-top: 1rem; }
 .success-next { margin-top: 32px; }
+.success-pair-actions { display: flex; justify-content: center; margin-top: 12px; }
 
 /* Baseline: section headings inside main use the display face unless a
    component sets its own. Several paid-tool sections ("What you get") had no
@@ -3786,6 +3905,14 @@ main h2 { font-family: var(--font-display); letter-spacing: -0.02em; }
 .post-body .page-toc ol ol li { margin: 3px 0; }
 .post-body .page-toc a { color: var(--purple); text-decoration: none; }
 .post-body .page-toc a:hover { text-decoration: underline; }
+/* Living guides: dated change log and glossary (guides/open-source-home-robotics) */
+.post-body .guide-changelog { margin: 1.6rem 0; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in oklch, var(--purple) 4%, var(--bg)); }
+.post-body .guide-changelog h2 { margin: 0 0 10px; font-size: 1.25rem; }
+.post-body .guide-changelog ul { margin: 0; }
+.post-body .guide-glossary { margin: 1rem 0 1.6rem; }
+.post-body .guide-glossary dt { margin-top: 0.9em; font-weight: 700; color: var(--ink); }
+.post-body .guide-glossary dd { margin: 0.2em 0 0; color: var(--muted); }
+.post-body .u-table-wide caption { caption-side: top; margin-bottom: 8px; text-align: left; color: var(--muted); font-size: 0.85rem; }
 
 /* ─── 404: a way back into the site ───────────────────────────────────── */
 
@@ -4349,9 +4476,9 @@ html { scroll-padding-top: 96px; }
 .send-to-mac-head { margin: 0 0 10px; font-weight: 600; color: var(--ink); font-size: 0.95rem; }
 .send-to-mac-label { display: block; margin: 0 0 6px; color: var(--ink); font-size: 0.9rem; }
 .send-to-mac-hp { display: none; }
-.send-to-mac-news { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px; color: var(--ink); font-size: 0.9rem; cursor: pointer; }
-.send-to-mac-news input { width: 20px; height: 20px; margin: 0; accent-color: var(--purple); flex: none; }
-.send-to-mac-news input:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.send-to-mac-news, .student-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px; color: var(--ink); font-size: 0.9rem; cursor: pointer; }
+.send-to-mac-news input, .student-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--purple); flex: none; }
+.send-to-mac-news input:focus-visible, .student-check input:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
 .send-to-mac-status { color: var(--ink); }
 .send-to-mac-status:empty { margin: 0; }
 .send-to-mac input[aria-invalid="true"] { border-color: var(--danger); }
@@ -4621,6 +4748,12 @@ textarea.ttg-input.rl-comments { min-height: 14rem; }
 .buyer-offer-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; }
 .buyer-offer-picks { margin: 0 0 16px; padding-left: 1.2em; }
 .buyer-offer-picks li { margin: 0 0 6px; }
+@media (max-width: 900px) { .heard-form { margin-inline: 20px; } }
+.heard-form label { display: block; margin: 0 0 10px; font-weight: 600; }
+.heard-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.heard-row select { flex: 1 1 14rem; min-width: 0; min-height: 44px; padding: 0 12px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; }
+.buyer-offer .heard-status { margin: 0; }
+.buyer-offer .heard-row + .heard-status:not(:empty) { margin-top: 10px; }
 .buyer-offer-price { color: var(--muted); font-size: 0.93rem; }
 .checkout-canceled-close:hover { color: var(--ink); }
 .checkout-canceled-close:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
@@ -5603,8 +5736,11 @@ main:has(> .post-hero) { overflow-x: clip; }
   .cost-price { font-size: 1.15rem; }
 }
 
-/* House promo card (inserted by site.js above the footer) */
+/* House promo card (inserted by site.js above the footer, or inside a guide: --inline) */
 .house-promo { max-width: 1040px; margin: 40px auto 28px; padding: 0 20px; }
+.house-promo--inline { max-width: none; margin: 32px 0; padding: 0; }
+.house-promo--inline .house-promo-body p { line-height: 1.6; }
+.house-promo--inline .house-promo-hide { min-width: 44px; min-height: 44px; }
 .house-promo-card { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .house-promo-card img { width: 48px; height: 48px; border-radius: 11px; flex: none; }
 .house-promo-body { flex: 1 1 auto; min-width: 0; }
@@ -5677,6 +5813,10 @@ dialog, [role="dialog"], [aria-modal="true"], .sales-scroll { overscroll-behavio
   background: color-mix(in oklch, var(--purple) 4%, var(--bg));
 }
 .guide-mtx-card h2 { margin: 4px 0 8px; font-size: clamp(1.3rem, 2.4vw, 1.7rem); }
+/* A name that is a link in a table keeps its words whole; the general link rule may break them. */
+.post-body td.u-cell > strong > a { overflow-wrap: normal; word-break: normal; }
+.post-body .guide-mtx-card h2 a { color: inherit; text-decoration: none; }
+.post-body .guide-mtx-card h2 a:hover { text-decoration: underline; }
 .guide-mtx-card p { margin: 0 0 10px; color: var(--muted); line-height: 1.6; }
 .guide-mtx-card .guide-mtx-note { font-size: 0.9rem; }
 .guide-mtx-card .frame-soft { margin: 0; }
@@ -5982,3 +6122,46 @@ dialog, [role="dialog"], [aria-modal="true"], .sales-scroll { overscroll-behavio
 .credits-table { width: 100%; min-width: 640px; font-size: 0.88rem; }
 .credits-table caption { caption-side: top; padding: 0 0 10px; }
 .credits-table td { color: var(--ink-dim); overflow-wrap: anywhere; }
+
+/* Cookie choice (site/analytics.js): a quiet bar at the foot of the page, shown only where consent is asked for, and the
+   footer's "Cookie choices" button. Colors come from the theme tokens, so dark (the default) and light both follow. No motion. */
+.consent-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 120;
+  max-width: 44rem;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px color-mix(in oklch, var(--ink) 18%, transparent);
+}
+.consent-text { flex: 1 1 18rem; margin: 0; font-size: 0.9rem; line-height: 1.5; }
+.consent-text a { color: var(--purple); text-decoration: underline; }
+.consent-actions { display: flex; gap: 10px; }
+@media (max-width: 720px) {
+  .consent-bar { gap: 8px; padding: 10px 14px; }
+  .consent-text { flex-basis: 100%; font-size: 0.85rem; line-height: 1.4; }
+  .consent-actions { width: 100%; }
+  .consent-actions .btn { flex: 1; min-height: 44px; padding-block: 8px; }
+}
+.consent-link {
+  font: inherit;
+  font-size: 0.85rem;
+  color: oklch(84% 0.03 300);
+  background: none;
+  border: 1px solid oklch(44% 0.04 300);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+.consent-link:hover { color: #fff; border-color: var(--purple); }
+.consent-link:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }

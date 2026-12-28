@@ -46,6 +46,15 @@
     buy(btn);
   });
 
+  // Back from Stripe: the browser can restore this page as it was left, with the button still disabled.
+  window.addEventListener("pageshow", function (ev) {
+    if (!ev.persisted) return;
+    // License tiers stay disabled until a photograph is chosen.
+    var chosenPhoto = document.body.getAttribute("data-photo");
+    document.querySelectorAll(".pl-buy").forEach(function (b) { b.disabled = b.hasAttribute("data-tier") && !chosenPhoto; });
+    document.querySelectorAll("[data-buy-status]").forEach(function (s) { s.textContent = ""; });
+  });
+
   // ---- photograph picker (license page only) ----
   var picker = document.getElementById("lic-picker");
   if (!picker) return;
@@ -76,16 +85,34 @@
     }
   }
 
-  function render(country) {
-    var html = "";
+  // The first photographs only, so the licence buttons below stay within reach; "Show all" adds the rest.
+  var FIRST = 12, shownCountry = "";
+  var more = document.createElement("button");
+  more.type = "button";
+  more.className = "btn btn-ghost lic-more";
+  more.hidden = true;
+  grid.after(more);
+  more.addEventListener("click", function () {
+    render(shownCountry, true);
+    var next = grid.querySelectorAll(".lic-cell")[FIRST];
+    if (next) next.focus();
+  });
+
+  function render(country, all) {
+    var html = "", count = 0;
+    shownCountry = country;
     for (var i = 0; i < images.length; i++) {
       var im = images[i];
       if (country && im.country !== country) continue;
+      count++;
+      if (!all && count > FIRST) continue;
       html += '<button type="button" class="lic-cell" data-stem="' + esc(im.stem) + '" aria-label="Choose ' + esc(im.title) + '">' +
         '<img src="' + esc(im.thumb) + '" alt="" width="' + im.tw + '" height="' + im.th + '" loading="lazy" decoding="async">' +
         '<span>' + esc(im.title) + "</span></button>";
     }
     grid.innerHTML = html || "<p>No photographs in this set yet.</p>";
+    more.hidden = all || count <= FIRST;
+    more.textContent = "Show all " + count + " photographs";
   }
 
   fetch("/photography/hub-data.json")
@@ -109,10 +136,14 @@
       filters.innerHTML = fh;
       render("");
       var want = new URLSearchParams(location.search).get("photo") || "";
-      if (want && byStem[want]) choose(want, false);
+      if (want && byStem[want]) {
+        // From a place page's License link the photograph is already picked, so it and the tiers come first.
+        document.querySelector(".lic-tiers-wrap").after(picker);
+        choose(want, false);
+      }
       else if (want) {
         var s = document.querySelector("[data-buy-status]");
-        if (s) s.textContent = "That photograph is not available for a direct license; pick one below or email ben@purplelink.llc.";
+        if (s) s.textContent = "That photograph is not available for a direct license; pick another one or email ben@purplelink.llc.";
       }
     })
     .catch(function () { grid.innerHTML = "<p>The picker could not load. Open any place page under /photography/ and use its License links instead.</p>"; });

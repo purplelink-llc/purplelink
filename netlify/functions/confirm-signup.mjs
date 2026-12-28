@@ -22,6 +22,7 @@ import { getStore } from "@netlify/blobs"
 import {
   addConfirmedSubscriber, NEWSLETTER_CONFIRM_KIND, NEWSLETTER_STORE, NEWSLETTER_UNSUB_STORE, newsletterUnsubscribeUrl,
 } from "../lib/newsletter.mjs"
+import { readForm } from "../lib/body.mjs"
 
 const SITE_ORIGIN = "https://purplelink.llc"
 const EMAIL_PATTERN = /^[^\s@<>"`\\]{1,64}@[^\s@<>"`\\]{1,190}\.[^\s@<>"`\\]{2,}$/
@@ -67,7 +68,7 @@ export default async function handler(request) {
 
   let token = new URL(request.url).searchParams.get("t") ?? ""
   if (request.method === "POST") {
-    const body = Object.fromEntries(new URLSearchParams(await request.text().catch(() => "")))
+    const body = await readForm(request)
     if (typeof body.t === "string" && body.t) token = body.t
   }
   const who = identify(token, secret)

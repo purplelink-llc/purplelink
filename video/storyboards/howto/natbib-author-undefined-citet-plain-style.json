@@ -1,0 +1,116 @@
+{
+ "id": "howto-natbib-author-undefined-citet-plain-style",
+ "app": "moderntex",
+ "title": "Citation shows (author?) with natbib on Mac (switch plain to plainnat)",
+ "short_title": "LaTeX citation says (author?)? Use plainnat, not plain",
+ "url": "purplelink.llc/moderntex",
+ "page": "https://purplelink.llc/moderntex/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://tug.org/pipermail/texhax/2011-March/016971.html",
+  "https://tug.org/pipermail/tex-live/2009-October/023145.html",
+  "https://www.tug.org/pipermail/tex-live/2009-November/023694.html"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- \"@article{lamport94,\" \"author = {Leslie Lamport},\" \"title = {LaTeX: A Document Preparation System},\" \"journal = {Addison-Wesley},\" \"year = {1994}}\" > refs.bib && print -rl -- \"\\\\documentclass{article}\" \"\\\\usepackage{natbib}\" \"\\\\begin{document}\" \"As \\\\citet{lamport94} shows.\" \"\\\\bibliographystyle{plain}\" \"\\\\bibliography{refs}\" \"\\\\end{document}\" > main.tex && pdflatex -interaction=nonstopmode main.tex > out.txt; bibtex main > bib.txt; pdflatex -interaction=nonstopmode main.tex > out.txt; pdflatex -interaction=nonstopmode main.tex > out.txt; grep -n \"bibliographystyle\" main.tex; grep -m1 -o \"Author undefined for citation.lamport94.\" main.log; grep \"bibitem\" main.bbl",
+    "output": "5:\\bibliographystyle{plain}\nAuthor undefined for citation`lamport94'\n\\bibitem{lamport94}"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- \"@article{lamport94,\" \"author = {Leslie Lamport},\" \"title = {LaTeX: A Document Preparation System},\" \"journal = {Addison-Wesley},\" \"year = {1994}}\" > refs.bib && print -rl -- \"\\\\documentclass{article}\" \"\\\\usepackage{natbib}\" \"\\\\begin{document}\" \"As \\\\citet{lamport94} shows.\" \"\\\\bibliographystyle{plainnat}\" \"\\\\bibliography{refs}\" \"\\\\end{document}\" > main.tex && pdflatex -interaction=nonstopmode main.tex > out.txt; bibtex main > bib.txt; pdflatex -interaction=nonstopmode main.tex > out.txt; pdflatex -interaction=nonstopmode main.tex > out.txt; grep -n \"bibliographystyle\" main.tex; grep -c \"Author undefined\" main.log; grep \"bibitem\" main.bbl; grep -c \"^!\" out.txt; grep -o \"Output written on main.pdf (1 page\" out.txt",
+    "output": "5:\\bibliographystyle{plainnat}\n0\n\\bibitem[Lamport(1994)]{lamport94}\n0\nOutput written on main.pdf (1 page"
+   }
+  ],
+  "docs": [
+   "https://www.ctan.org/pkg/natbib"
+  ],
+  "notes": "Each run writes a one-entry refs.bib and a small article that loads natbib and cites it with \\citet, in a fresh temporary folder, then runs pdfLaTeX, BibTeX and pdfLaTeX twice (TinyTeX, TeX Live 2026, natbib 8.31b). With \\bibliographystyle{plain} the .bbl has a bare \\bibitem with no author and year, the log warns Author undefined for citation, and natbib prints (author?) with a number in the text (the bold (author?) string is in natbib.sty). With plainnat, the .bbl carries [Lamport(1994)], the warning is gone and the build has no errors. Older natbib versions stopped with Bibliography not compatible with author-year citations instead; the cause and fix are the same. The byte count in the Output written line can change between runs, so the check records only the start of that line."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "LaTeX on a Mac",
+   "title": "(author?) in your citation",
+   "sub": "natbib with the plain style.",
+   "narration": "If your citation prints author, with a question mark, in brackets, the bibliography style is the usual cause."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ grep -n 'bibliographystyle' main.tex",
+    "5:\\bibliographystyle{plain}",
+    "$ grep 'Author undefined' main.log",
+    "Author undefined for citation`lamport94'"
+   ],
+   "narration": "Here the paper loads natbib and uses the plain style. The log says the author is undefined for the citation."
+  },
+  {
+   "type": "cause",
+   "text": "natbib needs an author and a year for every entry. The plain style writes only a number, so citet has no name to print.",
+   "narration": "natbib's citet command prints the author's name and the year. It reads them from the bibliography file that BibTeX writes. The plain style writes only a number for each entry, so natbib has no name to show, and prints author with a question mark instead."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "main.tex",
+   "lines": [
+    "Change the style {plain} to {plainnat}",
+    "$ bibtex main",
+    "$ pdflatex main.tex"
+   ],
+   "narration": "Change the style from plain to plain n a t, the natbib version. Run BibTeX again, then build the paper again."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Author and year are back",
+   "lines": [
+    "5:\\bibliographystyle{plainnat}",
+    "$ grep 'bibitem' main.bbl",
+    "\\bibitem[Lamport(1994)]{lamport94}",
+    "$ grep -c 'Author undefined' main.log",
+    "0"
+   ],
+   "narration": "Now each entry carries the author and the year, the warning is gone, and the citation prints the name."
+  },
+  {
+   "type": "app",
+   "name": "ModernTex",
+   "line": "Runs the full build with BibTeX for you, and lists what is still wrong afterwards in plain language.",
+   "url": "purplelink.llc/moderntex",
+   "img": "site/assets/moderntex-screens/21-error-fix.webp",
+   "icon": "site/assets/moderntex-icon.png",
+   "narration": "If you write LaTeX on a Mac, ModernTex runs the full build with BibTeX for you, and lists what is still wrong afterwards in plain language."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "(author?)",
+   "before": "5:\\bibliographystyle{plain}",
+   "after": "5:\\bibliographystyle{plainnat}"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Citation says\n(author?)",
+   "lines": [
+    "Author undefined for citation`lamport94'",
+    "\\bibitem{lamport94}"
+   ],
+   "hl": "Author undefined"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernTex",
+   "line": "Citation warning? Explained",
+   "img": "site/assets/moderntex-screens/21-error-fix.webp",
+   "icon": "site/assets/moderntex-icon.png"
+  }
+ }
+}

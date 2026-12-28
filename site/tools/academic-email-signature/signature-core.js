@@ -88,8 +88,9 @@
     s = s.replace(/^doi:\s*/i, "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
     try { s = decodeURIComponent(s); } catch (e) { /* keep as typed */ }
     if (!/^10\.\d{4,9}\/\S+$/.test(s)) return "";
-    // Percent-encode anything that could break out of an attribute or a tag.
-    var enc = s.replace(/[^A-Za-z0-9\-._~:\/?#@!$()*+,;=%\[\]]/g, function (c) {
+    // Percent-encode anything that could break out of an attribute or a tag, and "?", "#" and "%", which a DOI can
+    // hold but which would end the path of the doi.org link (10.1234/a#1 must be sent as 10.1234/a%231).
+    var enc = s.replace(/[^A-Za-z0-9\-._~:\/@!$()*+,;=\[\]]/g, function (c) {
       return encodeURIComponent(c);
     });
     return "https://doi.org/" + enc;
@@ -101,12 +102,17 @@
     return /^[^\s@<>"'(),;:\\]+@[^\s@<>"'(),;:\\]+\.[^\s@<>"'(),;:\\]+$/.test(s) ? s : "";
   }
 
+  // An extension ("ext. 12", "x12", "#12") is dialed after a pause, not run into the number: "404-413-7360 x12"
+  // was tel:404413736012, a different number. The comma is the pause phone dialers accept in a tel: link.
+  var PHONE_EXT = /^(.*\d.*?)[\s,;]*(?:ext\.?|extension|x|#)\s*(\d{1,6})$/i;
+
   function parsePhone(input) {
     var s = clean(input);
     if (!s) return { text: "", href: "" };
-    var digits = s.replace(/[^\d+]/g, "");
+    var m = PHONE_EXT.exec(s), main = m ? m[1] : s, ext = m ? m[2] : "";
+    var digits = main.replace(/[^\d+]/g, "");
     if (digits.replace(/\D/g, "").length < 5) return { text: s, href: "" };
-    return { text: s, href: "tel:" + digits.replace(/(?!^)\+/g, "") };
+    return { text: s, href: "tel:" + digits.replace(/(?!^)\+/g, "") + (ext ? "," + ext : "") };
   }
 
   var PRESETS = {

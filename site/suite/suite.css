@@ -29,7 +29,7 @@
 .suite-rows li:last-child { border-bottom: 0; padding-bottom: 0; }
 .suite-row-price { color: var(--muted); font-variant-numeric: tabular-nums; }
 .suite-sum { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; color: var(--muted); }
-/* The separate price, crossed out by one thick diagonal slash. "+" because Vitae Plus renews every year. */
+/* The separate price, crossed out by one thick diagonal slash. "+" because the one-by-one price is a rounded-up sum. */
 .suite-sum-amount {
   position: relative; display: inline-block; padding: 0 0.12em;
   font-family: var(--font-display); font-size: clamp(2.2rem, 5vw, 2.8rem); line-height: 1; color: var(--muted);

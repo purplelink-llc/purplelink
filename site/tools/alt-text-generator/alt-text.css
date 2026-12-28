@@ -1,0 +1,60 @@
+/* Alt Text Generator. External file so the strict CSP permits it. Colors come from the shared tokens. */
+.at-app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.at-app [hidden] { display: none; }
+.btn.at-small { padding: 8px 16px; font-size: 0.9rem; min-height: 40px; }
+
+.at-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--panel); display: grid; gap: 12px; min-width: 0; margin: 0; }
+.at-box h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; padding: 0; }
+.at-hint, .at-note { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.at-status { margin: 0; min-height: 1.4em; font-weight: 600; overflow-wrap: anywhere; }
+
+.at-drop {
+  border: 2px dashed var(--line); border-radius: 14px; padding: 22px 18px; text-align: center; background: var(--bg);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: center;
+}
+.at-drop:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+.at-drop.is-over { border-color: var(--purple); background: var(--purple-xlight); }
+.at-drop-label { font-size: 1.05rem; cursor: pointer; }
+.at-drop input[type="file"] { font: inherit; max-width: 100%; min-width: 0; }
+
+.at-preview { margin: 0; display: grid; gap: 6px; justify-items: center; }
+.at-preview img { max-width: 100%; max-height: 360px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); object-fit: contain; }
+.at-preview figcaption { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+
+.at-types { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.at-types legend { font-family: var(--font-display); font-size: 1.25rem; padding: 0; margin-bottom: 6px; }
+.at-type { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); cursor: pointer; }
+.at-type:has(input:checked) { border-color: var(--purple); background: var(--purple-xlight); }
+.at-type:has(input:focus-visible) { outline: 2px solid var(--purple); outline-offset: 2px; }
+.at-type input { margin: 0.25em 0 0; accent-color: var(--purple); grid-row: 1 / span 2; }
+.at-type-name { font-weight: 600; }
+.at-type-hint { color: var(--muted); font-size: 0.9rem; }
+
+.at-guide { border-left: 3px solid var(--purple); padding: 2px 0 2px 12px; display: grid; gap: 6px; }
+.at-guide h3 { margin: 0; font-size: 1rem; }
+.at-guide ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+
+.at-field { display: grid; gap: 6px; min-width: 0; }
+.at-field label { font-weight: 600; font-size: 0.95rem; }
+.at-field input, .at-field textarea {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 0.95rem; padding: 9px 12px;
+  border: 1px solid var(--field-line); border-radius: 10px; background: var(--bg); color: var(--ink); resize: vertical;
+}
+.at-field input:focus-visible, .at-field textarea:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+.at-field textarea:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.at-count { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.at-count strong { color: var(--ink); }
+.at-count.is-long strong, .at-count.is-very-long strong { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+
+.at-checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.at-checks li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 0.92rem; overflow-wrap: anywhere; }
+.at-checks li.is-fix { border-left: 4px solid var(--purple); }
+.at-checks li.is-tip { border-left: 4px solid var(--line); }
+.at-check-tag { font-weight: 700; }
+.at-clear { color: var(--muted); font-size: 0.92rem; margin: 0; }
+
+.at-out { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; justify-items: start; min-width: 0; }
+.at-out h3 { margin: 0; font-size: 1rem; }
+.at-out pre { margin: 0; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.9rem; }
+.tool-howto a, .tool-faq a { color: var(--purple); }
