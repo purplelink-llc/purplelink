@@ -304,10 +304,10 @@ test("trial-reminder.js reveals the nearest form on a download click and posts o
 
 test("the privacy page names the trial emails of all five apps and their retention", () => {
   const html = read("privacy/index.html");
-  for (const label of ["ModernTex trial emails", "Outbound Veil trial emails", "Legroom trial emails", "Keyfeel trial emails", "Tapefolio trial emails"]) {
+  for (const label of ["ModernTex trial emails", "Penpause trial emails", "Legroom trial emails", "Keyfeel trial emails", "Tapefolio trial emails"]) {
     assert.ok(html.includes(label), `missing: ${label}`);
   }
-  assert.match(html, /Outbound Veil, Legroom, Keyfeel or Tapefolio trial emails is deleted when its one reminder is sent, and in any case within 14 days/);
+  assert.match(html, /Penpause, Legroom, Keyfeel or Tapefolio trial emails is deleted when its one reminder is sent, and in any case within 14 days/);
 });
 
 // The page script, run against a small fake DOM: a download click reveals the nearest form, and a submit posts

@@ -1,5 +1,5 @@
-// Outbound Veil: real screen footage (a fictional client note typed into a plain text field in Chrome, with the
-// app's highlights, findings list and Redact all), one 1100 x 579 window. Facts from site/outbound-veil/index.html.
+// Penpause: real screen footage (a fictional client note typed into a plain text field in Chrome, with the
+// app's highlights, findings list and Redact all), one 1100 x 579 window. Facts from site/penpause/index.html.
 import { beats, finish } from "../stillplan.js";
 
 export const media = {
@@ -66,8 +66,8 @@ export function build(timing) {
     {
       id: "outbound-veil-promo",
       frame: "mac",
-      title: { name: "Outbound Veil", sub: "Check what you type before you send it.", icon: "brand/outbound-veil-icon.png", iconRadius: 0.22 },
-      end: { pill: "Free 7-day trial, then $29", url: "purplelink.llc/outbound-veil" },
+      title: { name: "Penpause", sub: "Check what you type before you send it.", icon: "brand/outbound-veil-icon.png", iconRadius: 0.22 },
+      end: { pill: "Free 7-day trial, then $29", url: "purplelink.llc/penpause" },
       stills, keys, rings, lower, cursors: [], hero,
       poster: b2.n + 2.5,
     },

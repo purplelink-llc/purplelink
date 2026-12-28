@@ -209,15 +209,15 @@ export function recoveryEmail(purchases, license, keyfeelLicense = null, keysByS
     }
     if (suite) {
       // The page holds the downloads and the Vitae key; the ModernTex key is only ever emailed.
-      lines.splice(lines.length - 1, 0, "That page has the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads and your lifetime Vitae key.");
-      html.push("<p>That page has the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads and your lifetime Vitae key.</p>");
+      lines.splice(lines.length - 1, 0, "That page has the ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads and your lifetime Vitae key.");
+      html.push("<p>That page has the ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads and your lifetime Vitae key.</p>");
       if (license) {
         lines.splice(lines.length - 1, 0, `ModernTex license key (in ModernTex, choose Enter license key and paste it): ${license}`);
         html.push(`<p>ModernTex license key (in ModernTex, choose Enter license key and paste it):</p>` +
           `<p style="font-family: ui-monospace, monospace; font-size: 14px; letter-spacing: 0.5px;">${escapeHtml(license)}</p>`);
       }
     }
-    // Outbound Veil and Legroom keys are derived from the session, so these are the keys the
+    // Penpause and Legroom keys are derived from the session, so these are the keys the
     // original purchase email and the download page show.
     const keys = keysBySession.get(p.sessionId) || [];
     if (keys.length) {

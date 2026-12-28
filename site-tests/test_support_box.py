@@ -7,7 +7,9 @@ import unittest
 
 from common import EMOJI, ROOT, STAMP, read, read_site
 
-PAGES = ["support", "moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "panely", "summonly", "vitae", "batterymeter", "haea"]
+PAGES = ["support", "moderntex", "penpause", "legroom", "keyfeel", "tapefolio", "panely", "summonly", "modernpaper", "vitae", "batterymeter", "buddy", "haea"]
+
+TOPIC = {"penpause": "outbound-veil"}   # the product key kept its old name when the app was renamed
 
 
 def function_topics():
@@ -46,7 +48,7 @@ class SupportBox(unittest.TestCase):
 
     def test_topic_presets(self):
         for slug in PAGES[1:]:
-            self.assertIn(f'data-support-topic="{slug}"', read_site(f"{slug}/index.html"), slug)
+            self.assertIn(f'data-support-topic="{TOPIC.get(slug, slug)}"', read_site(f"{slug}/index.html"), slug)
 
     def test_not_in_footer_or_everywhere(self):
         self.assertNotIn("data-support-box", read_site("index.html"))

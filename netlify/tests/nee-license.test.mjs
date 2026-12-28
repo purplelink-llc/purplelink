@@ -1,4 +1,4 @@
-// Née uses the shared PurplelinkLicenseV1 scheme (prefix NEE1, slug "nee"), like Outbound Veil and Legroom.
+// Née uses the shared PurplelinkLicenseV1 scheme (prefix NEE1, slug "nee"), like Penpause and Legroom.
 // This file pins what is specific to it: the key shape, that it is isolated from the other products, and the launch
 // Mac Suite: Née is in it since launch (Ben, 2026-11-02), and the `inSuite: false` switch still works for a hidden product.
 //
@@ -68,7 +68,7 @@ test("`inSuite: false` still keeps a hidden product out of the Suite (the switch
   assert.deepEqual(licensedSlugsFor("app-suite").sort(), ["legroom", "lenses", "modernpaper", "nee", "outbound-veil"]);
 });
 
-test("Outbound Veil and Legroom behave exactly as before: still in the Suite, keys byte-identical to the pre-Née code", () => {
+test("Penpause and Legroom behave exactly as before: still in the Suite, keys byte-identical to the pre-Née code", () => {
   assert.equal(suiteIncludes("outbound-veil"), true);
   assert.equal(suiteIncludes("legroom"), true);
   assert.equal(suiteIncludes("moderntex"), false, "not on this scheme at all");

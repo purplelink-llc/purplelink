@@ -34,6 +34,12 @@
 .pc-cite h3 { margin: 0; font-size: 1rem; }
 .pc-cite-text { margin: 0; overflow-wrap: anywhere; line-height: 1.55; }
 
+.pc-bibtex {
+  justify-self: stretch; min-width: 0; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; line-height: 1.55;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
 .pc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .pc-field { display: grid; gap: 6px; min-width: 0; }
 .pc-wide { grid-column: 1 / -1; }

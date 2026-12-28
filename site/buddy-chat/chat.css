@@ -7,7 +7,7 @@
   --bc-light: oklch(88% 0.06 305);
   --bc-ink: oklch(20% 0.06 300);
   --bc-tongue: oklch(72% 0.15 10);
-  --bc-glass: color-mix(in oklch, var(--panel) 72%, transparent);
+  --bc-glass: color-mix(in oklch, var(--panel) 95%, transparent);
   --bc-edge: color-mix(in oklch, var(--ink) 10%, transparent);
   --bc-shadow: 0 18px 48px -12px color-mix(in oklch, var(--ink) 28%, transparent);
 }
@@ -69,7 +69,8 @@ body:has(.bc-launcher) .pl-toast { bottom: 88px; }
   display: flex;
   flex-direction: column;
   width: 380px;
-  height: min(560px, calc(100vh - 40px));
+  max-width: calc(100vw - 40px);
+  height: min(600px, calc(100vh - 40px));
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--bc-glass);
@@ -84,8 +85,11 @@ body:has(.bc-launcher) .pl-toast { bottom: 88px; }
   transform-origin: bottom right;
 }
 .bc-panel[hidden] { display: none; }
+.bc-panel:focus { outline: none; }
 @media (max-width: 480px) {
-  .bc-panel { right: 16px; left: 16px; bottom: 16px; width: auto; height: calc(100vh - 32px); }
+  .bc-panel { right: 8px; left: 8px; bottom: 8px; width: auto; max-width: none; height: calc(100vh - 16px); height: calc(100dvh - 16px); }
+  .bc-panel.bc-keyboard { bottom: calc(var(--bc-under) + 4px); height: calc(var(--bc-seen) - 8px); }
+  .bc-keyboard .bc-foot { display: none; }
 }
 
 .bc-head-row {
@@ -100,11 +104,13 @@ body:has(.bc-launcher) .pl-toast { bottom: 88px; }
 .bc-name { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 600; line-height: 1.2; }
 .bc-note { margin: 0; color: var(--muted); font-size: 12px; }
 .bc-note a { color: inherit; }
+.bc-ben { white-space: nowrap; }
 .bc-icon-btn {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  flex: none;
+  width: 36px;
+  height: 36px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -126,6 +132,7 @@ body:has(.bc-launcher) .pl-toast { bottom: 88px; }
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.bc-log:focus-visible { outline: 2px solid var(--purple); outline-offset: -3px; }
 .bc-msg {
   max-width: 85%;
   margin: 0;
@@ -169,6 +176,8 @@ a.bc-chip { display: inline-flex; align-items: center; text-decoration: none; co
 .bc-form { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .bc-form p { margin: 0; font-size: 13px; color: var(--muted); }
 .bc-form label { font-size: 14px; }
+.bc-form .bc-problem { color: var(--ink); font-weight: 600; }
+.bc-chip[hidden] { display: none; }
 .bc-check { display: flex; gap: 8px; align-items: center; }
 .bc-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
@@ -200,7 +209,30 @@ a.bc-chip { display: inline-flex; align-items: center; text-decoration: none; co
 }
 .bc-send:disabled { opacity: 0.5; cursor: default; }
 .bc-send:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.bc-credit { margin: 6px 2px 0; color: var(--muted); font-size: 12px; }
+.bc-count { margin: 6px 2px 0; color: var(--ink); font-size: 13px; }
+.bc-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 2px 0; }
+.bc-credit { margin: 0; color: var(--muted); font-size: 12px; }
+.bc-again {
+  flex: none;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.bc-again:hover { color: var(--ink); }
+.bc-again:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+/* Fingers need 44px; and iPhones zoom the page into any field set smaller than 16px. */
+@media (pointer: coarse) {
+  .bc-icon-btn { width: 44px; height: 44px; }
+  .bc-chip { min-height: 44px; }
+  .bc-send { min-height: 44px; }
+  .bc-again { min-height: 44px; padding: 4px 8px; }
+  .bc-field { font-size: 16px; min-height: 44px; }
+}
 .bc-credit a { color: inherit; }
 
 /* Motion: only when the visitor allows it */

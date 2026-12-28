@@ -174,9 +174,11 @@ email as a paid-but-undelivered incident, not a warning.
 
 See `docs/paper-review-runbook.md` and `docs/security-paper-review.md`.
 
-## Outbound Veil (Mac app) status
+## Penpause (Mac app, formerly Outbound Veil) status
 
-**LIVE since 2026-10-04**, $29.99 one-time. Since 1.1.0 (2026-10-07) there is one download: 7-day trial, then a license key (see docs/products/unified-licensing-2026-10.md). Page: https://purplelink.llc/outbound-veil/.
+Renamed Penpause on 2026-12-26 (1.10.0). Internal ids keep the old name; see `docs/products/outbound-veil.md`.
+
+**LIVE since 2026-10-04**, $29.99 one-time. Since 1.1.0 (2026-10-07) there is one download: 7-day trial, then a license key (see docs/products/unified-licensing-2026-10.md). Page: https://purplelink.llc/penpause/.
 Release 1.0.0 (build 41) is published in the `outbound-veil-files` Blobs store; the YouTube tour is
 `EWlyzL88-uo`. The whole purchase chain was tested end to end in live mode with a one-use 100%-off
 promotion code (Stripe coupon "Outbound Veil launch test", now redeemed): checkout, success page,

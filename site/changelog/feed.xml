@@ -5,8 +5,168 @@
   <link href="https://purplelink.llc/changelog/feed.xml" rel="self"/>
   <link href="https://purplelink.llc/changelog/"/>
   <id>https://purplelink.llc/changelog/</id>
-  <updated>2026-12-23T12:00:00Z</updated>
+  <updated>2026-12-27T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>Update: Summonly 1.6.2</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-27-summonly-1-6-2</id>
+    <published>2026-12-27T12:00:00Z</published>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Summonly uses much less memory while it scans a large, busy drive. It used to keep every file change it heard about until the scan ended, which over days could reach several gigabytes. It now keeps each changed file once, ignores folders it never indexes, and has a fixed limit.</summary>
+  </entry>
+  <entry>
+    <title>Update: Seven menu-bar apps install waiting updates</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-27-seven-menu-bar-apps-install-waiting-updates</id>
+    <published>2026-12-27T12:00:00Z</published>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Legroom 1.21.1, Panely 1.3.1, Summonly 1.6.1, Keyfeel 1.13.1, BatteryMeter 1.5.1, Penpause 1.10.1 and Lenses 1.4.1 fix the same fault. With automatic updates on, they downloaded an update and then waited for you to quit them. Now the update goes in, and the app starts again, once your Mac has been idle for two minutes and no window of the app is open. If you did not turn automatic updates on ...</summary>
+  </entry>
+  <entry>
+    <title>Update: Legroom 1.21.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-27-legroom-1-21-0</id>
+    <published>2026-12-27T12:00:00Z</published>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Free Up Space can empty the Trash, from the checklist or right after a cleanup. It asks first, with the number of items and the space they hold, and deletes only what it counted. Files deleted from iCloud Drive or another disk are not included. It needs Full Disk Access, and the Trash line has a button that opens that setting.</summary>
+  </entry>
+  <entry>
+    <title>Update: Penpause 1.10.0, formerly Outbound Veil</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-penpause-1-10-0-formerly-outbound-veil</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>Outbound Veil is now Penpause. The new name is in the menu, the windows and on the site, and old links lead to the new page. Your license, settings, own words and app rules are unchanged. Settings has a sidebar, the findings panel scrolls, and the welcome guide is one page. One fault is fixed: the app could quit at launch when the trial had ended while it was closed, so a license key could not be ...</summary>
+  </entry>
+  <entry>
+    <title>Update: Summonly 1.6.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-summonly-1-6-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>The line under the results shows only what the selected row can do, and each hint can be clicked. Setup is one screen, with a choice to use Summonly only as a launcher. Type apps to see every installed app. Type clip from safari to see only what you copied there. When a file is not found, Summonly says why. Scanning 100,000 files now peaks at about 97 MB of memory, where it used about 600 MB.</summary>
+  </entry>
+  <entry>
+    <title>Update: Panely 1.3.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-panely-1-3-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>Settings has seven pages and a picture for each snap. A rule can open an app's new windows where you want them. When Panely puts windows back after a display change, the menu offers to undo it for two minutes. Pressing a half shortcut again gives two thirds, then one third. Windows that cannot shrink stay fully on screen.</summary>
+  </entry>
+  <entry>
+    <title>Update: Née 1.1.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-n-e-1-1-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>You choose what the ring shows. Settings lists all 51 actions with search, a star puts one first and a switch takes one off. The menu bar window now reaches files, history, your license and Settings. Née follows light and dark mode, and the help text no longer covers the bottom slice of the ring.</summary>
+  </entry>
+  <entry>
+    <title>Update: Lenses 1.4.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-lenses-1-4-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>Lenses has a Settings window with a drawing of the view through the glasses, and a welcome window for new users. Movie Mode, off by default, makes the picture smaller and puts a soft glow around it, in a color you choose or one that follows the picture. You can choose a profile before you plug the glasses in.</summary>
+  </entry>
+  <entry>
+    <title>Update: Lenscrib 1.1.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-lenscrib-1-1-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>The photo list has views for new photos, photos to save and photos to check. Save and Next saves a photo and opens the next one. Lenscrib can also write alt text, which you read and approve before you save or export it. Two faults are fixed: a saved photo marked as editorial never got its caption line, and Describe covered only the first photo of an added folder.</summary>
+  </entry>
+  <entry>
+    <title>Update: Tapefolio 1.8.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-tapefolio-1-8-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>Mark Other Text marks every place a word or phrase appears when detection missed it. Dark mode is readable, recent transcripts are on the first window, and Copy Turn copies one speaker's turn with the name and time. Export adds MAXQDA and shows only the options a format has. Long recordings no longer freeze the window when they open or save.</summary>
+  </entry>
+  <entry>
+    <title>Update: BatteryMeter 1.5.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-batterymeter-1-5-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>The menu starts with a short summary: charge, time left, what the Mac uses, the adapter and battery health. All Readings holds the rest. Every switch moved from the menu to a Settings window, with a sentence about what it does. After the Mac sleeps on battery, a line says how much charge the sleep used and how that compares with earlier sleeps.</summary>
+  </entry>
+  <entry>
+    <title>Update: Keyfeel 1.13.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-keyfeel-1-13-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>Choosing a sound uses the whole window, with search and favorites, and works with the keyboard and VoiceOver. Each app can be silent or have its own sound, in one list. Stay quiet in the menu lasts 30 minutes, 1 hour, 4 hours or while the microphone is on. The ripple's Speed slider no longer runs backwards. One of two sounds named Marble is now called Stone.</summary>
+  </entry>
+  <entry>
+    <title>Update: Legroom 1.20.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-legroom-1-20-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>Free Up Space is one checklist of what can go, with sizes. Review Cleanup shows what is deleted for good and what goes to the Trash before anything is removed. Everything is in one window with a sidebar, and the menu bar panel has your free space and two buttons. Every file is checked again before it goes, and the cache of an open app is skipped.</summary>
+  </entry>
+  <entry>
+    <title>Update: ModernPaper 1.4.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-modernpaper-1-4-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>Find (Command-F) now searches the open document, in Page and in Read view, and shows each match. It did nothing before. Print is in the File menu with Command-P, which used to start Read Aloud. A start window replaces the bare Open panel. Paste works in the license key field. The toolbar is grouped and can show labels, and the comments panel has a filter and an export button.</summary>
+  </entry>
+  <entry>
+    <title>Update: Buddy 0.16.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-buddy-0-16-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>When a terminal chat asks for permission, Buddy can show the whole command and its folder, then Deny or Allow once. Turn it on in Settings. Clicking a chat opens its exact Terminal or iTerm2 tab again. Updates now install by themselves once no chat is working or waiting for you.</summary>
+  </entry>
+  <entry>
+    <title>Update: Buddy 0.15.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-buddy-0-15-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>Claude's questions can be answered from the list: click a choice, press its number or write your own answer. If you already use Buddy, turn it on in Settings. The notch has a new purple dog that acts out what Claude is doing, and an orange light runs around the notch when a chat needs you. Finished chats show the start of the answer. There is a shortcut for the chat that has waited longest, an ...</summary>
+  </entry>
+  <entry>
+    <title>Update: Buddy 0.14.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-buddy-0-14-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>The open list has a Settings button, and each chat has an X that clears it. VoiceOver reads the notch in words and each chat as a button. Forgetting your usual hours now asks first. Reduce Motion stops the character's hops. The run-out time is no longer cut off.</summary>
+  </entry>
+  <entry>
+    <title>Update: Vitae 1.17.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-26-vitae-1-17-0</id>
+    <published>2026-12-26T12:00:00Z</published>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>Fifteen main screens fit in the sidebar and the rest are under More. The Dashboard starts with what needs attention and deadlines. Lists use the whole window until you pick a record. BibTeX import lists the entries it could not read and keeps author names, links and arXiv IDs as written. New Project, New Submission and New Grant on the Dashboard now always add the record.</summary>
+  </entry>
+  <entry>
+    <title>Update: Security update for 14 Mac apps</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-25-security-update-for-14-mac-apps</id>
+    <published>2026-12-25T12:00:00Z</published>
+    <updated>2026-12-25T12:00:00Z</updated>
+    <summary>These releases update Sparkle, the component that checks for and installs updates, to version 2.11.1. It includes security fixes for how updates are unpacked and installed. Nothing else in the apps has changed: ModernTex 3.5.3, ModernPaper 1.3.2, Vitae 1.16.2, Tapefolio 1.7.2, Penpause 1.9.3, Legroom 1.19.1, Keyfeel 1.12.1, Summonly 1.5.2, Panely 1.2.2, Lenscrib 1.0.3, Née 1.0.2, Lenses 1.3.1 ...</summary>
+  </entry>
+  <entry>
+    <title>Update: Legroom 1.19.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-25-legroom-1-19-0</id>
+    <published>2026-12-25T12:00:00Z</published>
+    <updated>2026-12-25T12:00:00Z</updated>
+    <summary>Where your space went now has a line for temporary files, which used to be part of what could not be measured. When a cleaning was not enough, the notification names the largest places that no rule cleans, and clicking it opens the report. Clear Temporary Files checks which files are open in about half a second on a busy Mac, where it took 16 seconds. An AI agent connected over MCP can add a rule ...</summary>
+  </entry>
   <entry>
     <title>Update: ModernTex 3.5.2</title>
     <link href="https://purplelink.llc/changelog/"/>
@@ -32,9 +192,9 @@
     <summary>Imported Mechvibes packs that include key release sounds now play them when Sound on key release is on. Import a pack again if you added it before this update. Settings shows a line under the output delay when the output is Bluetooth or reports more than 40 ms. During the trial, and after it without a license, Keyfeel now sends a few anonymous counts, never anything you type.</summary>
   </entry>
   <entry>
-    <title>Update: Outbound Veil 1.9.2</title>
+    <title>Update: Penpause 1.9.2</title>
     <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-12-23-outbound-veil-1-9-2</id>
+    <id>https://purplelink.llc/changelog/#2026-12-23-penpause-1-9-2</id>
     <published>2026-12-23T12:00:00Z</published>
     <updated>2026-12-23T12:00:00Z</updated>
     <summary>Words on Your words that contain Chinese, Japanese or Korean characters are now found inside running text. The number columns in History line up. A warning still on screen is now counted when the app is ended by a termination or interrupt signal. The anonymous trial counts now carry a random trial number, never anything you type. The app deletes that number when you enter a license key, or after ...</summary>
@@ -80,9 +240,9 @@
     <summary>Unpacking a password-protected archive now stops with a message; before, Née reported success and could leave files full of zeros. Two files with the same name in one archive are both kept. Audio recorded at 88.2, 96 or 192 kHz converts to M4A at the right speed. If you did either of these with 1.0.0, do it again from the original, which Née never changes.</summary>
   </entry>
   <entry>
-    <title>Update: Outbound Veil 1.9.1</title>
+    <title>Update: Penpause 1.9.1</title>
     <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-12-21-outbound-veil-1-9-1</id>
+    <id>https://purplelink.llc/changelog/#2026-12-21-penpause-1-9-1</id>
     <published>2026-12-21T12:00:00Z</published>
     <updated>2026-12-21T12:00:00Z</updated>
     <summary>A card, Social Security or tax ID number written right next to another number, with only a space or a dash between them, is now found and masked. Before, the check could miss it. No detector finds everything, so read the masked text before you send it.</summary>
@@ -168,9 +328,9 @@
     <summary>The sound engine restarts by itself after a failed start, after sleep or when the output device changes, and the menu shows one line while it recovers. A burst of output changes now rebuilds the engine once. Settings shows the output delay your sound device reports. Mechvibes import handles keypad keys, F13 to F20 and the extended navigation keys, and zero-padded release codes no longer collide ...</summary>
   </entry>
   <entry>
-    <title>Update: Outbound Veil 1.9.0</title>
+    <title>Update: Penpause 1.9.0</title>
     <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-12-09-outbound-veil-1-9-0</id>
+    <id>https://purplelink.llc/changelog/#2026-12-09-penpause-1-9-0</id>
     <published>2026-12-09T12:00:00Z</published>
     <updated>2026-12-09T12:00:00Z</updated>
     <summary>A new Your words tab in Settings lets you add or paste your own words and phrases, such as a client name, a project code name or a case number. ID patterns work too: # stands for one digit and @ for one letter, so S####### finds S1234567. Your words are flagged in every checked app, replaced with a placeholder by Redact All, put back by Put Originals Back and counted in History. The list stays on ...</summary>
@@ -256,12 +416,12 @@
     <summary>Your ORCID iD is printed as a link to orcid.org in PDF and Word CVs. The one-page CV now includes Other Information, such as languages and citizenship, and non-English CVs translate that heading and its labels. Settings has a Get beta updates switch, off by default, and the app is about 5 MB smaller. Vitae</summary>
   </entry>
   <entry>
-    <title>Update: Outbound Veil 1.8.0</title>
+    <title>Update: Penpause 1.8.0</title>
     <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-25-outbound-veil-1-8-0</id>
+    <id>https://purplelink.llc/changelog/#2026-11-25-penpause-1-8-0</id>
     <published>2026-11-25T12:00:00Z</published>
     <updated>2026-11-25T12:00:00Z</updated>
-    <summary>Settings has a History tab that shows how many details Outbound Veil caught this week and over the last 30 days, by kind and by what you did with each. The menu bar has a This week count. Only the counts are kept, on your Mac, for 90 days, and no text is stored. You can turn the tally off or clear it. Outbound Veil</summary>
+    <summary>Settings has a History tab that shows how many details Penpause caught this week and over the last 30 days, by kind and by what you did with each. The menu bar has a This week count. Only the counts are kept, on your Mac, for 90 days, and no text is stored. You can turn the tally off or clear it. Penpause</summary>
   </entry>
   <entry>
     <title>Update: Keyfeel 1.10.0</title>
@@ -312,12 +472,12 @@
     <summary>Settings &gt; General has a Get beta updates switch, off by default. German and Japanese labels for the navigation keys are tidied, and the download is about 0.6 MB smaller. Keyfeel</summary>
   </entry>
   <entry>
-    <title>Update: Outbound Veil 1.7.0</title>
+    <title>Update: Penpause 1.7.0</title>
     <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-18-outbound-veil-1-7-0</id>
+    <id>https://purplelink.llc/changelog/#2026-11-18-penpause-1-7-0</id>
     <published>2026-11-18T12:00:00Z</published>
     <updated>2026-11-18T12:00:00Z</updated>
-    <summary>Settings &gt; General has a Get beta updates switch, off by default. You get the regular updates either way. Outbound Veil</summary>
+    <summary>Settings &gt; General has a Get beta updates switch, off by default. You get the regular updates either way. Penpause</summary>
   </entry>
   <entry>
     <title>Update: ModernTex 3.3.0</title>
@@ -326,165 +486,5 @@
     <published>2026-11-16T12:00:00Z</published>
     <updated>2026-11-16T12:00:00Z</updated>
     <summary>A table editor. Click the + in the gutter at the start of a tabular, tabularx or longtable, or choose Edit &gt; Edit Table at Cursor. The table is drawn to your document's line width, column edges resize as you drag, and on release the widths are written as p{} columns. Cells, rows and columns can be edited; rules, \multicolumn and captions stay as they were, and Apply is one step to undo. The ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.2.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-15-moderntex-3-2-1</id>
-    <published>2026-11-15T12:00:00Z</published>
-    <updated>2026-11-15T12:00:00Z</updated>
-    <summary>A new Get beta updates switch in Settings &gt; General, off by default, for receiving early builds before a regular release. Read aloud is easier to pause and leave: typing or Space in the editor pauses it, Control-Command-R resumes from the same sentence, and Esc or the X on the bar ends it. ModernTex</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.2</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-14-moderntex-3-2</id>
-    <published>2026-11-14T12:00:00Z</published>
-    <updated>2026-11-14T12:00:00Z</updated>
-    <summary>Read aloud can now use Qwen3-TTS, a more natural voice that runs entirely on your Mac. It is an optional download of about 2 GB, made only when you choose it in Settings &gt; Readability, and it needs an Apple silicon Mac. It has seven speakers, and ModernTex reads a test sentence before counting it as installed. Read aloud now follows your cursor, starts sooner, and has a scrubber with a tick at ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.1.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-14-moderntex-3-1-1</id>
-    <published>2026-11-14T12:00:00Z</published>
-    <updated>2026-11-14T12:00:00Z</updated>
-    <summary>The single arrows in the read-aloud bar now move one sentence and the double arrows one paragraph. If Kokoro stops responding, the system voice takes over from the same sentence after 45 seconds. Damaged Kokoro downloads are caught and offered again, removing Kokoro mid-sentence no longer cuts the reading off, and a reading resumed after a long pause no longer fails. ModernTex</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-14-moderntex-3-1</id>
-    <published>2026-11-14T12:00:00Z</published>
-    <updated>2026-11-14T12:00:00Z</updated>
-    <summary>Read aloud can now use Kokoro, an open voice model (Apache 2.0) that runs on your Mac and sounds closer to a person reading than most system voices. It is a free 135 MB download, made only when you click Download in Settings &gt; Readability, and it needs an Apple silicon Mac. The read-aloud bar has a voice menu with the system voice and eleven Kokoro voices. If Kokoro cannot read, the system voice ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.0.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-13-moderntex-3-0-1</id>
-    <published>2026-11-13T12:00:00Z</published>
-    <updated>2026-11-13T12:00:00Z</updated>
-    <summary>The toolbar shows the project and root file names in full again. The Read Aloud button added in 3.0 made the toolbar switch to its icons-only layout at more window sizes, and that layout also shortened both names even when there was room for them; it now shortens them only in a window too narrow to fit them. ModernTex</summary>
-  </entry>
-  <entry>
-    <title>Update: Tapefolio 1.5.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-13-tapefolio-1-5-0</id>
-    <published>2026-11-13T12:00:00Z</published>
-    <updated>2026-11-13T12:00:00Z</updated>
-    <summary>Tapefolio can transcribe several files at once. It works through them one after another, shows progress for each file, and lets you cancel one without stopping the rest. SRT and WebVTT captions now use short lines that are easier to read. Japanese and Chinese captions wrap by character and word with no spaces added between words, Korean lines are 16 characters long, and the export picker label ...</summary>
-  </entry>
-  <entry>
-    <title>Update: Keyfeel 1.8.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-13-keyfeel-1-8-0</id>
-    <published>2026-11-13T12:00:00Z</published>
-    <updated>2026-11-13T12:00:00Z</updated>
-    <summary>Choose which keys make a sound: Settings can silence modifier keys, function keys, or arrows and navigation keys separately. The Sounds tab shows where the chosen sound comes from: who recorded it, the source and licence, or that it was synthesized or imported by you. Keyfeel remembers the volume for each output device, so headphones and speakers keep their own levels. Keyfeel</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.8.4</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-12-moderntex-2-8-4</id>
-    <published>2026-11-12T12:00:00Z</published>
-    <updated>2026-11-12T12:00:00Z</updated>
-    <summary>On macOS 27, typos further down a long document are underlined again after you edit it. macOS reports the position of each misspelled word in a different way after an edit, and ModernTex 2.8.1 to 2.8.3 misread it, so it checked the wrong part of the file and hid the mark. Entering or leaving Zen mode also keeps your place now: the line you were on stays at the same height on screen instead of ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.8.3</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-12-moderntex-2-8-3</id>
-    <published>2026-11-12T12:00:00Z</published>
-    <updated>2026-11-12T12:00:00Z</updated>
-    <summary>Spell check no longer goes quiet after \begin{document} on newer macOS versions. macOS can ask about several words at once, and a command among them made ModernTex skip the whole group; each word is now judged on its own, so commands stay unmarked and the typos beside them are underlined.</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.8.2</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-12-moderntex-2-8-2</id>
-    <published>2026-11-12T12:00:00Z</published>
-    <updated>2026-11-12T12:00:00Z</updated>
-    <summary>An unclosed \[, \( or maths environment no longer turns off spell check for everything after it: checking resumes at the next blank line. Verbatim and lstlisting blocks stop at the next section heading, subequations is no longer read as maths, and \label and \ref keys inside % comments are no longer marked.</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.8.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-12-moderntex-2-8-1</id>
-    <published>2026-11-12T12:00:00Z</published>
-    <updated>2026-11-12T12:00:00Z</updated>
-    <summary>Spell check no longer underlines maths commands such as \infty or \mathcal, or \label keys, and inline maths inside a % comment is skipped. The app icon is now the plum M with an underline, without the paper sheets, so it reads at small Dock sizes; the previous icon stays in Settings &gt; Appearance &gt; App icon as Classic.</summary>
-  </entry>
-  <entry>
-    <title>Update: Outbound Veil 1.6.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-11-outbound-veil-1-6-0</id>
-    <published>2026-11-11T12:00:00Z</published>
-    <updated>2026-11-11T12:00:00Z</updated>
-    <summary>Settings has a What to check tab with a switch for each kind of detail, and changing one checks the field again. Passwords now get their own Password label instead of Secret key, and your settings carry over. More secrets are found: cut-off private keys, PGP keys, encrypted web tokens, MariaDB and AMQP connection strings, and a token inside a web address. Outbound Veil</summary>
-  </entry>
-  <entry>
-    <title>Update: Panely 1.2.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-11-panely-1-2-1</id>
-    <published>2026-11-11T12:00:00Z</published>
-    <updated>2026-11-11T12:00:00Z</updated>
-    <summary>A new app icon in the macOS 26 style, for both light and dark appearance. Panely</summary>
-  </entry>
-  <entry>
-    <title>Update: Buddy 0.13.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-11-buddy-0-13-0</id>
-    <published>2026-11-11T12:00:00Z</published>
-    <updated>2026-11-11T12:00:00Z</updated>
-    <summary>The Connect or Update banner comes back when the hook stops working, and an old hook is refreshed on its own after an app update. Buddy warns when Accessibility permission is lost and Auto or Continue cannot type, says when no chat file can be read, and says when a chat link could not open the chat. Settings has a Status section showing the hook, the last event, Accessibility and exact usage ...</summary>
-  </entry>
-  <entry>
-    <title>Update: Tapefolio 1.4.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-11-tapefolio-1-4-0</id>
-    <published>2026-11-11T12:00:00Z</published>
-    <updated>2026-11-11T12:00:00Z</updated>
-    <summary>Search Library (Shift-Command-L) searches every saved transcript at once and lists the best matches first; a click opens the transcript at that moment. It can also find words close in meaning, so doctor finds physician, using Apple's English word list on the Mac, with nothing downloaded or indexed. The dictation word list can be exported and imported as JSON, CSV or tab-separated text to share ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.8.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-11-moderntex-2-8-0</id>
-    <published>2026-11-11T12:00:00Z</published>
-    <updated>2026-11-11T12:00:00Z</updated>
-    <summary>Paste an image into a .tex file and it is saved to the figures folder with a figure block at the caret. \ref and \cite keys that nothing defines get a dotted line as you type, with a "Did you mean" suggestion. Spell check no longer marks commands, reference keys, option lists or maths. New TeXstudio-like and TeXShop-like themes, light and dark. An optional setting draws citations as small ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.7.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-10-moderntex-2-7-1</id>
-    <published>2026-11-10T12:00:00Z</published>
-    <updated>2026-11-10T12:00:00Z</updated>
-    <summary>Compile builds the file you have open: a complete document with its own \documentclass compiles itself, rather than a chosen or detected root beside it, which helps folders of drafts. Chapters still compile through the root. Fix with AI reads the file and log of the build that failed, and says so plainly when there is no log yet. ModernTex</summary>
-  </entry>
-  <entry>
-    <title>Update: Legroom 1.13.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-10-legroom-1-13-1</id>
-    <published>2026-11-10T12:00:00Z</published>
-    <updated>2026-11-10T12:00:00Z</updated>
-    <summary>Fixed: on macOS 27 the menu bar panel opened but ignored every click, so no button in it did anything. This began with the drop ring in 1.11.0, which started watching for drags too early in launch. The drop ring now starts once launch is over, and the panel takes clicks again.</summary>
-  </entry>
-  <entry>
-    <title>Update: Legroom 1.13.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-10-legroom-1-13-0</id>
-    <published>2026-11-10T12:00:00Z</published>
-    <updated>2026-11-10T12:00:00Z</updated>
-    <summary>New rule action: Compress in place. Files keep their names and places and open as before, while macOS stores them compressed. Legroom reads every file back and compares it byte for byte after compressing it, and puts the original back if anything differs. Open, hard-linked, cloned, sparse and already compressed files are left alone. APFS disks only; the rule still shows its preview and waits for ...</summary>
-  </entry>
-  <entry>
-    <title>Update: Legroom 1.12.2</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-10-legroom-1-12-2</id>
-    <published>2026-11-10T12:00:00Z</published>
-    <updated>2026-11-10T12:00:00Z</updated>
-    <summary>The trial-ended notice is now an ordinary window. Before, it could open under the menu and leave the menu's options unresponsive. If macOS cannot read the trial record in the Keychain on the first launch, the seven-day trial now starts anyway instead of showing that it has ended.</summary>
   </entry>
 </feed>

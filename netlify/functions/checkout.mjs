@@ -117,7 +117,7 @@ const REFUND_TEXT = {
   // The annual Paper Review plan. Mirrors the "Refunds." sentence of its /terms/ auto-renewal section.
   "paper-review-annual": "Renews at $79 a year on the same date until you cancel. Cancel in one click from any plan email. We email you 30 and 7 days before each renewal. Unused reviews end with the year; cancelling stops the next charge and is not a refund for the current year.",
   "vitae": `${REFUND_EMAIL} the full $24.99 to the original payment method. You don't need to give a reason. A refunded purchase's license key is no longer licensed for use.`,
-  "app-suite": `${REFUND_EMAIL} the full amount you paid to the original payment method. You don't need to give a reason. A refunded Suite's download links stop working, and its ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper license keys and its Vitae license key are no longer licensed for use.`,
+  "app-suite": `${REFUND_EMAIL} the full amount you paid to the original payment method. You don't need to give a reason. A refunded Suite's download links stop working, and its ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper license keys and its Vitae license key are no longer licensed for use.`,
 };
 
 // Tax line beside the Pay button (Ben, 2026-12-19, "explain the tax line"). Prices are tax-inclusive since the new
@@ -202,11 +202,11 @@ export const PRODUCT_CATALOG = {
   // ModernTex for labs and departments: 5 or more seats, one license key per seat, priced by seat count in
   // netlify/lib/seats.mjs (never from the client). The same delivery page as a single copy; it lists every key.
   "moderntex-seats":         { seats: true, name: "ModernTex for macOS, license seats", successPath: "/moderntex/success/" },
-  // Outbound Veil for macOS: $29.99 one-time (price set in the Stripe Price that
-  // STRIPE_PRICE_OUTBOUND_VEIL points at; keep it equal to the copy on /outbound-veil/).
+  // Penpause for macOS: $29.99 one-time (price set in the Stripe Price that
+  // STRIPE_PRICE_OUTBOUND_VEIL points at; keep it equal to the copy on /penpause/).
   // Delivery is the session-gated DMG from the outbound-veil-files Blobs store; see
   // outbound-veil-download.mjs.
-  "outbound-veil":           { envKey: "STRIPE_PRICE_OUTBOUND_VEIL",           successPath: "/outbound-veil/success/" },
+  "outbound-veil":           { envKey: "STRIPE_PRICE_OUTBOUND_VEIL",           successPath: "/penpause/success/" },
   // Legroom for macOS: $9.99 one-time (price set in the Stripe Price that
   // STRIPE_PRICE_LEGROOM points at; keep it equal to the copy on /legroom/).
   // Delivery is the session-gated DMG from the legroom-files Blobs store; see
@@ -248,13 +248,13 @@ export const PRODUCT_CATALOG = {
   // Delivery is the session-gated DMG from the panely-files / summonly-files Blobs stores. Pages: /panely/ and /summonly/.
   "panely":                { amount: 999, name: "Panely for macOS", successPath: "/panely/success/" },
   "summonly":                { amount: 999, name: "Summonly for macOS", successPath: "/summonly/success/" },
-  // Purplelink Mac Suite: ModernTex + Outbound Veil + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae for life,
+  // Purplelink Mac Suite: ModernTex + Penpause + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae for life,
   // $99.99 one-time since 2026-11-27, when ModernPaper joined (was $59.99 until then, $54.99 until 2026-10-12 and $54 until 2026-10-07; $49 with four apps, $39 before Legroom; Tapefolio
   // joined 2026-10-09 at the same price, Panely and Summonly joined 2026-10-12 and Née at launch, Lenses joined 2026-11-06, all at $59.99). Priced inline (no Stripe
-  // Price to create). One session unlocks all eleven: the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and
+  // Price to create). One session unlocks all eleven: the ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and
   // ModernPaper download functions accept it, and vitae-license.mjs signs a 100-year Vitae key from it. See
   // docs/products/app-suite.md.
-  "app-suite":               { amount: 9999, name: "Purplelink Mac Suite: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life", successPath: "/suite/success/" },
+  "app-suite":               { amount: 9999, name: "Purplelink Mac Suite: ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life", successPath: "/suite/success/" },
   // Custom bundles of the Mac Suite: any 2 parts for 20% off their combined price, any 3 for 30%, 4 to 10 for 30% capped at the Suite price (netlify/lib/bundles.mjs), whichever parts
   // are chosen. The client sends only `apps`; the amount is computed per request from netlify/lib/bundles.mjs
   // (bundleCents), so these entries carry no fixed `amount`. Delivery reuses /suite/success/ and the per-app

@@ -6,8 +6,7 @@ import re
 BANNED = [
     (r"hand[- ]?(drawn|painted|made art)", "never describe the art as hand-made"),
     (r"pixel[- ]?art", "the art is not pixel art"),
-    (r"\bsteam\b", "no Steam mention until the store page is live and approved"),
-    (r"wish ?list", "no wishlist ask until the store page is live and approved"),
+    (r"wish ?list|coming soon|coming to steam", "the game is out on Steam since 2026-12-25"),
     (r"#RF\b", "the hashtag is #RubbleFront"),
     (r"—", "no em dashes"),
     (r"\$4\.99|unlock|iphone|\bios\b|app store", "do not mention the iPhone version or its unlock"),
@@ -23,15 +22,15 @@ def lint(text: str) -> list[str]:
     if EMOJI.search(text):
         errs.append("no emoji")
     for m in DATE.finditer(text):
-        if m.group(0).lower() != "spring 2027" and "spring 2027" not in text[max(0, m.start() - 7):m.end()].lower():
-            errs.append(f"date {m.group(0)!r}: only 'Spring 2027' may appear")
+        errs.append(f"date {m.group(0)!r}: the game is out, so posts carry no dates")
     return errs
 
 
 if __name__ == "__main__":
     tests = {
-        "Free demo, link in bio. Full game Spring 2027.": [],
-        "Wishlist on Steam": ["steam", "wishlist"],
+        "Free demo, link in bio. Out now on Steam in Early Access.": [],
+        "Full game Spring 2027": ["date"],
+        "Wishlist on Steam": ["wishlist"],
         "Out in March 2027": ["date"],
         "hand-drawn tanks": ["hand"],
         "Coming 2026 — soon": ["date", "em"],

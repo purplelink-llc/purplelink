@@ -273,6 +273,63 @@ class Replay(T.Base):
         self.assertTrue(o._ready("other", self.fresh("other", it["id"])))
         self.assertEqual(o._wait_spec("other", it)["kind"], "file")
 
+    def test_a_named_folder_ignores_the_offices_own_files(self):
+        o, d = self.o, self.home / "other"
+        d.mkdir(parents=True, exist_ok=True)
+        it = self.item("other", f"Reconcile once the export is in `{d}/`")
+        self.assertEqual(o._wait_spec("other", it)["paths"], [f"{d}/"])
+        self.age("other", it["id"], 3600)                             # the backlog file itself is newer than the check
+        (d / "notes.md").write_text("checked, nothing yet")
+        self.assertFalse(o._ready("other", self.fresh("other", it["id"])))
+        waiting = self.fresh("other", it["id"])
+        o._wait_unchanged("other", waiting, "the export")              # the baseline is taken
+        o.backlog_put("other", dict(waiting, wait=int(time.time() - 3600)))
+        o._backlog_write("other", [dict(waiting, wait=int(time.time() - 3600))])
+        (d / "notes.md").write_text("checked again")
+        self.assertFalse(o._ready("other", self.fresh("other", it["id"])))
+        (d / "export.csv").write_text("a,b")                           # what it waits for
+        self.assertTrue(o._ready("other", self.fresh("other", it["id"])))
+
+    def test_a_file_that_keeps_changing_wakes_once_a_day_after_five_empty_checks(self):
+        spec = {"kind": "ben", "at": None, "ben": True, "roles": [], "paths": ["x.csv"], "words": []}
+        t0 = 1_800_000_000.0
+        it = {"text": "x", "wait": t0, "wn": "4"}
+        self.assertTrue(qt.ready(spec, it, t0 + qt.FILE_GAP_S, True))
+        it["wn"] = "5"
+        self.assertFalse(qt.ready(spec, it, t0 + 23 * 3600, True))
+        self.assertTrue(qt.ready(spec, it, t0 + 24 * 3600, True))
+        self.assertTrue(qt.ready(spec, dict(it, woke="1"), t0 + 60))   # Ben's message still wakes it at once
+
+    def test_only_a_workers_own_old_items_are_archived_and_they_come_back(self):
+        o, day = self.o, 86400
+        old = time.time() - 15 * day
+        rows = [("n1", "next", "Tidy the map", old), ("n2", "next", "Tidy the door", time.time() - 13 * day),
+                ("b1", "backlog", "Ben asked for this", old), ("t1", "trigger", "CI failed on a branch", old),
+                ("h1", "handoff", "Mika sent this", old), ("n3", "next", "Read the numbers on or after 2099-01-22", old),
+                ("n4", "next", "Write it once the audit closes", old)]
+        o._backlog_write("other", [{"id": i, "src": s, "text": x, "t": t} for i, s, x, t in rows])
+        ids = lambda: [x["id"] for x in o.backlog("other")]
+        self.assertEqual(o.archive_tick(), 2)
+        self.assertEqual(ids(), ["n2", "b1", "t1", "h1", "n3"])
+        self.assertEqual(o.archive_tick(), 0)
+        self.assertIn("other n1: Tidy the map", o.digest_tick(force=True))
+        self.assertEqual(o.backlog_restore("other", "n4"), {"restored": "n4"})
+        self.assertEqual(ids()[-1], "n4")
+        o.backlog_restore("other", "n4")                              # twice adds it once
+        self.assertEqual(ids().count("n4"), 1)
+        self.assertEqual(o.archive_tick(), 0)                         # restored: its 14 days start again
+        with self.assertRaises(KeyError):
+            o.backlog_restore("other", "nope")
+        o.cfg["archive_days"] = 0
+        o._backlog_write("other", [{"id": "n9", "src": "next", "text": "Old", "t": old}])
+        self.assertEqual(o.archive_tick(), 0)
+
+    def test_goals_reach_a_self_start_only_when_ben_wrote_them(self):
+        self.assertEqual(self.o._goals(), "")
+        (self.home / "goals.md").write_text("1. Ship the map\n")
+        self.assertIn("1. Ship the map", self.o._goals())
+        self.assertIn("GOAL:", self.o._goals())
+
     def test_switch_off_keeps_the_legacy_wakes(self):
         o = self.o
         o.cfg["wait_structured"] = False

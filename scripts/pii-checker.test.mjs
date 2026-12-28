@@ -1,7 +1,7 @@
 // Tests for site/tools/pii-checker/pii-checker-core.js.
 // Run: node --test scripts/pii-checker.test.mjs
 //
-// The cases for the ported rules follow Outbound Veil's own tests (Tests/OutboundVeilTests/RulesTests.swift and
+// The cases for the ported rules follow Penpause's own tests (Tests/OutboundVeilTests/RulesTests.swift and
 // NoiseFilterTests.swift) so the page and the app agree. Every value here is invented. The phone cases are new:
 // the app finds phone numbers with its model, so there is no app test to follow.
 import test from "node:test";

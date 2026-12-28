@@ -1,5 +1,5 @@
 /**
- * Netlify Function — Outbound Veil delivery. Two doors, one private Blobs store.
+ * Netlify Function — Penpause delivery. Two doors, one private Blobs store.
  *
  *   Purchase (browser, after Stripe Checkout):
  *     GET /.netlify/functions/outbound-veil-download?session_id=cs_…            -> JSON {files:[…]}
@@ -25,7 +25,7 @@
  *     anything the app itself calls.
  *
  * The DMGs and appcast are NOT part of the published site. They live only in the
- * private `outbound-veil-files` Blobs store (scripts/publish-release.sh in the Outbound Veil repo
+ * private `outbound-veil-files` Blobs store (scripts/publish-release.sh in the Penpause repo
  * uploads them). Responses stream straight from Blobs, which keeps a 13 MB disk
  * image clear of the 6 MB buffered-response limit. Each served `update=<dmg>` also
  * increments a plain counter in the `outbound-veil-stats` store (see `stats=1` above) —
@@ -213,7 +213,7 @@ async function handleRequest(request) {
     const current = !!expected && timingSafeEqual(presented, expected);
     const old = !wantsStats && !!legacy && timingSafeEqual(presented, legacy);
     if (!current && !old) {
-      return json(403, { error: "forbidden", detail: "Updates are delivered inside Outbound Veil." });
+      return json(403, { error: "forbidden", detail: "Updates are delivered inside Penpause." });
     }
     if (wantsFeed) return serveFeed(store);
     if (wantsStats) {
@@ -249,7 +249,7 @@ async function handleRequest(request) {
       product: PRODUCT_KEY,
       files: [{
         key: latest,
-        label: `Outbound Veil ${version} for macOS (disk image)`,
+        label: `Penpause ${version} for macOS (disk image)`,
         url: `/.netlify/functions/outbound-veil-download?session_id=${encodeURIComponent(sessionId)}&file=${encodeURIComponent(latest)}`,
       }],
     });

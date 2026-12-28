@@ -241,7 +241,7 @@ class ByDay(unittest.TestCase):
 
 class Block(unittest.TestCase):
     def setUp(self):
-        for name, repl in (("photo_sale_rows", lambda: []), ("photo_balance_rows", lambda listed, marketplace=None: []),
+        for name, repl in (("photo_sale_rows", lambda: []), ("photo_balance_rows", lambda listed, marketplace=None, status=None: []),
                            ("photo_totals_only_note", lambda listed: "")):
             p = mock.patch.object(td, name, repl)
             p.start()

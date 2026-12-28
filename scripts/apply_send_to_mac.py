@@ -33,7 +33,7 @@ SCRIPT = '<script src="/send-to-mac.js"></script>'
 PAGES = {
     "moderntex/index.html": ("moderntex", "ModernTex", "/.netlify/functions/moderntex-download?trial=1"),
     "legroom/index.html": ("legroom", "Legroom", "/.netlify/functions/legroom-download?trial=1"),
-    "outbound-veil/index.html": ("outbound-veil", "Outbound Veil", "/.netlify/functions/outbound-veil-download?trial=1"),
+    "penpause/index.html": ("outbound-veil", "Penpause", "/.netlify/functions/outbound-veil-download?trial=1"),
     "nee/index.html": ("nee", "Née", "/.netlify/functions/nee-download?trial=1"),
 }
 

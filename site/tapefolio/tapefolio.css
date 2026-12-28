@@ -13,25 +13,62 @@
 [data-tf-pre-only][hidden] { display: none !important; }
 .product-status-soon { color: var(--muted); }
 
-/* The hero is the app icon beside the copy, like the other app pages (.app-hero is two columns, and one on a phone).
-   A picture goes in a <figure class="app-hero-window tf-hero-window"> after .app-hero-copy and takes a row of its own
-   (see docs/products/tapefolio.md). */
-.tf-hero:has(.tf-hero-window) .tf-hero-window { grid-column: 1 / -1; }
-@media (min-width: 1100px) {
-  /* Wide enough for the icon, the copy and the picture side by side. */
-  .tf-hero:has(.tf-hero-window) { grid-template-columns: auto minmax(0, 5fr) minmax(0, 6fr); }
-  .tf-hero:has(.tf-hero-window) .tf-hero-window { grid-column: auto; }
+/* Hero: the headline is a sentence, so the icon sits beside the name and the picture gets the wider column. */
+.tf-hero { padding-top: clamp(20px, 3vw, 40px); gap: clamp(28px, 4vw, 56px); }
+.tf-hero .app-hero-copy { max-width: 620px; }
+.tf-icon { width: 44px; height: 44px; border-radius: 10px; }
+.tf-brand { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; color: var(--ink); }
+.tf-headline { font-size: clamp(2.1rem, 3.7vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+.tf-hero .app-hero-tagline { margin-bottom: 24px; }
+.tf-hero .buy-assurance { margin-top: 12px; max-width: 56ch; }
+.tf-hero .tool-status { margin: 0; min-height: 0; }
+.tf-hero .tool-status:not(:empty) { margin-top: 12px; }
+.tf-hero-window { margin: 0; min-width: 0; }
+.tf-hero-window figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); max-width: 60ch; }
+/* The shared .app-hero-window rules expect an icon column before the text. This hero has no such column. */
+.app-hero.tf-hero:has(.tf-hero-window) { grid-template-columns: minmax(0, 1fr); }
+.app-hero.tf-hero:has(.tf-hero-window) .tf-hero-window { grid-column: auto; max-width: 820px; }
+.tf-hero .tf-hero-window .frame-soft { transform: none; }
+@media (min-width: 1000px) {
+  .app-hero.tf-hero:has(.tf-hero-window) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; }
+  .app-hero.tf-hero:has(.tf-hero-window) .tf-hero-window { max-width: none; }
 }
-.tf-hero-window { margin: 0; }
-.tf-hero-window .frame-soft { max-width: 760px; margin-inline: auto; }
-.tf-hero-window figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+/* On phones the picture comes right after the buttons. The figure holds no link or field. */
+@media (max-width: 720px) {
+  .app-hero.tf-hero:has(.tf-hero-window) { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .tf-hero .app-hero-copy { display: contents; }
+  .tf-hero .tf-hero-window { order: 1; margin: 24px 0; }
+  .tf-hero .buy-bundle, .tf-hero .hero-fine { order: 2; }
+}
 
-/* Screenshots, when there are some: <section class="screenshots-section"> with a .tf-shots grid of
-   <figure class="tf-shot"> holding an <img> with width, height and alt text, and a <figcaption>. */
-.tf-shots { display: grid; gap: clamp(20px, 3vw, 32px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.tf-section { padding: clamp(48px, 7vw, 88px) clamp(24px, 6vw, 80px); border-bottom: 1px solid var(--line); }
+.tf-section h2 { font-family: var(--font-display); font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 24px; text-wrap: balance; }
+.tf-lede { margin: 0; max-width: 68ch; }
+.tf-list + .tf-lede { margin-top: 16px; }
+
+/* The four steps: text beside the real window. */
+.tf-uses { list-style: none; margin: 36px 0 0; padding: 0; display: grid; gap: clamp(40px, 5vw, 64px); max-width: 1160px; }
+.tf-use { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.tf-use > * { min-width: 0; }
+.tf-use h3 { margin: 0 0 8px; font-size: 1.25rem; }
+.tf-use p { margin: 0; color: var(--muted); max-width: 52ch; }
+.tf-use .flair-compare { margin: 0; }
+@media (max-width: 760px) { .tf-use { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
 .tf-shot { margin: 0; display: grid; gap: 10px; align-content: start; }
 .tf-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
-.tf-shot figcaption { color: var(--muted); font-size: 0.9rem; max-width: 56ch; }
+.tf-shot figcaption, .tf-use .flair-compare figcaption { color: var(--muted); font-size: 0.85rem; max-width: 60ch; }
+
+.tf-facts { margin: 0; max-width: 1000px; display: grid; gap: 28px clamp(28px, 4vw, 56px); }
+@media (min-width: 700px) { .tf-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tf-facts dt { font-weight: 700; color: var(--ink); }
+.tf-facts dd { margin: 6px 0 0; color: var(--muted); }
+
+/* Folded reference: the long tables open on demand. */
+.tf-reference { border-block: 1px solid var(--line); max-width: 1000px; margin-top: 32px; }
+.tf-reference summary { cursor: pointer; font-weight: 700; padding-block: 12px; color: var(--ink); }
+.tf-reference summary:hover { color: var(--purple); }
+.tf-reference .tf-note { margin-block: 14px; }
+.tf-reference + .tf-note { margin-top: 20px; }
 
 /* Measured results and download sizes: plain tables, numbers aligned. */
 .tf-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -45,3 +82,4 @@
 
 /* Before/after of the codes: on a phone keep the transcript column, where the codes are. */
 .tf-compare { --compare-focus: 75% 50%; }
+.tf-use .flair-compare figcaption { text-align: left; margin-inline: 0; }

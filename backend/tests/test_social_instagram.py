@@ -577,6 +577,8 @@ def test_setup_stores_nothing_for_a_rejected_or_wrong_token(env, monkeypatch, ca
 def test_app_tags_cover_latex_errors_and_tools():
     assert cap.app_tags_for_link("https://purplelink.llc/latex-errors/missing-dollar-inserted/") == ["latex"]
     assert cap.app_tags_for_link("https://purplelink.llc/tools/paper-review/") == ["academicwriting"]
+    assert cap.app_tags_for_link("https://purplelink.llc/penpause/") == ["dataprivacy"]
+    assert cap.app_tags_for_link("https://purplelink.llc/outbound-veil/") == ["dataprivacy"]   # posts from before the rename
 
 
 # ---------------------------------------------------------------- carousels (comparison guides)
