@@ -106,7 +106,7 @@
       "name": "Can I delete Claude's vm_bundles folder?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "You can. Claude's menu may offer Delete Cowork VM Bundle and Restart under Help, then Troubleshooting, which deletes files kept only inside the virtual machine. Deleting the folder by hand is a user workaround, and I found no Anthropic page that recommends it. Claude can download the bundle again. Therefore, the space may not stay free. Try the app's cleanup controls first, though they may not make the folder much smaller."
+        "text": "You can. Claude's menu may offer Delete Cowork VM Bundle and Restart under Help, then Troubleshooting, which deletes files kept only inside the virtual machine. Deleting the folder by hand is a user workaround, and I found no Anthropic page that recommends it. The space may not stay free because Claude can download the bundle again. Try the app's cleanup controls first, though they may not make the folder much smaller."
       }
     }
   ]
@@ -178,7 +178,7 @@
         <p>Most of that is one file. <code>rootfs.img</code>, the machine&#x27;s system disk, took 10.35 GB. <code>rootfs.img.zst</code>, a compressed copy, took 1.66 GB. <code>sessiondata.img</code>, which contains working files from your sessions, took 0.02 GB.</p>
         <p>Start with Claude&#x27;s own controls. Help, then Troubleshooting, then Free Up Cowork Disk Space (if your menu has it) clears caches and can delete old sessions&#x27; working files. Storage, in the app&#x27;s settings, shows the space Claude uses and removes inactive tasks and sessions (<a href="https://claude.com/docs/cowork/changelog" rel="noopener">Anthropic&#x27;s release notes</a>). Read each box before you agree, because deleted files do not come back. I have not run either one, and I would not count on a much smaller folder. <a href="https://daehnhardt.com/blog/2026/12/18/claude-cowork-disk-full-how-to-fix/" rel="noopener">One writer used the menu</a>, which reported freeing 163 MB of caches and 2.4 GB of older files, and <code>sessiondata.img</code> still took 9.9 GiB on the Mac afterward.</p>
         <p>The same menu may also have Delete Cowork VM Bundle and Restart. I have not run it. Its warning, which I read in the app&#x27;s code, says it stops running Cowork tasks, deletes the bundle and restarts Claude. Files kept only inside the virtual machine are deleted for every account used in the app, you cannot undo it, and the bundle downloads again the next time you use Cowork.</p>
-        <p>Deleting the folder by hand is a user workaround. I found no Anthropic page that recommends it. <a href="https://github.com/anthropics/claude-code/issues/22543" rel="noopener">People on GitHub report</a> that Claude downloads or unpacks it again, sometimes the next time it opens. Therefore, the space may not stay free. If you try it, quit Claude first and expect to lose any session files kept inside. I have not deleted mine.</p>
+        <p>Deleting the folder by hand is a user workaround. I found no Anthropic page that recommends it. <a href="https://github.com/anthropics/claude-code/issues/22543" rel="noopener">People on GitHub report</a> that Claude downloads or unpacks it again, sometimes the next time it opens, which means the space may not stay free. If you try it, quit Claude first and expect to lose any session files kept inside. I have not deleted mine.</p>
         <p>The app also has a Reinstall workspace prompt, which says it deletes the workspace and downloads it again while keeping your chats and task files. Because it downloads the workspace again, it will not free the space for good.</p>
         <p>To measure yours, run <code>du -sh ~/Library/Application\ Support/Claude/vm_bundles</code> in Terminal. The command only reads. It will show about 11G for the 12.1 GB above.</p>
 
@@ -203,7 +203,7 @@
         <h3>Do local models take much space?</h3>
         <p>They can. On this Mac Ollama and Hugging Face were empty, so I measured nothing. A single model download is commonly several gigabytes, and ollama list and huggingface-cli scan-cache show what yours hold. For Ollama, du -sh ~/.ollama/models also counts copies the list leaves out.</p>
         <h3>Can I delete Claude&#x27;s vm_bundles folder?</h3>
-        <p>You can. Claude&#x27;s menu may offer Delete Cowork VM Bundle and Restart under Help, then Troubleshooting, which deletes files kept only inside the virtual machine. Deleting the folder by hand is a user workaround, and I found no Anthropic page that recommends it. Claude can download the bundle again. Therefore, the space may not stay free. Try the app&#x27;s cleanup controls first, though they may not make the folder much smaller.</p>
+        <p>You can. Claude&#x27;s menu may offer Delete Cowork VM Bundle and Restart under Help, then Troubleshooting, which deletes files kept only inside the virtual machine. Deleting the folder by hand is a user workaround, and I found no Anthropic page that recommends it. The space may not stay free because Claude can download the bundle again. Try the app&#x27;s cleanup controls first, though they may not make the folder much smaller.</p>
 
         <h2>Related guides</h2>
         <ul>
