@@ -49,6 +49,7 @@
 # Usage: home-backup-cloud.sh /path/to/snapshot-dir
 # Test overrides (nothing else reads them): HB_STAGE, HB_DESTS (colon-separated folders), HB_CLAUDE_ROOT,
 # HB_NO_PRUNE=1 (send, delete nothing older), HB_MODE=full|delta, HB_DISK_FREE_KB, HB_PART_BYTES, HB_SPACE_WAIT_S,
+# HB_FULL_MIN_FREE_GB, HB_STAGE_FREE_MB (pretend the staging drive has this much free),
 # HB_EVICT_LOG (with HB_DESTS: file that lists what would be freed), HB_EVICT_RC,
 # HB_NOT_UPLOADED (with HB_DESTS: space-separated archive names whose files report not uploaded).
 set -u
@@ -56,8 +57,8 @@ SNAP="${1:?usage: home-backup-cloud.sh SNAPSHOT_DIR}"
 [ -d "$SNAP" ] || { echo "$(date): cloud step: no snapshot at $SNAP"; exit 2; }
 DATE=$(basename "$SNAP")
 ROOT=$(dirname "$SNAP")
-STAGE="${HB_STAGE:-/Volumes/Extreme SSD/Backups/cloud-stage}"
-CLAUDE_ROOT="${HB_CLAUDE_ROOT:-/Volumes/Extreme SSD/Backups/claude-dot-claude}"
+STAGE="${HB_STAGE:-/Volumes/Archive HDD/Backups/cloud-stage.noindex}"   # on the SSD until 2026-12-27
+CLAUDE_ROOT="${HB_CLAUDE_ROOT:-/Volumes/Archive HDD/Backups/claude-dot-claude.noindex}"   # on the SSD until 2026-12-28
 FULL_STATE="$ROOT/.last-cloud-full"
 KEEP_FULLS=2
 # One line per cloud folder that holds an unbroken run of copies: "DATE<tab>folder", DATE = the last night it got (2026-12-25).
@@ -144,6 +145,19 @@ if [ -z "$MODE" ]; then
   if [ "$MODE" = delta ]; then
     ANY=no; for d in "${DESTS[@]}"; do in_chain "$d" && ANY=yes; done
     [ "$ANY" = yes ] || { MODE=full; echo "$(date): cloud step: the last snapshot never reached a cloud; sending a full"; }
+  fi
+fi
+
+# Space check for a full (2026-12-27, Ben's yes): the archives of a full are all built on the staging drive before the first upload,
+# about 20 GB. home-backup.sh checks its drive only once, at its start and for 20 GB, so on 2026-12-27 a full took the SSD, then used, from
+# 24 to under 5 GB free. Below HB_FULL_MIN_FREE_GB (default 30) nothing is built or sent, and the state files stay as
+# they are, so the next night tries a full again. Free space that cannot be read counts as none.
+if [ "$MODE" = full ]; then
+  FULL_MIN_MB=$(( ${HB_FULL_MIN_FREE_GB:-30} * 1024 ))
+  FREE_MB="${HB_STAGE_FREE_MB:-$(stage_free_mb)}"
+  if [ "${FREE_MB:-0}" -lt "$FULL_MIN_MB" ]; then
+    echo "$(date): cloud step: full archive skipped, the staging drive has ${FREE_MB:-0} MB free and it needs $FULL_MIN_MB MB; next night tries again"
+    exit 7
   fi
 fi
 

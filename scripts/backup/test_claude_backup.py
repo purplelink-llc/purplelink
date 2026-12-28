@@ -1,6 +1,6 @@
 """Tests for scripts/backup/claude-backup.sh against a fake home and snapshot folder (never the real ones).
 
-The script still checks that /Volumes/Extreme SSD is mounted, so these skip when it is not.
+The script still checks that /Volumes/Archive HDD is mounted, so these skip when it is not.
 """
 import os
 import stat
@@ -11,7 +11,7 @@ import pytest
 
 SCRIPT = Path(__file__).with_name("claude-backup.sh")
 
-pytestmark = pytest.mark.skipif(not Path("/Volumes/Extreme SSD").is_dir(), reason="the script needs the SSD mounted")
+pytestmark = pytest.mark.skipif(not Path("/Volumes/Archive HDD").is_dir(), reason="the script needs the HDD mounted")
 
 
 def setup(tmp_path, fake_rsync=None):

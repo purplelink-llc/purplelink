@@ -31,7 +31,7 @@ def make_snapshot(tmp_path, date="2026-12-17"):
 def run(tmp_path, snap, claude_root, dests, free_kb=BIG_FREE_KB, path_prefix=None, mode="full", not_uploaded="", env_extra=None):
     env = dict(os.environ, HB_STAGE=str(tmp_path / "stage"), HB_DESTS=":".join(str(d) for d in dests),
                HB_CLAUDE_ROOT=str(claude_root), HB_MODE=mode, HB_PART_BYTES=str(PART), HB_NOT_UPLOADED=not_uploaded,
-               **(env_extra or {}))
+               **{"HB_STAGE_FREE_MB": "99999", **(env_extra or {})})
     if "HB_MIN_FREE_GB" not in (env_extra or {}):
         env.pop("HB_MIN_FREE_GB", None)               # tests see the script's own default unless they set it
     if free_kb is not None:
@@ -382,3 +382,10 @@ def test_a_copy_that_cannot_be_freed_is_still_a_good_backup(tmp_path):
     r = run(tmp_path, snap, claude, [tmp_path / "cloud"], env_extra={"HB_EVICT_RC": "1"})
     assert r.returncode == 0 and "evict failed" in r.stdout, r.stdout + r.stderr
     assert (snap.parent / ".last-cloud-full").read_text().strip() == "2026-12-17"
+
+
+def test_a_full_needs_room_on_the_staging_drive(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    r = run(tmp_path, snap, claude, [tmp_path / "cloud"], env_extra={"HB_STAGE_FREE_MB": "20000"})
+    assert r.returncode == 7 and "full archive skipped" in r.stdout, r.stdout + r.stderr
+    assert not (tmp_path / "cloud").exists() and not (tmp_path / "root" / ".last-cloud-full").exists()
