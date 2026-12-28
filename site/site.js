@@ -1101,10 +1101,9 @@
 
   // Guides and tools (2026-12-27): the random card above the footer got 1 click from 4,261 page loads in 28 days, and
   // on the most-read guide 0.4% of views reach the end. The links and trial buttons already in <main> say which app fits. Returns
-  // { app, after }, or null for the random card above the footer: pages with no app link, pages that already carry a
-  // hand-written app card or a buy button, and three apps whose offer is under review. `after` is null when the card
-  // stays above the footer. Tool pages always do, because their rail and result line already show the app.
-  const UNDER_REVIEW = ['vitae', 'panely', 'summonly'];
+  // { app, after }, or null for the random card above the footer: pages with no app link, and pages that already carry a
+  // hand-written app card or a buy button. `after` is null when the card stays above the footer. Tool pages always do,
+  // because their rail and result line already show the app.
   const NO_CARD = ['/modernpaper/', '/lenses/', '/lenscrib/', '/buddy/'];  // counted, so they can win a page, but have no card
   const matchPage = (pool) => {
     if (!/^\/(guides|tools)\/[^/]+\/$/.test(path)) return null;
@@ -1122,7 +1121,7 @@
     let top = '';
     counts.forEach((n, key) => { if (!top || n > counts.get(top)) top = key; });  // a tie goes to the first link
     const app = pool.find((x) => x.id === top);
-    if (!app || UNDER_REVIEW.includes(top)) return null;
+    if (!app) return null;
     // After the first section of a guide, so the short answer comes before the card.
     const body = path.startsWith('/guides/') ? main.querySelector('.post-body') : null;
     const heads = body ? [...body.children].filter((c) => c.tagName === 'H2') : [];

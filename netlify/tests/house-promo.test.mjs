@@ -59,6 +59,13 @@ test("trial buttons count, links in a nav do not, and a tie goes to the first li
   assert.equal(run("/guides/x/", { links: ["/penpause/", "/moderntex/"] }).id, "outbound-veil");
 });
 
+test("Vitae, Panely and Summonly are matched like every other app", () => {
+  for (const id of ["vitae", "panely", "summonly"]) {
+    const r = run("/guides/x/", { links: [`/${id}/`, `/${id}/`, "/legroom/"] });
+    assert.deepEqual([r.id, r.where, r.after], [id, "afterend", "p0"]);
+  }
+});
+
 test("a tool page gets its matching app but the card stays above the footer", () => {
   const r = run("/tools/heic-to-jpg/", { links: ["/nee/", "/suite/"] });
   assert.deepEqual([r.id, r.where, r.box.className], ["nee", "footer", "house-promo"]);
@@ -80,7 +87,6 @@ test("everything else keeps the random card above the footer", () => {
   same("/guides/x/", { links: ["/legroom/"], has: [".guide-app-card"] }, "already has an app card");
   same("/guides/x/", { links: ["/moderntex/"], has: [".guide-mtx-card"] }, "already has the ModernTex card");
   same("/tools/x/", { links: ["/legroom/"], has: ["#checkout-btn"] }, "a page that sells something itself");
-  for (const p of ["/vitae/", "/panely/", "/summonly/"]) same("/guides/x/", { links: [p, p, "/legroom/"] }, p + " offer under review");
   same("/guides/x/", { links: ["/modernpaper/", "/modernpaper/", "/legroom/"] }, "best match has no card");
 });
 
