@@ -105,7 +105,7 @@
    "since": "1.0.0",
    "page_states_it": true,
    "status": "open",
-   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only. 2026-12-19: passed over again for the same reason (the page says highlights, notes and drawings save into the PDF; it does not say they are flattened). 2026-12-21: passed over again (page 1.3.0 still says highlights and notes save into the PDF, not that they are flattened). 2026-12-24: passed over again (page 1.3.1 still does not say annotations are flattened). 2026-12-25: passed over again (page 1.3.1, same reason). 2026-12-26: passed over again (page 1.3.2, same reason). 2026-12-27: passed over again. Page 1.4.0 now says highlights, notes and drawings save into the PDF and other readers show them, but it still does not say annotations are flattened, and the symptom cannot be reproduced for the gate."
+   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only. 2026-12-19: passed over again for the same reason (the page says highlights, notes and drawings save into the PDF; it does not say they are flattened). 2026-12-21: passed over again (page 1.3.0 still says highlights and notes save into the PDF, not that they are flattened). 2026-12-24: passed over again (page 1.3.1 still does not say annotations are flattened). 2026-12-25: passed over again (page 1.3.1, same reason). 2026-12-26: passed over again (page 1.3.2, same reason). 2026-12-27: passed over again. Page 1.4.0 now says highlights, notes and drawings save into the PDF and other readers show them, but it still does not say annotations are flattened, and the symptom cannot be reproduced for the gate. 2026-12-28: passed over again (page 1.4.0, same reason)."
   },
   {
    "rank": 6,
@@ -348,16 +348,18 @@
    "search_phrase": "turn pdf into audiobook mac",
    "demand_estimate": "medium",
    "demand_basis": "ESTIMATE: many app listings (Audio Book, Voice Dream, Speech Central); no forum evidence.",
-   "sources": [],
-   "manual_fix": "Preview speaks but cannot save a file; no free built-in file export found in sources",
-   "fix_doc": null,
-   "free_mac_fix": false,
+   "sources": [
+    "https://macmost.com/forum/convert-pdf-to-the-spoken-word.html",
+    "https://forums.macrumors.com/threads/natural-text-to-speech-free.2441010/"
+   ],
+   "manual_fix": "Copy the text in Preview, then pbpaste | say -o paper.m4a --data-format=aac in Terminal (reads citations and references too)",
+   "fix_doc": "https://ss64.com/mac/say.html",
+   "free_mac_fix": true,
    "modernpaper": "Export Audio from Read mode (skips running heads, page numbers and citations; check the menu path in the app)",
    "since": "1.0.0",
-   "page_states_it": false,
-   "status": "open",
-   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic",
-   "skip_note": "2026-12-24: passed over; the live page (1.3.1) states that Read mode reads aloud, not that it exports an audio file, and no forum threads are recorded. 2026-12-25: passed over again (page 1.3.1, same reason). 2026-12-26: passed over again (page 1.3.2, same reason)."
+   "page_states_it": true,
+   "status": "done",
+   "evidence": "two threads read on 2026-12-28 (MacMost 2010, MacRumors 2024)"
   },
   {
    "rank": 19,

@@ -1,0 +1,132 @@
+{
+ "id": "howto-pdf-to-audio-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Turn a PDF into an audio file on Mac with one Terminal command",
+ "short_title": "Turn a PDF into an audio file on Mac",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://macmost.com/forum/convert-pdf-to-the-spoken-word.html",
+  "https://forums.macrumors.com/threads/natural-text-to-speech-free.2441010/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && osascript -l JavaScript \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-to-audio-mac/pdftext.js\" \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-to-audio-mac/paper.pdf\" | say -o paper.m4a --data-format=aac && afinfo paper.m4a | grep 'File type'",
+    "output": "File type ID:   m4af"
+   },
+   {
+    "cmd": "osascript -l JavaScript \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-to-audio-mac/pdftext.js\" \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-to-audio-mac/paper.pdf\" | grep -o '([A-Z][a-z]*, 20[0-9]*)'",
+    "output": "(Ashdown, 2023)\n(Ashdown, 2023)\n(Quillfeather, 2024)"
+   },
+   {
+    "cmd": "afinfo \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-to-audio-mac/paper from ModernPaper.m4a\" | grep duration",
+    "output": "estimated duration: 71.181179 sec"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/preview/select-and-copy-text-in-a-pdf-prvw1020/mac",
+   "https://ss64.com/mac/say.html"
+  ],
+  "notes": "Run 2026-12-28 on macOS 27.2.1. paper.pdf is an invented one-page paper (reportlab, no author). Run 1 feeds the PDF's text, read with PDFKit by pdftext.js, to macOS say on standard input, which is what 'pbpaste | say' does with copied text; pbpaste itself is not run, so the gate never reads the clipboard. Preview was not driven: copying follows Apple's Preview guide, and the Select All menu item was read from Preview's own strings. --data-format=aac matters: without it say put uncompressed audio in the .m4a (about 5 MB instead of 0.5 MB for this page). One gate run stalled in say while the Mac was under very heavy load (load average above 100); eight repeats of the same command straight after all finished in 2.5 to 10 seconds. Run 2 lists citations in the text say is given. Run 3 reads the file the released ModernPaper 1.4.0 (build 353) wrote from the same PDF through its own export (the --read --export-audio launch options, scripts/howto_mp_capture.sh, a throwaway-id copy) with its default settings. What each file says was checked by transcribing both with Whisper (not re-run by the gate): the say file speaks the citations and the reference list, the ModernPaper file speaks neither and keeps every body sentence (the one stretch missing from the first transcript was there when that slice was transcribed alone). Both files speak the journal line at the top, so the video does not say headers are skipped. Durations are not compared in the video, because the two voices speak at different speeds. ModernPaper: the live page (Version 1.4.0, read 2026-12-28) lists 'read-aloud as an audio file' under Export, and says it 'can skip the citations and the reference list'. Pictures are background captures of the same copy. Demand: MacMost (2010) asks how to turn a PDF into spoken audio; MacRumors (2024) asks for a Mac app that reads text aloud and saves it as mp3. The Apple Community threads found by search now redirect to the support home page and are not cited."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF to audio",
+   "title": "Listen to a PDF on a walk",
+   "sub": "Copy its text, then save it as audio.",
+   "img": "video/assets/howto/modernpaper/pdf-to-audio-mac/page.jpg",
+   "narration": "You have a paper to read, and you would rather listen to it on a walk. Your Mac can save a PDF as an audio file."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Preview, then Terminal",
+   "lines": [
+    "Open the PDF in Preview",
+    "Edit > Select All, then Edit > Copy",
+    "$ pbpaste | say -o paper.m4a --data-format=aac"
+   ],
+   "ui": "The file is saved in your home folder.",
+   "narration": "Open the PDF in Preview. Choose Select All, then Copy. Now open Terminal and paste this command. It hands the copied text to the Mac's own voice, and saves the speech as an audio file in your home folder."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Saved as audio",
+   "lines": [
+    "$ afinfo paper.m4a | grep 'File type'",
+    "File type ID:   m4af"
+   ],
+   "narration": "Check the file, and it is an ordinary M4A. You can play it on your phone."
+  },
+  {
+   "type": "symptom",
+   "short": false,
+   "label": "Terminal: what the voice is given",
+   "lines": [
+    "$ osascript -l JavaScript pdftext.js paper.pdf | grep -o '([A-Z][a-z]*, 20[0-9]*)'",
+    "(Ashdown, 2023)",
+    "(Ashdown, 2023)",
+    "(Quillfeather, 2024)"
+   ],
+   "narration": "There is a catch with research papers. The voice reads everything you copied, so it stops in the middle of a point to read out names and years."
+  },
+  {
+   "type": "cause",
+   "text": "The say command reads all the text it is given, down to the last reference.",
+   "narration": "The command cannot tell a sentence from a citation. It reads the whole reference list at the end too, unless you delete it first."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Export read-aloud as an audio file. It can skip the citations and the reference list.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/pdf-to-audio-mac/read.jpg",
+   "narration": "ModernPaper is a PDF reader for the Mac. It exports its read-aloud as an audio file, and it can skip the citations and the reference list."
+  },
+  {
+   "type": "check",
+   "short": false,
+   "label": "Terminal: ModernPaper's file",
+   "ok": "No citations read out",
+   "lines": [
+    "$ afinfo 'paper from ModernPaper.m4a' | grep duration",
+    "estimated duration: 71.181179 sec"
+   ],
+   "narration": "Here is the file it made from the same paper. It runs for seventy-one seconds, with no citations read out. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "PDF to audio",
+   "before": "Open the PDF in Preview",
+   "after": "pbpaste | say -o paper.m4a"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Listen to\na PDF",
+   "lines": [
+    "pbpaste | say"
+   ],
+   "hl": "say",
+   "bang": false
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Save a PDF as an audio file",
+   "img": "video/assets/howto/modernpaper/pdf-to-audio-mac/read.jpg",
+   "zoom": 1.4,
+   "pos": "10% 20%"
+  }
+ }
+}

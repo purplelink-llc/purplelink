@@ -2400,5 +2400,37 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-pdf-to-audio-mac",
+  "app": "modernpaper",
+  "date": "2026-12-28",
+  "title": "Turn a PDF into an audio file on Mac with one Terminal command",
+  "long_id": "9RZrP_h9k6o",
+  "short_id": "MkkSVCjLIvU",
+  "link_arm": "A",
+  "link_utm_content": "howto-pdf-to-audio-mac",
+  "short_utm_content": "howto-pdf-to-audio-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://macmost.com/forum/convert-pdf-to-the-spoken-word.html",
+   "https://forums.macrumors.com/threads/natural-text-to-speech-free.2441010/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "9RZrP_h9k6o",
+    "caption_id": "AUieDaarJ-mG1eg8rAOUZr8JChHW7N8yV_vuij_EmFaquy-vv7MyVeqT"
+   },
+   "short": {
+    "video_id": "MkkSVCjLIvU",
+    "caption_id": "AUieDaYoANt9C9agTqjyblXNsmSUv0Z8gdMA316DAVoL5mrUB0CWKy7f"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-pdf-to-audio-mac-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
