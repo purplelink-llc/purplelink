@@ -12,7 +12,8 @@ Every upload goes through guarded_upload(). All of these are mandatory and raise
                a macOS notification is shown, and the guard raises
   f. lock      one upload at a time across processes (fcntl lock on ~/.purplelink/yt-upload.lock)
   g. private-first  every insert is Private; the requested visibility (public/unlisted) is applied only after check e
-               has confirmed the channel, so a video is never visible anywhere before its channel is verified
+               has confirmed the channel, so a video is never visible anywhere before its channel is verified; then
+               videos.list is polled (check e again on every read) until it reports that visibility, for about 60 s
 
 Tokens live in ~/.config/purplelink/ and are refused if the registry points inside this (public) repo.
 Standard library only at import time; the Google client libraries are imported lazily, so the tests run without them.
@@ -49,6 +50,10 @@ VERIFY_WAIT_SECONDS = 5
 # (RubbleFront 2026-12-09: the same update went through by hand later). Retry it with growing waits before giving up.
 PUBLISH_RETRIES = 4
 PUBLISH_WAIT_SECONDS = 30
+# videos.list can still report the old privacy just after that update succeeded (9RZrP_h9k6o, 2026-12-28: read back
+# "private", public a little later). Read again for up to 12 x 5 s = 60 s before believing it.
+PRIVACY_READS = 13
+PRIVACY_WAIT_SECONDS = 5
 LOCK_TIMEOUT_SECONDS = 3 * 3600
 # Kinds disclosed to YouTube as altered or synthetic content by default. Ambient videos are generated scenes; the photo
 # quiz shows Ben's real photographs, so labelling it synthetic would be wrong (2026-10-18).
@@ -373,7 +378,7 @@ def guarded_upload(channel_key, kind, path, title, description="", tags=None, ca
             # a video that was already up keeps its own embedding, stats and license settings
             status.update({k: v for k, v in (item.get("status") or {}).items() if k in SHARING_DEFAULTS})
             _set_visibility(service, vid, dict(status, privacyStatus=want), sleep)
-            item = verify_landed(service, vid, ch, channel_key, notify, sleep)
+            item = _wait_for_privacy(service, vid, ch, channel_key, want, notify, sleep)
         thumb_ok = None
         if thumbnail and not duplicate:
             try:
@@ -398,6 +403,18 @@ def _set_visibility(service, vid, status, sleep):
             if "quota" in str(e).lower() or attempt == PUBLISH_RETRIES - 1:
                 raise
             sleep(PUBLISH_WAIT_SECONDS * (attempt + 1))
+
+
+def _wait_for_privacy(service, vid, ch, key, want, notify, sleep):
+    """Check e repeated until videos.list reports the privacy `want`. Returns the last item read, so a visibility that
+    never changes is reported as it is."""
+    item = verify_landed(service, vid, ch, key, notify, sleep)
+    for _ in range(PRIVACY_READS - 1):
+        if (item.get("status") or {}).get("privacyStatus") == want:
+            break
+        sleep(PRIVACY_WAIT_SECONDS)
+        item = verify_landed(service, vid, ch, key, notify, sleep)
+    return item
 
 
 def _insert(service, body, path, media_factory, sleep):

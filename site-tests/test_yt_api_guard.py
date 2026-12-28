@@ -67,6 +67,9 @@ class FakeService:
         self.thumbs = []
         self.privacy = "public"      # what videos.list reports; insert and update change it
         self.update_errors = []      # raised by videos.update, one per call, before it succeeds
+        self.stale_reads = 0         # how many videos.list reads after an update still report the old privacy
+        self.stale_left = 0
+        self.old_privacy = None
         self.kept = {"embeddable": True, "publicStatsViewable": True, "license": "youtube"}
 
     def channels(self):
@@ -104,10 +107,14 @@ class FakeService:
 
             def list(self, **kw):
                 svc.calls.append(("videos.list", kw))
+                privacy = svc.privacy
+                if svc.stale_left > 0:
+                    svc.stale_left -= 1
+                    privacy = svc.old_privacy
                 return Exec(lambda: {"items": [{
                     "id": kw["id"],
                     "snippet": {"channelId": svc.landed, "channelTitle": "Whoever"},
-                    "status": {"privacyStatus": svc.privacy, "selfDeclaredMadeForKids": False, **svc.kept,
+                    "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False, **svc.kept,
                                "uploadStatus": "uploaded", "publishAt": "2026-12-01T00:00:00Z"}}]})
 
             def update(self, **kw):
@@ -118,6 +125,7 @@ class FakeService:
                     if svc.update_errors:
                         raise svc.update_errors.pop(0)
                     st = kw["body"]["status"]
+                    svc.old_privacy, svc.stale_left = svc.privacy, svc.stale_reads
                     svc.privacy = st["privacyStatus"]
                     # as the real API does: a status update resets these three when they are left out
                     svc.kept = {"embeddable": st.get("embeddable", False),
@@ -427,6 +435,40 @@ class Uploading(GuardCase):
             self.up(svc, privacy="public")
         self.assertEqual(len(svc.updates), g.PUBLISH_RETRIES)
         self.assertEqual(svc.privacy, "private")
+
+    def test_a_stale_privacy_read_after_make_public_is_read_again(self):
+        # 2026-12-28: 9RZrP_h9k6o read back "private" right after the update, and public a little later
+        for want in ("public", "unlisted"):
+            for stale in (1, 3):
+                with self.subTest(want=want, stale=stale):
+                    svc = FakeService()
+                    svc.stale_reads = stale
+                    waits = []
+                    r = self.up(svc, privacy=want, sleep=waits.append)
+                    self.assertEqual(r["privacy"], want)
+                    self.assertEqual(waits, [g.PRIVACY_WAIT_SECONDS] * stale)
+                    self.assertEqual(len(svc.updates), 1)      # read again, never sent again
+
+    def test_a_video_that_never_turns_public_reports_its_old_privacy_after_a_bounded_wait(self):
+        svc = FakeService()
+        svc.stale_reads = 10 ** 6
+        waits = []
+        r = self.up(svc, privacy="public", sleep=waits.append)
+        self.assertEqual(r["privacy"], "private")
+        self.assertEqual(sum(waits), 60)
+        self.assertEqual(svc.names().count("videos.list"), 1 + g.PRIVACY_READS)
+        self.assertEqual(len(svc.updates), 1)
+
+    def test_the_channel_check_still_runs_on_every_privacy_read(self):
+        svc = FakeService()
+        svc.stale_reads = 10 ** 6
+
+        def sleep(_seconds):
+            svc.landed = OTHER
+        with self.assertRaises(g.ChannelGuardError):
+            self.up(svc, privacy="public", sleep=sleep)
+        self.assertEqual(svc.privacy, "private")
+        self.assertEqual(len(self.notes), 1)
 
     def test_a_quota_error_on_make_public_is_not_retried(self):
         svc = FakeService()
