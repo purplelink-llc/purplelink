@@ -24,8 +24,8 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from make_clip import (ACCENTS, AI_LINE_VOICE, BG, FPS, H, INK, MUTED, ORANGE, SEASON, W, centered,  # noqa: E402
-                       fit, font, loudness, overlay_png, run)
+from make_clip import (ACCENTS, AI_LINE_VOICE, BG, FPS, H, INK, MUTED, ORANGE, SEASON, STEAM_SEARCH, W,  # noqa: E402
+                       centered, fit, font, loudness, overlay_png, run, steam_link)
 from rf_lint import lint  # noqa: E402
 from rf_voice import MODEL, OUTRO, api_key, duration, synth, voice_pin  # noqa: E402
 
@@ -140,9 +140,9 @@ def main() -> int:
     tags = "#RubbleFront #indiegame #devlog #gamedev #tactics"
     post = {"tiktok": f"{body} Free demo, link in bio. {SEASON}. {tags}",
             "yt_title": f"{ep['hook']} | RubbleFront dev log",
-            "yt_description": f"{body}\nFree demo for Mac and Windows: https://rubblefront.com\n{SEASON}.\n{ai}\n{tags}",
+            "yt_description": f"{body}\nFree demo for Mac and Windows: https://rubblefront.com\n{STEAM_SEARCH}.\n{ai}\n{tags}",
             "instagram": f"{body} Free demo for Mac and Windows, link in bio. {SEASON}. {ai} {tags}",
-            "facebook": f"{body}\nFree demo for Mac and Windows: https://rubblefront.com\n{SEASON}. {ai} #RubbleFront"}
+            "facebook": f"{body}\nFree demo for Mac and Windows: https://rubblefront.com\n{SEASON}: {steam_link(out)}\n{ai} #RubbleFront"}
     bad = [f"{t!r}: {e}" for t in [*says, ep["hook"], ep["sub"], *post.values()] for e in lint(t)]
     if bad:
         print("GATE lint:\n  " + "\n  ".join(bad), file=sys.stderr)

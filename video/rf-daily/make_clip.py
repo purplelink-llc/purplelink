@@ -51,6 +51,16 @@ AI_LINE = "The art is AI-generated; the game, rules and code are mine."
 AI_LINE_VOICE = "Art and voice are AI-generated; the game, rules and code are mine."
 CTA = "Free demo: link in bio"
 SEASON = "Out now on Steam in Early Access"   # released 2026-12-25
+# YouTube does not make links in Shorts descriptions clickable (support.google.com/youtube/answer/13748639), so the
+# YouTube text says what to search for. Facebook links work, so that caption carries a tagged Steam link.
+STEAM_SEARCH = f"{SEASON}: search for RubbleFront"
+
+
+def steam_link(out: Path) -> str:
+    """The Steam page, tagged with the clip it came from (the run folder's name: a day or a dev log id)."""
+    tag = re.sub(r"[^a-z0-9]+", "", out.name.lower().removeprefix("20"))
+    return ("https://store.steampowered.com/app/5716210/?utm_source=facebook&utm_medium=social"
+            f"&utm_campaign=rf-daily&utm_content=fb-{tag}")
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -346,11 +356,11 @@ def main() -> int:
         # title matches one from the last 24 h, so a repeated opener cost the 2026-12-08 and 12-17 YouTube posts.
         "yt_title": f"{hook[0]} {hook[1]} | RubbleFront turn-based tactics",
         "yt_description": f"Real gameplay; every hit chance and result is the game's own roll.\n"
-                          f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}.\n{ai_line}",
+                          f"Free demo for Mac and Windows: https://rubblefront.com\n{STEAM_SEARCH}.\n{ai_line}",
         "instagram": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. Free demo for Mac and Windows, "
                      f"link in bio. {SEASON}. {ai_line} #RubbleFront #indiegame #tactics #roguelite",
         "facebook": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice.\n"
-                    f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}. {ai_line} #RubbleFront",
+                    f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}: {steam_link(a.out)}\n{ai_line} #RubbleFront",
     }
     texts = [*hook, *caps, CTA, SEASON, *post.values()]
     problems = [f"{t!r}: {e}" for t in texts for e in lint(t)]
