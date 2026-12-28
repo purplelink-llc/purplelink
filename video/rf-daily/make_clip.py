@@ -51,21 +51,12 @@ AI_LINE = "The art is AI-generated; the game, rules and code are mine."
 AI_LINE_VOICE = "Art and voice are AI-generated; the game, rules and code are mine."
 CTA = "Free demo: link in bio"
 SEASON = "Out now on Steam in Early Access"   # released 2026-12-25
-# YouTube does not make links in Shorts descriptions clickable (support.google.com/youtube/answer/13748639), so the
-# YouTube text says what to search for. Facebook links work, so that caption carries a tagged Steam link.
-STEAM_SEARCH = "Out now in Early Access. Search for RubbleFront on Steam"
-
-
-def steam_link(out: Path) -> str:
-    """The Steam page, tagged with the clip it came from (the run folder's name: a day or a dev log id)."""
-    tag = re.sub(r"[^a-z0-9]+", "", out.name.lower().removeprefix("20"))
-    return ("https://store.steampowered.com/app/5716210/?utm_source=facebook&utm_medium=social"
-            f"&utm_campaign=rf-daily&utm_content=fb-{tag}")
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from crop_fit import fit_crop  # noqa: E402
 from rf_lint import lint  # noqa: E402
+from rf_steam import STEAM_SEARCH, steam_link  # noqa: E402
 from rf_voice import OUTRO, make_voice, spoken_intro  # noqa: E402
 
 SHOT_RE = re.compile(

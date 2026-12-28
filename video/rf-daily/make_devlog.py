@@ -24,9 +24,10 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from make_clip import (ACCENTS, AI_LINE_VOICE, BG, FPS, H, INK, MUTED, ORANGE, SEASON, STEAM_SEARCH, W,  # noqa: E402
-                       centered, fit, font, loudness, overlay_png, run, steam_link)
+from make_clip import (ACCENTS, AI_LINE_VOICE, BG, FPS, H, INK, MUTED, ORANGE, SEASON, W, centered,  # noqa: E402
+                       fit, font, loudness, overlay_png, run)
 from rf_lint import lint  # noqa: E402
+from rf_steam import STEAM_SEARCH, steam_link  # noqa: E402
 from rf_voice import MODEL, OUTRO, api_key, duration, synth, voice_pin  # noqa: E402
 
 STATE = Path(os.environ.get("RF_DAILY_STATE", Path.home() / ".purplelink" / "rubblefront-daily"))
