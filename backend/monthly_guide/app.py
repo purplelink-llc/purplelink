@@ -1,6 +1,8 @@
-"""Modal MONTHLY cron for the Lift While You Lose research-review mini-guide.
+"""Lift While You Lose research-review mini-guide. RETIRED 2026-12-28: no schedule.
 
-Runs on the 1st of each month at 13:00 UTC. Synthesizes the just-ended
+The site sells one product, the Complete Pack, so nothing may list a new paid
+review. A live run also refuses unless ALLOW_PAID_REVIEW=1. The code stays for
+its helpers and tests. It used to run on the 1st of each month: it synthesizes the just-ended
 month's weekly research roundups (published by the research_digest pipeline)
 into a NEW paid $5 PDF mini-guide, then auto-lists it for sale on
 liftwhileyoulose.com:
@@ -99,7 +101,6 @@ def _resolve_month(month: str) -> tuple[int, int]:
 
 @app.function(
     image=_image,
-    schedule=modal.Cron("0 13 1 * *"),  # 1st of the month, 13:00 UTC
     secrets=[
         modal.Secret.from_name("anthropic-secret"),
         modal.Secret.from_name("github"),
@@ -122,6 +123,8 @@ async def run_monthly_guide(dry_run: bool = False, month: str = ""):
     from muscleonglp.typeset import render_guide_pdf
 
     dry_run = dry_run or os.environ.get("DRY_RUN", "").lower() in ("1", "true", "yes")
+    if not dry_run and os.environ.get("ALLOW_PAID_REVIEW") != "1":
+        raise RuntimeError("Paid research reviews were retired on 2026-12-28; use dry_run=True.")
     gh_token = os.environ.get("GITHUB_TOKEN", "")
     netlify_token = os.environ.get("NETLIFY_AUTH_TOKEN", "")
     resend_key = os.environ.get("RESEND_API_KEY", "")
