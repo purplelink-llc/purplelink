@@ -42,3 +42,18 @@ def test_render_guide_pdf_raises_on_compile_failure(tmp_path, monkeypatch):
     output_path = tmp_path / "guide.pdf"
     with pytest.raises(RuntimeError):
         typeset.render_guide_pdf("## Intro\ntext", output_path)
+
+
+def test_escape_latex_survives_what_pubmed_titles_contain():
+    esc = typeset._escape_latex
+    assert esc("Weight Los\u200bs\ufeff") == "Weight Loss"
+    assert esc("β-cell") == r"$\beta$-cell"
+    assert esc("10⁻³ and H₂O") == r"10\textsuperscript{-}\textsuperscript{3} and H\textsubscript{2}O"
+    assert esc("Hjelmesæth, Şahin") == "Hjelmesæth, Sahin"
+    assert esc("a\u2009b") == "a b"
+    # Never dropped: losing this symbol would reverse the claim.
+    assert esc("a≠b") == "a(not equal to)b"
+
+
+def test_masthead_uses_the_current_brand():
+    assert "MUSCLEONGLP" not in typeset._TEX_TEMPLATE
