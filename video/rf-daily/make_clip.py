@@ -56,6 +56,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from crop_fit import fit_crop  # noqa: E402
 from rf_lint import lint  # noqa: E402
+from rf_steam import STEAM_SEARCH, steam_link  # noqa: E402
 from rf_voice import OUTRO, make_voice, spoken_intro  # noqa: E402
 
 SHOT_RE = re.compile(
@@ -346,11 +347,11 @@ def main() -> int:
         # title matches one from the last 24 h, so a repeated opener cost the 2026-12-08 and 12-17 YouTube posts.
         "yt_title": f"{hook[0]} {hook[1]} | RubbleFront turn-based tactics",
         "yt_description": f"Real gameplay; every hit chance and result is the game's own roll.\n"
-                          f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}.\n{ai_line}",
+                          f"Free demo for Mac and Windows: https://rubblefront.com\n{STEAM_SEARCH}.\n{ai_line}",
         "instagram": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. Free demo for Mac and Windows, "
                      f"link in bio. {SEASON}. {ai_line} #RubbleFront #indiegame #tactics #roguelite",
         "facebook": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice.\n"
-                    f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}. {ai_line} #RubbleFront",
+                    f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}: {steam_link(a.out)}\n{ai_line} #RubbleFront",
     }
     texts = [*hook, *caps, CTA, SEASON, *post.values()]
     problems = [f"{t!r}: {e}" for t in texts for e in lint(t)]

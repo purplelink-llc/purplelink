@@ -17,7 +17,7 @@ test("the buy page sells the rubblefront product and carries the AI disclosure",
   assert.ok(BUY.includes("no audio model was used"));
   const hrefs = [...BUY.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
   assert.ok(hrefs.some((h) => h === "https://rubblefront.com/"), "links the official site");
-  assert.ok(hrefs.some((h) => h === "https://store.steampowered.com/app/5716210"), "links the Steam page");
+  assert.ok(hrefs.some((h) => h.startsWith("https://store.steampowered.com/app/5716210/?utm_source=purplelink&amp;")), "links the Steam page");
   assert.ok(existsSync(new URL("../../site/assets/og/cards/site-rubblefront.jpg", import.meta.url)));
   for (const page of [BUY, SUCCESS]) {
     assert.ok(!page.includes(" style="));
