@@ -5736,8 +5736,10 @@ main:has(> .post-hero) { overflow-x: clip; }
   .cost-price { font-size: 1.15rem; }
 }
 
-/* House promo card (inserted by site.js above the footer) */
+/* House promo card (inserted by site.js above the footer, or inside a guide: --inline) */
 .house-promo { max-width: 1040px; margin: 40px auto 28px; padding: 0 20px; }
+.house-promo--inline { max-width: none; margin: 32px 0; padding: 0; }
+.house-promo--inline .house-promo-body p { line-height: 1.6; }
 .house-promo-card { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .house-promo-card img { width: 48px; height: 48px; border-radius: 11px; flex: none; }
 .house-promo-body { flex: 1 1 auto; min-width: 0; }
