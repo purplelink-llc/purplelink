@@ -1,11 +1,12 @@
 """scripts/reddit_phone.py: who may open the page, what it accepts, and that nothing is pushed or logged twice."""
 import http.client
 import importlib.util
+import tempfile
 import threading
+import unittest
 import urllib.parse
 from pathlib import Path
-
-import pytest
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/reddit_phone.py"
 HOST, LOGIN = "mini.example.ts.net:8444", "owner@example"
@@ -64,132 +65,153 @@ Body two
 '''
 
 
-@pytest.fixture()
-def rp(tmp_path, monkeypatch):
-    spec = importlib.util.spec_from_file_location("reddit_phone", SCRIPT)
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    monkeypatch.setattr(m, "HOME", tmp_path / "home")
-    monkeypatch.setattr(m, "TOPIC_FILE", tmp_path / "topic")
-    (tmp_path / "topic").write_text("t")
-    (tmp_path / "home").mkdir()
-    (tmp_path / "home/config.json").write_text(f'{{"host": "{HOST}", "login": "{LOGIN}"}}')
-    (tmp_path / "r.md").write_text(REPLIES)
-    (tmp_path / "p.md").write_text(POSTS)
-    (tmp_path / "v.mp4").write_bytes(bytes(range(100)))
-    m.sent, m.logged = [], []
-
-    class Ok:
-        status = 200
-        __enter__ = lambda s: s
-        __exit__ = lambda s, *a: None
-
-    monkeypatch.setattr(m.urllib.request, "urlopen", lambda req, timeout: m.sent.append(req) or Ok())
-    monkeypatch.setattr(m.subprocess, "run", lambda cmd, **k: m.logged.append(cmd))
-    m.tmp = tmp_path
-    return m
+class Ok:
+    status = 200
+    __enter__ = lambda self: self
+    __exit__ = lambda self, *a: None
 
 
-@pytest.fixture()
-def call(rp):
-    srv = rp.ThreadingHTTPServer(("127.0.0.1", 0), rp.Handler)
-    srv.config = rp.config()
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+class RedditPhone(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("reddit_phone", SCRIPT)
+        self.m = m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.tmp = tmp = Path(d.name)
+        m.HOME, m.TOPIC_FILE = tmp / "home", tmp / "topic"
+        m.HOME.mkdir()
+        (tmp / "topic").write_text("t")
+        (m.HOME / "config.json").write_text(f'{{"host": "{HOST}", "login": "{LOGIN}"}}')
+        (tmp / "r.md").write_text(REPLIES)
+        (tmp / "p.md").write_text(POSTS)
+        (tmp / "v.mp4").write_bytes(bytes(range(100)))
+        self.sent, self.logged = [], []
+        for target, fake in ((m.urllib.request, ("urlopen", lambda req, timeout: self.sent.append(req) or Ok())),
+                             (m.subprocess, ("run", lambda cmd, **k: self.logged.append(cmd))),
+                             (m, ("print", lambda *a, **k: None))):
+            p = mock.patch.object(target, *fake, create=True)
+            p.start()
+            self.addCleanup(p.stop)
 
-    def go(method, path, form=None, **headers):
+    def serve(self):
+        srv = self.m.ThreadingHTTPServer(("127.0.0.1", 0), self.m.Handler)
+        srv.config, srv.current = self.m.config(), None
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        self.port = srv.server_port
+
+    def call(self, method, path, form=None, **headers):
         h = {"Host": HOST, "Tailscale-User-Login": LOGIN, "Origin": f"https://{HOST}"}
         h.update({k.replace("_", "-"): v for k, v in headers.items()})
-        c = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=5)
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        self.addCleanup(c.close)
         c.request(method, path, urllib.parse.urlencode(form) if form else None, {k: v for k, v in h.items() if v})
         r = c.getresponse()
         return r.status, r.read(), r.headers
 
-    yield go
-    srv.shutdown()
+    def add_posts(self):
+        self.m.main(["posts", str(self.tmp / "p.md"), "--subs", "ClaudeGameDev,ClaudeAI", "--video",
+                     str(self.tmp / "v.mp4"), "--product", "rubblefront"])
+
+    def test_replies_are_unwrapped_and_pushed_once(self):
+        for _ in range(2):
+            self.m.main(["replies", str(self.tmp / "r.md")])
+        self.assertEqual(len(self.sent), 1)
+        it = self.m.items()[0]
+        self.assertEqual(it["body"], "First line wrapped here.\n\nDisclosure: I made it.")
+        self.assertEqual((it["sub"], it["product"], it["title"]), ("mac", "Legroom", "Disk <full>"))
+        self.assertIn(f"https://{HOST}/i/{it['id']}".encode(), self.sent[0].data)
+        self.assertIn(b"shortcuts://run-shortcut?name=Reddit%20Reply", self.sent[0].data)
+        self.assertLess(len(self.sent[0].data), 4096)
+
+    def test_posts_go_out_one_a_day_and_an_unposted_one_comes_back(self):
+        self.add_posts()
+        self.assertFalse(self.sent)
+        self.m.main(["next"])
+        self.m.main(["next"])
+        self.assertEqual([b"claudegamedev" in r.data for r in self.sent], [True, True])
+        it = self.m.load("post-claudegamedev-2026-12-25")
+        self.assertEqual((it["flair"], it["title"]), ("Release", "A title & more"))
+        self.m.close(it, "posted")
+        self.m.main(["next"])
+        self.assertEqual(len(self.sent), 2)  # posted today: nothing more
+        it["closed"] = "2026-12-01T10:00:00"
+        self.m.save(it)
+        self.m.main(["next"])
+        self.assertIn(b"claudeai", self.sent[2].data)
+
+    def test_dry_run_saves_and_sends_nothing(self):
+        self.m.main(["replies", str(self.tmp / "r.md"), "--dry-run"])
+        self.assertFalse(self.sent or self.m.items())
+
+    def test_strangers_are_refused_everywhere(self):
+        self.add_posts()
+        self.serve()
+        for bad in ({"Tailscale_User_Login": ""}, {"Tailscale_User_Login": "x"}, {"Host": "127.0.0.1"}):
+            for path in ("/", "/i/post-claudeai-2026-12-29", "/v/post-claudeai-2026-12-29", "/clip", "/shortcut"):
+                with self.subTest(bad=bad, path=path):
+                    self.assertEqual(self.call("GET", path, **bad)[0], 403)
+            self.assertEqual(self.call("POST", "/i/post-claudeai-2026-12-29", {"state": "posted"}, **bad)[0], 403)
+        self.assertEqual(self.m.load("post-claudeai-2026-12-29")["state"], "waiting")
+
+    def test_page_escapes_text_and_leaves_paths_alone(self):
+        self.m.main(["replies", str(self.tmp / "r.md")])
+        self.serve()
+        status, body, _ = self.call("GET", "/i/" + self.m.items()[0]["id"])
+        self.assertEqual(status, 200)
+        self.assertIn(b"&lt;full&gt;", body)
+        self.assertNotIn(b"<full>", body)
+        for path in ("/i/../config", "/i/%2e%2e%2fconfig", "/v/nothing", "/config.json", "/shortcut"):
+            self.assertEqual(self.call("GET", path)[0], 404)
+
+    def test_clip_is_the_body_of_the_post_last_opened(self):
+        self.serve()
+        self.add_posts()
+        self.assertEqual(self.call("GET", "/clip")[0], 404)  # never a guess
+        self.call("GET", "/i/post-claudeai-2026-12-29")
+        self.assertEqual(self.call("GET", "/clip")[1], b"Body two")
+
+    def test_video_answers_ranges(self):
+        self.add_posts()
+        self.serve()
+        url = "/v/post-claudeai-2026-12-29"
+        self.assertEqual(self.call("GET", url)[1], bytes(range(100)))
+        status, body, h = self.call("GET", url, Range="bytes=0-1")
+        self.assertEqual((status, body, h["Content-Range"]), (206, b"\x00\x01", "bytes 0-1/100"))
+        self.assertEqual(self.call("GET", url, Range="bytes=90-")[1], bytes(range(90, 100)))
+        self.assertEqual(self.call("GET", url, Range="bytes=500-")[0], 416)
+
+    def test_posted_needs_a_reddit_link_and_is_logged_once(self):
+        self.add_posts()
+        self.serve()
+        path = "/i/post-claudegamedev-2026-12-25"
+        bad = {"state": "posted", "url": "https://evil.example/r/x/comments/1"}
+        self.assertEqual(self.call("POST", path, bad)[0], 400)
+        self.assertEqual(self.call("POST", path, {"state": "posted"}, Origin="https://evil.example")[0], 403)
+        link = "https://www.reddit.com/r/ClaudeGameDev/s/AbC123"
+        for _ in range(2):
+            self.assertEqual(self.call("POST", path, {"state": "posted", "url": link})[0], 303)
+        self.assertFalse(self.logged)  # a web request never runs a command
+        self.m.main(["log"])
+        self.m.main(["log"])
+        self.assertEqual(len(self.logged), 1)
+        self.assertIn(link, self.logged[0])
+        self.assertIn("visits with utm_content=rf-one-1", self.logged[0])
+        self.assertNotIn(b"A title", self.call("GET", "/")[1])
+
+    def test_skips_and_replies_are_not_logged(self):
+        self.add_posts()
+        self.m.main(["replies", str(self.tmp / "r.md")])
+        self.serve()
+        reply = next(i for i in self.m.items() if i["kind"] == "reply")
+        self.call("POST", "/i/" + reply["id"], {"state": "posted"})
+        self.call("POST", "/i/post-claudeai-2026-12-29", {"state": "skipped"})
+        self.m.main(["log"])
+        self.assertFalse(self.logged)
+        self.assertEqual(self.m.load("post-claudeai-2026-12-29")["state"], "skipped")
 
 
-def add_posts(rp):
-    rp.main(["posts", str(rp.tmp / "p.md"), "--subs", "ClaudeGameDev,ClaudeAI", "--video", str(rp.tmp / "v.mp4"),
-             "--product", "rubblefront"])
-
-
-def test_replies_are_unwrapped_and_pushed_once(rp):
-    for _ in range(2):
-        rp.main(["replies", str(rp.tmp / "r.md")])
-    assert len(rp.sent) == 1
-    it = rp.items()[0]
-    assert it["body"] == "First line wrapped here.\n\nDisclosure: I made it."
-    assert it["sub"] == "mac" and it["product"] == "Legroom"
-    assert f"https://{HOST}/i/{it['id']}".encode() in rp.sent[0].data
-    assert len(rp.sent[0].data) < 4096
-
-
-def test_posts_go_out_one_a_day_and_an_unposted_one_comes_back(rp):
-    add_posts(rp)
-    assert not rp.sent
-    rp.main(["next"])
-    rp.main(["next"])
-    assert [b"claudegamedev" in r.data for r in rp.sent] == [True, True]
-    it = rp.load("post-claudegamedev-2026-12-25")
-    assert it["flair"] == "Release" and it["title"] == "A title & more"
-    rp.close(it, "posted")
-    rp.main(["next"])
-    assert len(rp.sent) == 2  # posted today: nothing more
-    it["closed"] = "2026-12-01T10:00:00"
-    rp.save(it)
-    rp.main(["next"])
-    assert b"claudeai" in rp.sent[2].data
-
-
-def test_dry_run_saves_and_sends_nothing(rp):
-    rp.main(["replies", str(rp.tmp / "r.md"), "--dry-run"])
-    assert not rp.sent and not rp.items()
-
-
-@pytest.mark.parametrize("bad", [{"Tailscale_User_Login": ""}, {"Tailscale_User_Login": "x"}, {"Host": "127.0.0.1"}])
-def test_strangers_are_refused_everywhere(rp, call, bad):
-    add_posts(rp)
-    for path in ("/", "/i/post-claudeai-2026-12-29", "/v/post-claudeai-2026-12-29"):
-        assert call("GET", path, **bad)[0] == 403
-    assert call("POST", "/i/post-claudeai-2026-12-29", {"state": "posted"}, **bad)[0] == 403
-    assert rp.load("post-claudeai-2026-12-29")["state"] == "waiting"
-
-
-def test_page_escapes_text_and_leaves_paths_alone(rp, call):
-    rp.main(["replies", str(rp.tmp / "r.md")])
-    status, body, _ = call("GET", "/i/" + rp.items()[0]["id"])
-    assert status == 200 and b"&lt;full&gt;" in body and b"<full>" not in body
-    for path in ("/i/../config", "/i/%2e%2e%2fconfig", "/v/nothing", "/config.json"):
-        assert call("GET", path)[0] == 404
-
-
-def test_video_answers_ranges(rp, call):
-    add_posts(rp)
-    url = "/v/post-claudeai-2026-12-29"
-    assert call("GET", url)[1] == bytes(range(100))
-    status, body, h = call("GET", url, Range="bytes=0-1")
-    assert (status, body, h["Content-Range"]) == (206, b"\x00\x01", "bytes 0-1/100")
-    assert call("GET", url, Range="bytes=90-")[1] == bytes(range(90, 100))
-    assert call("GET", url, Range="bytes=500-")[0] == 416
-
-
-def test_posted_is_logged_once_and_needs_a_reddit_link(rp, call):
-    add_posts(rp)
-    path = "/i/post-claudegamedev-2026-12-25"
-    assert call("POST", path, {"state": "posted", "url": "https://evil.example/r/x/comments/1"})[0] == 400
-    assert call("POST", path, {"state": "posted"}, Origin="https://evil.example")[0] == 403
-    assert not rp.logged
-    link = "https://www.reddit.com/r/ClaudeGameDev/s/AbC123"
-    for _ in range(2):
-        assert call("POST", path, {"state": "posted", "url": link})[0] == 303
-    assert len(rp.logged) == 1 and link in rp.logged[0] and "visits with utm_content=rf-one-1" in rp.logged[0]
-    assert b"A title" not in call("GET", "/")[1]
-
-
-def test_skipping_or_replying_is_not_logged(rp, call):
-    add_posts(rp)
-    rp.main(["replies", str(rp.tmp / "r.md")])
-    reply = next(i for i in rp.items() if i["kind"] == "reply")
-    call("POST", "/i/" + reply["id"], {"state": "posted"})
-    call("POST", "/i/post-claudeai-2026-12-29", {"state": "skipped"})
-    assert not rp.logged and rp.load("post-claudeai-2026-12-29")["state"] == "skipped"
+if __name__ == "__main__":
+    unittest.main()

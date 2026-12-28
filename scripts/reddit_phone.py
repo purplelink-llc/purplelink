@@ -9,6 +9,8 @@ a page on the tailnet with copy buttons, a Save video button and a link that ope
   reddit_phone.py posts POSTS.md --subs A,B [--video FILE] [--product ID] [--dry-run]
                                                    add planned posts, in that order; nothing is pushed
   reddit_phone.py next [--dry-run]                 push the next planned post, at most one a day
+  reddit_phone.py log                              add a change-log row for each posted post (next and replies do it too)
+  reddit_phone.py shortcut                         build and sign the "Reddit Body" iPhone Shortcut the page offers
   reddit_phone.py status                           what is waiting, posted and skipped
 
 Private data lives in ~/.purplelink/reddit/phone (REDDIT_PHONE_HOME overrides): config.json {"host": "machine.tailnet
@@ -26,9 +28,11 @@ import hashlib
 import html
 import json
 import os
+import plistlib
 import re
 import subprocess
 import sys
+import tempfile
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -38,6 +42,7 @@ HOME = Path(os.environ.get("REDDIT_PHONE_HOME") or Path.home() / ".purplelink/re
 TOPIC_FILE = Path(os.environ.get("REDDIT_PHONE_TOPIC") or Path.home() / ".config/muscleonglp/ntfy-topic")
 NTFY = os.environ.get("REDDIT_PHONE_NTFY") or "https://ntfy.sh"
 CHANGELOG = Path.home() / ".purplelink/insights/changelog/log_change.py"
+SHORTCUT = "Reddit Body.shortcut"
 REPLY_DAYS = 3  # a reply to an older thread is not worth posting; it leaves the list
 ID = re.compile(r"[a-z0-9-]{1,80}")
 THREAD = re.compile(r"https://(?:www\.|old\.)?reddit\.com/r/[A-Za-z0-9_]+/comments/[a-z0-9]+(?:/[^\s?#]*)?")
@@ -138,6 +143,12 @@ def parse_posts(md: str) -> dict[str, dict]:
 
 # ---- push
 
+def reply_shortcut(it: dict) -> str:
+    """The "Reddit Reply" Shortcut already on the phone: copies the reply and opens the thread in one tap."""
+    payload = json.dumps({"url": it["url"], "text": it["body"]}, ensure_ascii=False)
+    return "shortcuts://run-shortcut?name=Reddit%20Reply&input=text&text=" + urllib.parse.quote(payload, safe="")
+
+
 def push(it: dict, dry: bool) -> None:
     page = f"https://{config()['host']}/i/{it['id']}"
     what = "Post" if it["kind"] == "post" else "Reply"
@@ -145,6 +156,8 @@ def push(it: dict, dry: bool) -> None:
     title = f"{what} in r/{it['sub']}" + (f" [{it['product']}]" if it.get("product") else "")
     body = {"title": title, "message": text[:900], "click": page, "tags": ["speech_balloon"],
             "actions": [{"action": "view", "label": "Open", "url": page}]}
+    if it["kind"] == "reply":
+        body["actions"].append({"action": "view", "label": "Copy and go", "url": reply_shortcut(it)})
     if dry:
         print(json.dumps(body, ensure_ascii=False))
         return
@@ -161,6 +174,8 @@ def new_item(it: dict) -> dict:
 
 
 def cmd_replies(a) -> None:
+    if not a.dry_run:
+        cmd_log()
     drafts = parse_replies(Path(a.file).read_text(encoding="utf-8"))
     if not drafts:
         print("No drafts in file; nothing sent.")
@@ -199,6 +214,8 @@ def cmd_posts(a) -> None:
 
 def cmd_next(a) -> None:
     """One post a day: nothing goes out on a day that already has a posted one. An unposted one is offered again."""
+    if not a.dry_run:
+        cmd_log()
     posts = [i for i in items() if i["kind"] == "post"]
     today = now().date().isoformat()
     if any(i["state"] == "posted" and i["closed"][:10] == today for i in posts):
@@ -220,29 +237,55 @@ def cmd_status(a) -> None:
 
 # ---- what Ben taps
 
-def close(it: dict, state: str, url: str = "") -> dict:
-    """Record posted or skipped. A posted post also goes into the change log, once."""
-    first = it["state"] != "posted"
-    it.update(state=state, closed=it.get("closed") if state == "posted" and not first else now().isoformat())
+def close(it: dict, state: str, url: str = "") -> None:
+    if it["state"] != state:
+        it["closed"] = now().isoformat()
+    it["state"] = state
     if url:
         it["posted_url"] = url
     save(it)
-    if state == "posted" and it["kind"] == "post" and not it.get("logged"):
+
+
+def cmd_log(a=None) -> None:
+    """One change-log row per posted post. Runs from the command line only, never from a web request."""
+    for it in items():
+        if it["kind"] != "post" or it["state"] != "posted" or it.get("logged"):
+            continue
         tag = re.search(r"utm_content=([\w-]+)", it["body"])
-        cmd = [sys.executable, str(CHANGELOG), "add", "--date", now().date().isoformat(), "--area", "content",
+        cmd = [sys.executable, str(CHANGELOG), "add", "--date", it["closed"][:10], "--area", "content",
                "--what", f"Reddit post in r/{it['sub']}: {it['title']}",
-               "--affected", url or f"r/{it['sub']} (link not given)",
+               "--affected", it.get("posted_url") or f"r/{it['sub']} (link not given)",
                "--metric", f"visits with utm_content={tag.group(1)}" if tag else "visits from reddit",
                "--source", "reddit", "--confidence", "exact"]
         if it.get("product"):
             cmd += ["--product", it["product"], "--title", f"Reddit post in r/{it['sub']}"]
-        try:
-            subprocess.run(cmd, check=True, capture_output=True, timeout=30)
-            it["logged"] = True
-            save(it)
-        except (OSError, subprocess.SubprocessError) as e:
-            print(f"change log failed for {it['id']}: {e}", file=sys.stderr)
-    return it
+        subprocess.run(cmd, check=True, capture_output=True, timeout=30)
+        it["logged"] = True
+        save(it)
+        print(f"logged: r/{it['sub']}")
+
+
+def cmd_shortcut(a) -> None:
+    """Fetch the open post's body, put it on the clipboard, say so. Run it from the Action Button inside Reddit."""
+    uid = "6B0F6F0A-6E0B-4A4E-9B1B-0D3C1F0A7E11"
+    out = {"Value": {"OutputUUID": uid, "Type": "ActionOutput", "OutputName": "Contents of URL"},
+           "WFSerializationType": "WFTextTokenAttachment"}
+    flow = {"WFWorkflowMinimumClientVersion": 900, "WFWorkflowMinimumClientVersionString": "900",
+            "WFWorkflowIcon": {"WFWorkflowIconStartColor": 4282601983, "WFWorkflowIconGlyphNumber": 59511},
+            "WFWorkflowTypes": [], "WFWorkflowInputContentItemClasses": [], "WFWorkflowImportQuestions": [],
+            "WFWorkflowActions": [
+                {"WFWorkflowActionIdentifier": "is.workflow.actions.downloadurl",
+                 "WFWorkflowActionParameters": {"UUID": uid, "WFURL": f"https://{config()['host']}/clip"}},
+                {"WFWorkflowActionIdentifier": "is.workflow.actions.setclipboard", "WFWorkflowActionParameters": {"WFInput": out}},
+                {"WFWorkflowActionIdentifier": "is.workflow.actions.notification",
+                 "WFWorkflowActionParameters": {"WFNotificationActionTitle": "Reddit", "WFNotificationActionBody": "Body copied. Paste it.",
+                                                "WFNotificationActionSound": False}}]}
+    with tempfile.TemporaryDirectory() as d:
+        src = Path(d) / "Reddit Body.shortcut"
+        src.write_bytes(plistlib.dumps(flow, fmt=plistlib.FMT_BINARY))
+        subprocess.run(["shortcuts", "sign", "--mode", "anyone", "--input", str(src), "--output", str(HOME / SHORTCUT)],
+                       check=True, timeout=120)
+    print(f"signed: {HOME / SHORTCUT}")
 
 
 # ---- pages
@@ -271,21 +314,20 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',(
   const t=document.getElementById(b.dataset.copy).textContent;
   navigator.clipboard.writeText(t).then(()=>say(b,'Copied'),()=>say(b,'Copy failed: hold the text below'));
 }));
-const v=document.getElementById('save');
-if(v){let file=null,job=null;
-  const load=()=>job??=fetch(v.dataset.url).then(r=>{if(!r.ok)throw 0;return r.blob()})
-    .then(b=>file=new File([b],'video.mp4',{type:'video/mp4'})).catch(()=>{job=null;return null});
-  const share=async f=>{
-    if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}
-    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='video.mp4';a.click()};
-  v.addEventListener('click',async()=>{
-    if(file)return share(file);
-    v.disabled=true;v.textContent='Getting the video';
-    const f=await load();v.disabled=false;
-    v.textContent=f?'Save video':'Try the video again';
-    if(!f)return;
-    if(navigator.userActivation?.isActive)share(f);else v.textContent='Ready: tap to save video';
-  });
+// The video is fetched while the page is read, so one tap copies the title and opens the share sheet with the file.
+const v=document.getElementById('share');
+if(v){let file=null;
+  const load=async()=>{v.disabled=true;v.textContent='Getting the video';
+    try{const r=await fetch(v.dataset.url);if(!r.ok)throw 0;
+      file=new File([await r.blob()],'video.mp4',{type:'video/mp4'});v.textContent='Copy title and share the video'}
+    catch{file=null;v.textContent='Try the video again'}
+    v.disabled=false};
+  v.addEventListener('click',()=>{
+    if(!file)return load();
+    navigator.clipboard.writeText(document.getElementById('title').textContent).catch(()=>{});
+    if(navigator.canShare?.({files:[file]}))return void navigator.share({files:[file]}).catch(()=>{});
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='video.mp4';a.click()});
+  load();
 }
 """
 
@@ -332,15 +374,20 @@ def item_page(it: dict) -> str:
             out += f'<p>Flair: <strong>{e["flair"]}</strong></p>'
         if it.get("note"):
             out += f'<p class="dim">{e["note"]}</p>'
+        out += '<h2>1. Open Reddit with the title copied</h2>'
         if it.get("video"):
-            out += (f'<h2>1. Save the video</h2><video controls playsinline preload="metadata" src="/v/{e["id"]}"></video>'
-                    f'<button class="btn" id="save" data-url="/v/{e["id"]}">Save video</button>')
-        out += ('<h2>2. Title</h2>'
-                f'<a class="btn main" data-copy="title" href="{e["url"]}" target="_blank" rel="noreferrer">'
+            out += (f'<video controls playsinline preload="metadata" src="/v/{e["id"]}"></video>'
+                    f'<button class="btn main" id="share" data-url="/v/{e["id"]}">Getting the video</button>'
+                    '<p class="dim">Pick Reddit in the list. If Reddit is missing or drops the video, pick Save Video, '
+                    'then use the next button.</p>')
+        out += (f'<a class="btn" data-copy="title" href="{e["url"]}" target="_blank" rel="noreferrer">'
                 'Copy title and open Reddit</a>'
-                '<h2>3. Body</h2><p class="dim">Come back here for the body, then paste it in Reddit.</p>'
-                '<button class="btn main" data-copy="body">Copy body</button>'
-                f'<h2>The text</h2><pre id="title">{e["title"]}</pre>')
+                f'<h2>2. In Reddit</h2><p>Pick r/{e["sub"]}' + (f' and the flair {e["flair"]}' if it.get("flair") else "") +
+                '. Paste the title. Run the Reddit Body shortcut, paste the body, read it over and post.</p>'
+                '<button class="btn" data-copy="body">Copy body here instead</button>')
+        if (HOME / SHORTCUT).is_file():
+            out += '<p class="dim"><a href="/shortcut">Add the Reddit Body shortcut</a> (once)</p>'
+        out += f'<h2>The text</h2><pre id="title">{e["title"]}</pre>'
     else:
         out += (f'<p class="dim">{e["note"]}</p>'
                 f'<a class="btn main" data-copy="body" href="{e["url"]}" target="_blank" rel="noreferrer">'
@@ -397,7 +444,14 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         if path == "/":
             return self.reply(200, list_page())
+        if path == "/clip":
+            it = load(self.server.current) if self.server.current else None
+            return self.reply(200 if it else 404, it["body"] if it else "Open the post on the Reddit page first, then run this again.", "text/plain; charset=utf-8")
+        if path == "/shortcut" and (HOME / SHORTCUT).is_file():
+            return self.reply(200, (HOME / SHORTCUT).read_bytes(), "application/octet-stream",
+                              **{"Content-Disposition": f'attachment; filename="{SHORTCUT}"'})
         if path.startswith("/i/") and (it := self.find("/i/")):
+            self.server.current = it["id"]  # what /clip hands to the Shortcut
             return self.reply(200, item_page(it))
         if path.startswith("/v/") and (it := self.find("/v/")) and it.get("video") and Path(it["video"]).is_file():
             return self.video(Path(it["video"]))
@@ -439,7 +493,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def cmd_serve(a) -> None:
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
-    srv.config = config()
+    srv.config, srv.current = config(), None
     print(f"reddit phone page on 127.0.0.1:{a.port} for {srv.config['host']}", flush=True)
     srv.serve_forever()
 
@@ -465,6 +519,8 @@ def main(argv=None) -> None:
     c = s.add_parser("next")
     c.add_argument("--dry-run", action="store_true")
     c.set_defaults(fn=cmd_next)
+    s.add_parser("log").set_defaults(fn=cmd_log)
+    s.add_parser("shortcut").set_defaults(fn=cmd_shortcut)
     s.add_parser("status").set_defaults(fn=cmd_status)
     a = p.parse_args(argv)
     a.fn(a)
