@@ -53,7 +53,7 @@ CTA = "Free demo: link in bio"
 SEASON = "Out now on Steam in Early Access"   # released 2026-12-25
 # YouTube does not make links in Shorts descriptions clickable (support.google.com/youtube/answer/13748639), so the
 # YouTube text says what to search for. Facebook links work, so that caption carries a tagged Steam link.
-STEAM_SEARCH = f"{SEASON}: search for RubbleFront"
+STEAM_SEARCH = "Out now in Early Access. Search for RubbleFront on Steam"
 
 
 def steam_link(out: Path) -> str:
