@@ -142,7 +142,7 @@ def build_body(digest: WeeklyDigest) -> str:
     # Deliberately worded to be true whether this is pasted by hand or posted by
     # the API path, since the same body serves both.
     lines.append(
-        "*Disclosure: I run getmuscleonglp.com, which publishes these roundups free and "
+        "*Disclosure: I run liftwhileyoulose.com, which publishes these roundups free and "
         "also sells a paid guide, so treat me as an interested party and check the "
         "sources yourself.*"
     )

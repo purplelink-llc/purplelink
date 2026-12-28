@@ -141,7 +141,7 @@ _TEX_TEMPLATE = r"""\documentclass[11pt]{article}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0pt}
 \renewcommand{\footrulewidth}{0pt}
-\fancyfoot[L]{\footnotesize\color{softink}\textbf{MuscleOnGLP}\quad getmuscleonglp.com}
+\fancyfoot[L]{\footnotesize\color{softink}\textbf{Lift While You Lose}\quad liftwhileyoulose.com}
 \fancyfoot[C]{\footnotesize\color{softink}Educational, not medical advice}
 \fancyfoot[R]{\footnotesize\color{softink}\thepage}
 

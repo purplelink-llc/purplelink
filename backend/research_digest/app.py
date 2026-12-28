@@ -1,7 +1,7 @@
-"""Modal weekly cron for the MuscleOnGLP research roundup (Option B: token deploy).
+"""Modal weekly cron for the Lift While You Lose research roundup (Option B: token deploy).
 
 Runs Mondays 13:00 UTC. Harvests new GLP-1/muscle literature, curates + summarizes
-via Claude, then clones the (private) getmuscleonglp.com repo, renders the post +
+via Claude, then clones the (private) liftwhileyoulose.com repo, renders the post +
 rebuilt hub + sitemap into it, commits, and deploys the whole site via the Netlify
 CLI with an auth token. No Netlify git-connection or Pro plan required, and the
 repo stays private. Finally emails Ben a review copy. DRY_RUN returns the rendered
@@ -109,7 +109,7 @@ async def run_weekly_roundup(dry_run: bool = False):
         logger.info("roundup: evergreen articles updated=%d", len(updated_articles))
 
         subprocess.run(["git", "-C", site, "config", "user.email", "ben.ampel@gmail.com"], check=True)
-        subprocess.run(["git", "-C", site, "config", "user.name", "MuscleOnGLP Bot"], check=True)
+        subprocess.run(["git", "-C", site, "config", "user.name", "Lift While You Lose Bot"], check=True)
         subprocess.run(["git", "-C", site, "add", "-A"], check=True)
         subprocess.run(["git", "-C", site, "commit", "-m", f"research: roundup {digest.slug}"], check=False)
         # Push must succeed: the repo is the manifest's source of truth, so a

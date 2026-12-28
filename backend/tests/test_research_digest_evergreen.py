@@ -54,7 +54,7 @@ def _site(tmp_path, page=ARTICLE, slug="ozempic-muscle-loss"):
     (tmp_path / "learn" / slug).mkdir(parents=True)
     (tmp_path / "learn" / slug / "index.html").write_text(page)
     (tmp_path / "sitemap.xml").write_text(
-        f"<urlset>\n  <url>\n    <loc>https://getmuscleonglp.com/learn/{slug}/</loc>\n"
+        f"<urlset>\n  <url>\n    <loc>https://liftwhileyoulose.com/learn/{slug}/</loc>\n"
         "    <lastmod>2026-07-10</lastmod>\n  </url>\n</urlset>\n")
     return tmp_path
 
@@ -117,7 +117,7 @@ def test_route_sends_the_catalog_and_validates_the_reply(monkeypatch):
 def test_apply_inserts_section_bumps_dates_and_sitemap(tmp_path):
     site = _site(tmp_path)
     urls = evergreen.apply_updates(str(site), {"ozempic-muscle-loss": [_item(0, preprint=True)]}, "2026-11-02")
-    assert urls == ["https://getmuscleonglp.com/learn/ozempic-muscle-loss/"]
+    assert urls == ["https://liftwhileyoulose.com/learn/ozempic-muscle-loss/"]
     page = (site / "learn/ozempic-muscle-loss/index.html").read_text()
     assert page.index(evergreen.SECTION_START) < page.index('<nav class="related-reading"')
     assert '"dateModified": "2026-11-02"' in page and '"datePublished": "2026-07-10"' in page

@@ -13,15 +13,16 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 
-from research_digest.publisher import bump_lastmod
+from research_digest.publisher import bump_lastmod, refresh_chrome
 
 logger = logging.getLogger(__name__)
 
 PRODUCTS_REL = "netlify/functions/lib/products.mjs"
 GUIDES_HUB_REL = "guides/index.html"
 SITEMAP_REL = "sitemap.xml"
-SITE_ORIGIN = "https://getmuscleonglp.com"
+SITE_ORIGIN = "https://liftwhileyoulose.com"
 GUIDES_HUB_URL = f"{SITE_ORIGIN}/guides/"
 # The full handbook's price as the site shows it (repriced 2026-09-10). The
 # template said $5 and the September page shipped with it.
@@ -88,6 +89,7 @@ def append_product(site_dir: str, slug: str, title: str) -> bool:
 
     entry = (
         f'  "{slug}": {{\n'
+        '    displayPrice: 5, // USD shown on the site; must equal the Stripe Price (checked by _build/check_site.py)\n'
         f'    envKey: "{env_key(slug)}",\n'
         f'    successPath: "{success_path(slug)}",\n'
         f'    title: {_js_string(title)},\n'
@@ -154,7 +156,7 @@ def _render_landing(slug: str, title: str, label: str, papers: list) -> str:
         "      <li><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" "
         "stroke=\"currentColor\" stroke-width=\"2.4\"><path d=\"M20 6L9 17l-5-5\"/></svg> "
         "Every peer-reviewed study and preprint on GLP-1 medications and muscle "
-        f"covered on MuscleOnGLP during {_esc(label)}.</li>\n"
+        f"covered on Lift While You Lose during {_esc(label)}.</li>\n"
     )
     tmpl = _LANDING_TEMPLATE
     return (
@@ -178,6 +180,30 @@ def _render_success(slug: str, title: str, label: str) -> str:
 # 4. Guides hub card (guides/index.html)                                       #
 # --------------------------------------------------------------------------- #
 
+def reviews_grid_start(src: str) -> int:
+    """Index just inside the guide grid under the hub's "Research reviews" heading.
+
+    Raises when it is missing. app.py calls check_hub() before the Stripe step,
+    so a redesigned hub stops the run before anything is created for sale.
+    """
+    heading = src.find('id="reviews"')
+    grid = re.compile(r'<div class="guide-grid[^"]*">').search(src, heading) if heading != -1 else None
+    if grid is None:
+        raise RuntimeError('guides hub: no guide-grid under the id="reviews" heading')
+    return grid.end()
+
+
+def check_hub(site_dir: str) -> None:
+    with open(os.path.join(site_dir, GUIDES_HUB_REL)) as f:
+        reviews_grid_start(f.read())
+
+
+def _renumber(src: str) -> str:
+    """Number the ItemList positions 1..n in document order."""
+    n = iter(range(1, 1000))
+    return re.sub(r'"position": \d+', lambda _: f'"position": {next(n)}', src)
+
+
 def add_hub_card(site_dir: str, slug: str, title: str, label: str) -> bool:
     """Insert a guide card for this month at the top of the hub's guide-grid.
 
@@ -194,11 +220,7 @@ def add_hub_card(site_dir: str, slug: str, title: str, label: str) -> bool:
 
     card = _HUB_CARD_TEMPLATE.replace("__TITLE__", _esc(title)) \
         .replace("__LABEL__", _esc(label)).replace("__SLUG__", slug)
-    marker = '<div class="guide-grid">'
-    idx = src.find(marker)
-    if idx == -1:
-        raise RuntimeError("add_hub_card: could not find guide-grid in guides hub")
-    insert_at = idx + len(marker)
+    insert_at = reviews_grid_start(src)
     src = src[:insert_at] + "\n" + card + src[insert_at:]
 
     # Prepend to the ItemList JSON-LD so structured data stays complete. Best
@@ -215,7 +237,8 @@ def add_hub_card(site_dir: str, slug: str, title: str, label: str) -> bool:
             f'      "url": "{SITE_ORIGIN}/guides/{slug}/"\n'
             "    },"
         )
-        src = src[:insert_ld] + ld_entry + src[insert_ld:]
+        end = src.find("</script>", insert_ld)
+        src = src[:insert_ld] + _renumber(ld_entry + src[insert_ld:end]) + src[end:]
 
     with open(path, "w") as f:
         f.write(src)
@@ -263,14 +286,14 @@ _LANDING_TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GLP-1 &amp; Muscle Research Review, __LABEL__ | MuscleOnGLP</title>
+<title>GLP-1 &amp; Muscle Research Review, __LABEL__</title>
 <meta name="description" content="Every GLP-1 and muscle study from __LABEL__ in one cited $5 PDF review. Preprints flagged, every source named. Educational, not medical advice.">
 <link rel="canonical" href="__ORIGIN__/guides/__SLUG__/">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="author" content="MuscleOnGLP">
+<meta name="author" content="Lift While You Lose">
 
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="MuscleOnGLP">
+<meta property="og:site_name" content="Lift While You Lose">
 <meta property="og:title" content="__TITLE__">
 <meta property="og:description" content="A cited monthly synthesis of __LABEL__ GLP-1 and muscle research. $5 PDF.">
 <meta property="og:url" content="__ORIGIN__/guides/__SLUG__/">
@@ -292,8 +315,8 @@ _LANDING_TEMPLATE = """<!DOCTYPE html>
   "@context": "https://schema.org",
   "@type": "Product",
   "name": "__TITLE__",
-  "description": "A $5 PDF that synthesizes every GLP-1 and muscle research roundup MuscleOnGLP published in __LABEL__ into one cited monthly review.",
-  "brand": { "@type": "Brand", "name": "MuscleOnGLP" },
+  "description": "A $5 PDF that synthesizes every GLP-1 and muscle research roundup Lift While You Lose published in __LABEL__ into one cited monthly review.",
+  "brand": { "@type": "Brand", "name": "Lift While You Lose" },
   "category": "Health & Fitness Guide",
   "image": "__ORIGIN__/assets/og/research-review.jpg",
   "offers": {
@@ -311,7 +334,7 @@ _LANDING_TEMPLATE = """<!DOCTYPE html>
   "@type": "BreadcrumbList",
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "Home", "item": "__ORIGIN__/" },
-    { "@type": "ListItem", "position": 2, "name": "Mini-Guides", "item": "__ORIGIN__/guides/" },
+    { "@type": "ListItem", "position": 2, "name": "Guides", "item": "__ORIGIN__/guides/" },
     { "@type": "ListItem", "position": 3, "name": "__TITLE__", "item": "__ORIGIN__/guides/__SLUG__/" }
   ]
 }
@@ -320,22 +343,13 @@ _LANDING_TEMPLATE = """<!DOCTYPE html>
 <body>
 
 <header class="nav">
-  <div class="wrap nav-inner">
-    <a class="brand" href="/"><span class="brand-mark">M</span> MuscleOnGLP</a>
-    <nav class="nav-links" aria-label="Primary">
-      <a href="/research/">Research</a>
-      <a href="/learn/">Learn</a>
-      <a href="/guides/">Mini-Guides</a>
-      <a href="/#evidence">The Evidence</a>
-      <a class="btn btn-primary nav-cta" href="/#pricing">The Full Handbook</a>
-    </nav>
-  </div>
+  <div class="wrap nav-inner"><a class="brand" href="/">Lift While You Lose</a></div>
 </header>
 
 <main>
 <section class="guide-hero">
   <div class="wrap">
-    <p class="crumbs"><a href="/">Home</a><span>/</span><a href="/guides/">Mini-Guides</a><span>/</span>__TITLE__</p>
+    <p class="crumbs"><a href="/">Home</a><span>/</span><a href="/guides/">Guides</a><span>/</span>__TITLE__</p>
     <div class="guide-hero-grid">
       <div>
         <img class="guide-cover" src="/assets/cover-research-review.png" width="900" height="1165"
@@ -346,7 +360,7 @@ _LANDING_TEMPLATE = """<!DOCTYPE html>
         <p class="guide-sub">Every GLP-1 and muscle study from __LABEL__, in one cited review. It pulls together every paper covered in the weekly research roundups that month and turns them into a single, plain-language synthesis. Every claim traces back to a study named in the guide, and preprints are flagged as such.</p>
         <div class="guide-buybox" id="buy">
           <div class="p"><span class="now">$5</span><span class="unit">one-time &middot; instant PDF download</span></div>
-          <button type="button" class="btn btn-primary btn-lg" data-checkout data-product="__SLUG__" data-status="status-__SLUG__">Buy now &mdash; instant download</button>
+          <button type="button" class="btn btn-primary btn-lg" data-checkout data-price="5" data-product="__SLUG__" data-status="status-__SLUG__">Buy now &mdash; instant download</button>
           <p id="status-__SLUG__" class="checkout-status" role="status" aria-live="polite"></p>
           <p class="guarantee">Secure checkout. You will be asked to accept our <a href="/terms/">Terms of Service</a> and medical disclaimer before payment.</p>
         </div>
@@ -378,7 +392,7 @@ __INSIDE_ITEMS__    </ul>
       <a class="btn btn-primary btn-lg" href="#buy">Get it for $5 &rarr;</a>
     </div>
     <p class="guarantee" style="margin-top:22px">Purchases are subject to our <a href="/terms/">Terms of Service</a> and medical disclaimer.</p>
-    <p class="guarantee">Want everything? The <a href="/#pricing">full 33-page handbook</a> covers the fundamentals for __HANDBOOK_PRICE__.</p>
+    <p class="guarantee">Want everything? The <a href="/guides/">full 33-page handbook</a> covers the fundamentals for __HANDBOOK_PRICE__.</p>
   </div>
 </section>
 </main>
@@ -387,7 +401,7 @@ __INSIDE_ITEMS__    </ul>
   <div class="wrap">
     <p class="foot-disclaimer">This guide is educational and does not constitute medical advice. It provides no dosing, titration, or sourcing guidance for any medication. Consult your prescribing clinician before beginning a new exercise, nutrition, or supplement program.</p>
     <div class="foot-legal">
-      <span>&copy; 2026 MuscleOnGLP. All rights reserved.</span>
+      <span>&copy; 2026 Lift While You Lose. All rights reserved.</span>
       <span><a href="/terms/">Terms of Service</a></span>
       <span>Not affiliated with Novo Nordisk, Eli Lilly, or any medication manufacturer.</span>
     </div>
@@ -414,9 +428,7 @@ _SUCCESS_TEMPLATE = """<!DOCTYPE html>
 <body>
 
 <header class="nav">
-  <div class="wrap nav-inner">
-    <a class="brand" href="/"><span class="brand-mark">M</span> MuscleOnGLP</a>
-  </div>
+  <div class="wrap nav-inner"><a class="brand" href="/">Lift While You Lose</a></div>
 </header>
 
 <main>
@@ -430,7 +442,7 @@ _SUCCESS_TEMPLATE = """<!DOCTYPE html>
     </div>
     <p id="dl-note" class="guarantee" style="margin-top:28px">Your download link is tied to this order and to your acceptance of the <a href="/terms/">Terms of Service</a>. A copy has been emailed to you.</p>
     <p class="guarantee">Trouble downloading? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> with your payment confirmation and we will resend it.</p>
-    <p class="guarantee">Browse the <a href="/guides/">other mini-guides</a> or the <a href="/#pricing">full handbook</a>.</p>
+    <p class="guarantee">Browse the <a href="/guides/">other mini-guides</a> or the <a href="/guides/">full handbook</a>.</p>
   </div>
 </section>
 </main>
@@ -439,7 +451,7 @@ _SUCCESS_TEMPLATE = """<!DOCTYPE html>
   <div class="wrap">
     <p class="foot-disclaimer">This guide is educational and does not constitute medical advice. It provides no dosing, titration, or sourcing guidance for any medication. Consult your prescribing clinician before beginning a new exercise, nutrition, or supplement program.</p>
     <div class="foot-legal">
-      <span>&copy; 2026 MuscleOnGLP. All rights reserved.</span>
+      <span>&copy; 2026 Lift While You Lose. All rights reserved.</span>
       <span><a href="/terms/">Terms of Service</a></span>
       <span>Not affiliated with Novo Nordisk, Eli Lilly, or any medication manufacturer.</span>
     </div>
@@ -464,9 +476,9 @@ _HUB_CARD_TEMPLATE = """      <article class="guide-card">
           <p class="gc-desc">Every GLP-1 and muscle study from __LABEL__, synthesized into one cited review. Preprints flagged, sources named.</p>
           <div class="gc-meta">
             <span class="gc-price">$5</span>
-            <span class="gc-pages">Monthly &middot; fully cited</span>
+            <span class="gc-pages">Monthly &middot; with references</span>
           </div>
-          <button type="button" class="btn btn-primary" data-checkout data-product="__SLUG__" data-status="hub-__SLUG__">Buy now</button>
+          <button type="button" class="btn btn-primary" data-checkout data-price="5" data-product="__SLUG__" data-status="hub-__SLUG__">Buy now</button>
           <p id="hub-__SLUG__" class="checkout-status" role="status" aria-live="polite"></p>
           <p class="tos-note">Buying confirms the <a href="/terms/">Terms</a> and medical disclaimer.</p>
           <a class="gc-more" href="/guides/__SLUG__/">Read what is inside &rarr;</a>
@@ -488,4 +500,5 @@ def list_monthly_guide(site_dir: str, year: int, month: int, date: str, papers: 
     write_pages(site_dir, slug, title, label, papers)
     add_hub_card(site_dir, slug, title, label)
     sitemap_add(site_dir, slug, date)
+    refresh_chrome(site_dir)
     return slug

@@ -29,7 +29,7 @@ on muscle, lean mass, protein needs, and training. The guide is titled \
 "{title}".
 
 You are given the plain-text of every weekly research roundup published on \
-MuscleOnGLP during {month_label}. Each roundup lists real, already \
+Lift While You Lose during {month_label}. Each roundup lists real, already \
 citation-vetted papers with their journal, publication date, source link, an \
 abstract-derived summary, and a note on why it matters.
 
