@@ -54,14 +54,15 @@
           "processorRequirements": "Apple silicon or Intel",
           "featureList": [
             "Free space in the menu bar, with a warning before the disk fills",
-            "Cleaning rules for folders and developer caches you choose, each with a preview you approve, moving items to the Trash or deleting them",
+            "Automatic Cleaning: rules for folders and developer caches you choose, each with a preview you approve, moving items to the Trash or deleting them",
             "Recommended rules for known caches, and a scan of code projects for old build folders",
-            "Where your space went: the whole startup disk as one list that adds up to its size, with why each part is there and the safe next step",
+            "What's Using Space: the whole startup disk as one list that adds up to its size, with why each part is there and the safe next step",
             "What Grew: daily measurements with 1, 7 and 30 day growth, and a notification when free space falls by 5 GB or more",
             "Weekly or monthly suggestions for new rules",
             "Space Map: a sunburst chart of where space goes, with Move to Trash",
+            "Free space check: after a move to the Trash from the Space Map, Legroom checks whether the space came back and, if not, says why",
             "Find Files: large, old and duplicate files, always keeping one copy of each duplicate, Trash only",
-            "Uninstaller: the files an app keeps in your Library folder, listed with sizes and moved to the Trash only after you tick them and confirm, and support files left by apps that are already gone"
+            "Remove Apps: the files an app keeps in your Library folder, listed with sizes and moved to the Trash only after you tick them and confirm, and support files left by apps that are already gone"
           ],
           "offers": {
             "@type": "Offer",
@@ -82,22 +83,22 @@
             {
               "@type": "Question",
               "name": "Does it delete anything on its own?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Only through a rule you made, after you approved a preview of what the rule would remove. Each rule is set to move items to the Trash or to delete them permanently, and the preview says which. Free Up Space and Empty Trash ask you each time. Space Map, Find Files and the Uninstaller only move items to the Trash, and only the ones you select." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Only through a rule you made, after you approved a preview of what the rule would remove. Each rule is set to move items to the Trash or to delete them permanently, and the preview says which. Free Up Space and Empty Trash ask you each time. Space Map, Find Files and Remove Apps only move items to the Trash, and only the ones you select." }
             },
             {
               "@type": "Question",
-              "name": "How does the Uninstaller decide which files belong to an app?",
+              "name": "How does Remove Apps decide which files belong to an app?",
               "acceptedAnswer": { "@type": "Answer", "text": "It reads the app's bundle identifier and looks in a fixed list of folders in your Library: Application Support, Caches, Preferences, Containers, Group Containers, Saved Application State, Logs, HTTPStorages, WebKit, Cookies and LaunchAgents. An item is listed when its name is exactly what macOS names the app's data in that folder, such as the identifier followed by .plist in Preferences, and those items start ticked. A folder in Application Support that is only named like the app is listed unticked, and cannot be ticked if another installed app has the same name. Group Containers are offered only when no other app from the same developer is installed. A launch agent is listed only when its file names the app. There is no fuzzy matching." }
             },
             {
               "@type": "Question",
-              "name": "What will the Uninstaller not touch?",
+              "name": "What will Remove Apps not touch?",
               "acceptedAnswer": { "@type": "Answer", "text": "It does not offer Apple apps, apps in system folders, apps in the Trash, apps inside other apps, apps in another user's folder, or Legroom itself. It lists an item as one it cannot move, with the reason, when the item is a link, holds a photo, music or video library, a disk image or a backup, is stored only in iCloud, or changed in the last 10 minutes. Before anything moves it measures each item again and leaves alone any that changed since you looked. If the app is open, it asks you to quit it and never forces it to quit. Leftovers in the system Library are listed with a command you can copy and run yourself. Legroom does not run it." }
             },
             {
               "@type": "Question",
               "name": "Does it need Full Disk Access?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. It asks only if you choose to give it. Without it, Legroom skips the folders macOS protects, such as Desktop, Documents and Downloads, and says which ones it could not read. The Uninstaller also skips the Containers, Group Containers and Cookies folders in your Library, and says so." }
+              "acceptedAnswer": { "@type": "Answer", "text": "No. It asks only if you choose to give it. Without it, Legroom skips the folders macOS protects, such as Desktop, Documents and Downloads, and says which ones it could not read. Remove Apps also skips the Containers, Group Containers and Cookies folders in your Library, and says so." }
             },
             {
               "@type": "Question",
@@ -107,7 +108,7 @@
             {
               "@type": "Question",
               "name": "What happens when the trial ends?",
-              "acceptedAnswer": { "@type": "Answer", "text": "The trial runs for seven days from the first time you open it, with no account. After that the menu-bar readout and the low-space alerts keep working. Cleaning rules, What Grew, Suggestions, Space Map, Find Files and the Uninstaller stop until you enter a license key. The key arrives in your receipt email and is shown on the success page, and the Find a purchase page sends it again. Choose Enter license key… from the menu-bar dropdown, or Settings, General, and paste it. It unlocks Legroom for good, offline, with no account and no second download." }
+              "acceptedAnswer": { "@type": "Answer", "text": "The trial runs for seven days from the first time you open it, with no account. After that the menu-bar readout and the low-space alerts keep working. Free Up Space, What's Using Space, Find Files, Remove Apps and Automatic Cleaning stop until you enter a license key. The key arrives in your receipt email and is shown on the success page, and the Find a purchase page sends it again. Choose Enter license key… from the menu-bar dropdown, or Settings, General, and paste it. It unlocks Legroom for good, offline, with no account and no second download." }
             },
             {
               "@type": "Question",
@@ -127,7 +128,7 @@
             {
               "@type": "Question",
               "name": "Why is System Data so large on my Mac?",
-              "acceptedAnswer": { "@type": "Answer", "text": "System Data is the catch-all category in macOS storage settings: caches, logs, local snapshots, virtual machines and other files macOS does not sort elsewhere. The guide why System Data is so large lists what fills it and what is safe to remove. Legroom's What Grew view shows which folders grew over the last 1, 7 and 30 days." }
+              "acceptedAnswer": { "@type": "Answer", "text": "System Data is the catch-all category in macOS storage settings: caches, logs, local snapshots, virtual machines and other files macOS does not sort elsewhere. The guide why System Data is so large lists what fills it and what is safe to remove. In Legroom, the What Grew view under What's Using Space shows which folders grew over the last 1, 7 and 30 days." }
             },
             {
               "@type": "Question",
@@ -235,7 +236,7 @@
             <p>You set the minimum you want to keep. Legroom notifies you when free space drops below it.</p>
           </div>
           <figure class="lg-shot lg-shot--menu">
-            <img src="/legroom/img/menu-bar-panel.webp" alt="The Legroom panel: 40 GB available on Macintosh HD, a bar for used space, a Details line, a note that notifications are off with an Open Alerts button, and the buttons Free Up Space and See What Is Using Space" width="640" height="556" loading="lazy" decoding="async">
+            <img src="/legroom/img/menu-bar-panel.webp" alt="The Legroom panel: 40 GB available on Macintosh HD, a bar for used space, a Details line, a note that notifications are off with an Open Alerts button, and the buttons Free Up Space and See What's Using Space" width="640" height="556" loading="lazy" decoding="async">
             <figcaption>The panel in the menu bar. The disk figures come from the Mac it was captured on, where alerts were off.</figcaption>
           </figure>
         </li>
@@ -243,7 +244,7 @@
         <li class="lg-use">
           <div class="lg-use-text">
             <h3>Find what grew</h3>
-            <p>Legroom measures your disk once a day and compares the results over 1, 7 or 30 days. Each folder that grew has a button for the next step.</p>
+            <p>What's Using Space splits the startup disk into parts that add up to its size, with why each is there. It also holds What Grew and the Space Map. Legroom measures your disk once a day and compares the results over 1, 7 or 30 days. Each folder that grew has a button for the next step.</p>
             <p>Swap files, Time Machine snapshots and waiting macOS updates are listed too, because they take space that Finder does not show you.</p>
           </div>
           <figure class="lg-shot">
@@ -256,7 +257,7 @@
           <div class="lg-use-text">
             <h3>Clear what you choose</h3>
             <p>Free Up Space lists what can go, with sizes. App caches and temporary files are ticked. Old downloads, screenshots and developer caches are not, and you can look at them first. Review Cleanup then shows what is deleted for good and what goes to the Trash.</p>
-            <p>Legroom can also clean by itself on a schedule, when an app quits, or when space is low. It uses rules that you preview and approve first. Items in the Trash use space until it is emptied, and the Empty Trash button does that after you confirm.</p>
+            <p>Automatic Cleaning can run on a schedule, when an app quits, or when space is low. It uses rules that you preview and approve first. Items in the Trash use space until it is emptied, and the Empty Trash button does that after you confirm.</p>
           </div>
           <figure class="lg-shot">
             <img src="/legroom/img/free-up-space.webp" alt="Free Up Space with sample files. App caches, 3.2 GB, and temporary files, 4.4 GB, are ticked. Old downloads, old screenshots and developer caches are listed with their sizes and not ticked. The footer reads: Can free up to 7.6 GB now, with a Review Cleanup button" width="1400" height="1082" loading="lazy" decoding="async">
@@ -267,18 +268,19 @@
         <li class="lg-use">
           <div class="lg-use-text">
             <h3>Remove an app and its files</h3>
-            <p>Choose an app, and the Uninstaller lists the files it keeps in your Library folder. You tick what goes, and it all moves to the Trash.</p>
+            <p>Choose an app, and Remove Apps lists the files it keeps in your Library folder. You tick what goes, and it all moves to the Trash.</p>
             <p>A second tab finds support files from apps you deleted earlier. Nothing there is ticked for you.</p>
           </div>
           <figure class="lg-shot">
-            <img src="/legroom/img/uninstaller-apps.webp" alt="The Uninstaller with Example Sketchbook selected and its leftovers listed: a folder that is only named like the app is not ticked, and three items named for the app are ticked, each with a size and date. The footer reads 3 items selected, 103 MB" width="1200" height="913" loading="lazy" decoding="async">
-            <figcaption>Remove Apps, called the Uninstaller before version 1.20. Sample data with invented apps.</figcaption>
+            <img src="/legroom/img/uninstaller-apps.webp" alt="The window titled Uninstaller, with Example Sketchbook selected and its leftovers listed: a folder that is only named like the app is not ticked, and three items named for the app are ticked, each with a size and date. The footer reads 3 items selected, 103 MB" width="1200" height="913" loading="lazy" decoding="async">
+            <figcaption>Remove Apps as it looked before version 1.20, when it was called the Uninstaller. Sample data with invented apps.</figcaption>
           </figure>
         </li>
 
       </ol>
       <dl class="lg-facts lg-facts--after">
         <div><dt>Large, old and duplicate files</dt><dd>Find Files searches your home folder or folders you choose. It only moves files to the Trash, and one copy of each duplicate always stays.</dd></div>
+        <div><dt>Free space check</dt><dd>After you move something to the Trash from the Space Map, Legroom checks whether the free space came back. If it did not, it says why, such as the item still sitting in the Trash, a local snapshot or data shared with another file, and what to do next.</dd></div>
         <div><dt>Temporary files</dt><dd>Legroom finds temporary files it can remove without restarting your Mac. It lists the ones no program is using, and you choose what goes.</dd></div>
       </dl>
       <details class="lg-reference">
@@ -288,22 +290,24 @@
           <tr><th scope="row">Menu bar</th><td>Free space on the startup disk, the space macOS can clear, your other volumes, and a low-space alert at a minimum you set.</td></tr>
           <tr><th scope="row">Free Up Space</th><td>One checklist of app caches, temporary files, old downloads, old screenshots and developer caches, with sizes. A review before anything is removed. The cache of an open app is skipped.</td></tr>
           <tr><th scope="row">Empty Trash</th><td>Shows how many items the Trash holds and their size, and deletes them after you confirm. It needs Full Disk Access. Files deleted from iCloud Drive or from another disk are not included.</td></tr>
-          <tr><th scope="row">Rules</th><td>Folders you choose, with an age limit, a preview and your approval. Run by hand, on a schedule, or when free space drops below your minimum. A log shows what each run did and can put back items a run moved to the Trash. One switch pauses automatic cleaning.</td></tr>
+          <tr><th scope="row">Automatic Cleaning</th><td>Folders you choose, with an age limit, a preview and your approval. Run by hand, on a schedule, or when free space drops below your minimum. A log shows what each run did and can put back items a run moved to the Trash. One switch pauses automatic cleaning.</td></tr>
           <tr><th scope="row">Recommended</th><td>Caches Legroom knows, such as Xcode DerivedData, Homebrew downloads and the npm cache, and folders that look like caches, labelled when it is not sure.</td></tr>
           <tr><th scope="row">Project scan</th><td>Looks through your code projects for old build folders and offers a rule for them.</td></tr>
+          <tr><th scope="row">What's Using Space</th><td>The startup disk as parts that add up to its size, each with why the space is there and the next step. What Grew and the Space Map are in the same place.</td></tr>
           <tr><th scope="row">What Grew</th><td>A daily measurement of where your space goes, compared over 1, 7 or 30 days.</td></tr>
           <tr><th scope="row">Suggestions</th><td>Rule ideas based on what grew, weekly or monthly.</td></tr>
           <tr><th scope="row">Space Map</th><td>A sunburst chart of a folder or disk, with Reveal in Finder, Move to Trash and Add as a Rule.</td></tr>
+          <tr><th scope="row">Free space check</th><td>After a move to the Trash from the Space Map, whether the free space came back, and if not, the likely reason.</td></tr>
           <tr><th scope="row">Find Files</th><td>Large, old and duplicate files. Trash only, and one copy of every duplicate always stays.</td></tr>
-          <tr><th scope="row">Uninstaller</th><td>The files an app keeps in your Library folder, with sizes, and the support files of apps that are gone. Trash only, after you tick items and confirm.</td></tr>
+          <tr><th scope="row">Remove Apps</th><td>The files an app keeps in your Library folder, with sizes, and the support files of apps that are gone. Trash only, after you tick items and confirm.</td></tr>
           <tr><th scope="row">Temporary files</th><td>Your own stale items in /private/tmp and your temporary folder, the ones a restart would empty, deleted after you review them and confirm. Also swap in use, the apps holding the most memory with a polite quit, and a note when a macOS update is waiting. A rule can run it on a schedule.</td></tr>
-          <tr><th scope="row">Make room for...</th><td>Say how much space you need and choose what could go, such as large folders or cloud copies you can download again.</td></tr>
+          <tr><th scope="row">Make Room</th><td>Type the gigabytes an installer asks for. Legroom says how short you are and picks items from your last Space Map scan to move to the Trash, each with its own confirmation. It leaves iCloud Drive and other cloud folders alone.</td></tr>
           <tr><th scope="row">AI agents</th><td>An MCP server lets an AI agent on your Mac read your disk figures and change, approve and run your rules. It is off until you turn it on.</td></tr>
         </tbody>
       </table>
       </details>
       <details class="lg-reference">
-        <summary>The Uninstaller, step by step</summary>
+        <summary>Remove Apps, step by step</summary>
         <table class="compare-table specs-table">
         <tbody>
           <tr><th scope="row">Choose an app</th><td>The window lists the apps in Applications and in your own Applications folder. You can also choose an app with Choose App or drop one on the window. Look for Leftovers reads folders and file names. Nothing moves yet.</td></tr>
@@ -312,7 +316,7 @@
           <tr><th scope="row">The app itself</th><td>The app moves too only if you tick Also move the app to the Trash, and only after its leftovers. macOS may ask for your administrator password, which Legroom does not see.</td></tr>
           <tr><th scope="row">System Library</th><td>Leftovers in the system Library are listed with a command to copy. Legroom does not remove them and does not run the command.</td></tr>
           <tr><th scope="row">Deleted apps</th><td>The Left by deleted apps tab lists support files named for apps that are not installed. Nothing in it is ticked. An identifier is left out when an installed app, a running app, a launch agent or Launch Services has a related identifier, including one from the same vendor, or when anything of it changed in the last 30 days. An app on a disk that is not connected looks like a deleted app, so connect your disks first.</td></tr>
-          <tr><th scope="row">After the trial</th><td>The Uninstaller needs a license key, like cleaning. The menu-bar readout and the low-space alerts stay free.</td></tr>
+          <tr><th scope="row">After the trial</th><td>Remove Apps needs a license key, like cleaning. The menu-bar readout and the low-space alerts stay free.</td></tr>
         </tbody>
       </table>
       </details>
@@ -340,8 +344,8 @@
         <table class="compare-table specs-table">
         <tbody>
           <tr><th scope="row">Speed</th><td>It does not make your Mac faster. It frees disk space. The only thing it does about memory is ask the apps you tick to quit, the same as choosing Quit yourself; it never forces a quit.</td></tr>
-          <tr><th scope="row">System files</th><td>It does not clean inside system folders and the folders that hold your documents and settings. There are two exceptions, both limited to items you choose and confirm: the Uninstaller moves items an app left in your Library folder to the Trash, and Clear temporary files deletes your own items in /private/tmp and your temporary folder, which macOS would empty at the next restart anyway.</td></tr>
-          <tr><th scope="row">Commands</th><td>It does not run commands as an administrator or through a shell. A few features run a developer tool's own command, and only after you confirm or approve a preview: the cache cleaners in Where your space went (npm, pip, Homebrew, Go and similar), Docker's own prune commands and the Colima Disk Space rule, Xcode's xcrun simctl for the simulator rules, and git for the merged worktrees rule. Where a fix needs Terminal and Legroom has no rule for it, such as removing local Time Machine snapshots or a leftover in the system Library, it shows the command as text and you decide whether to run it.</td></tr>
+          <tr><th scope="row">System files</th><td>It does not clean inside system folders and the folders that hold your documents and settings. There are two exceptions, both limited to items you choose and confirm: Remove Apps moves items an app left in your Library folder to the Trash, and Clear temporary files deletes your own items in /private/tmp and your temporary folder, which macOS would empty at the next restart anyway.</td></tr>
+          <tr><th scope="row">Commands</th><td>It does not run commands as an administrator or through a shell. A few features run a developer tool's own command, and only after you confirm or approve a preview: the cache cleaners in What's Using Space (npm, pip, Homebrew, Go and similar), Docker's own prune commands and the Colima Disk Space rule, Xcode's xcrun simctl for the simulator rules, and git for the merged worktrees rule. Where a fix needs Terminal and Legroom has no rule for it, such as removing local Time Machine snapshots or a leftover in the system Library, it shows the command as text and you decide whether to run it.</td></tr>
           <tr><th scope="row">Hidden space</th><td>It does not scan as an administrator, so some space it cannot measure, such as local Time Machine snapshots. It lists those as size not reported rather than guessing.</td></tr>
           <tr><th scope="row">Unseen deletions</th><td>It does not remove anything you have not previewed and approved, and it does not remove duplicates without leaving one copy.</td></tr>
           <tr><th scope="row">The cloud</th><td>There is no cloud, no account and no sync. Your measurements, rules and log stay on your Mac.</td></tr>
@@ -374,7 +378,7 @@
         <li><strong>macOS Storage settings</strong> are free and built in. Start there.</li>
         <li><strong>DaisyDisk</strong> is a good choice if you only want a disk map. It costs the same.</li>
         <li><strong>CleanMyMac</strong> does more, including malware scans and performance tools, and costs more.</li>
-        <li><strong>Legroom</strong> adds free space in the menu bar, low-space alerts, rules you approve and an Uninstaller, for one payment.</li>
+        <li><strong>Legroom</strong> adds free space in the menu bar, low-space alerts, Automatic Cleaning with rules you approve, and Remove Apps, for one payment.</li>
       </ul>
       <details class="lg-reference">
         <summary>Prices, trials and how each one deletes</summary>
@@ -388,7 +392,7 @@
               <tr><th scope="row">Price</th><td>$9.99 once, after a 7-day trial.</td><td>Free, built in.</td><td>$9.99 once. The page says it is not a subscription.</td><td>Starts at $3.33 a month on its page. MacPaw's support pages describe a one-time purchase, and its App Store listing shows CleanMyMac X one-time at $89.99.</td></tr>
               <tr><th scope="row">Free way to try</th><td>7 days of the full app. The menu-bar readout and alerts keep working after.</td><td>Always.</td><td>A free trial with no time limit. It cannot delete files.</td><td>A free 7-day trial with full functionality, per MacPaw's support pages.</td></tr>
               <tr><th scope="row">Map of what takes space</th><td>Yes, the Space Map.</td><td>No, categories only.</td><td>Yes, a disk map.</td><td>Yes, called Space Lens.</td></tr>
-              <tr><th scope="row">How files are deleted</th><td>Free Up Space: the review says which files are deleted permanently and which go to the Trash. Rules: Trash or permanent, chosen per rule and shown in the preview. Space Map, Find Files and the Uninstaller: Trash only.</td><td>Through Apple's own flows.</td><td>Permanently, per its own guide.</td><td>Says it deletes. Trash or permanent not stated.</td></tr>
+              <tr><th scope="row">How files are deleted</th><td>Free Up Space: the review says which files are deleted permanently and which go to the Trash. Automatic Cleaning: Trash or permanent, chosen per rule and shown in the preview. Space Map, Find Files and Remove Apps: Trash only.</td><td>Through Apple's own flows.</td><td>Permanently, per its own guide.</td><td>Says it deletes. Trash or permanent not stated.</td></tr>
             </tbody>
           </table>
         </div>
@@ -401,19 +405,19 @@
       <div class="faq-list" data-motion="stagger">
         <details class="faq-item">
           <summary>Does it delete anything on its own?</summary>
-          <div class="faq-body">Only through a rule you made, after you approved a preview of what the rule would remove. Each rule is set to move items to the Trash or to delete them permanently, and the preview says which. Free Up Space and Empty Trash ask you each time. Space Map, Find Files and the Uninstaller only move items to the Trash, and only the ones you select.</div>
+          <div class="faq-body">Only through a rule you made, after you approved a preview of what the rule would remove. Each rule is set to move items to the Trash or to delete them permanently, and the preview says which. Free Up Space and Empty Trash ask you each time. Space Map, Find Files and Remove Apps only move items to the Trash, and only the ones you select.</div>
         </details>
         <details class="faq-item">
-          <summary>How does the Uninstaller decide which files belong to an app?</summary>
+          <summary>How does Remove Apps decide which files belong to an app?</summary>
           <div class="faq-body">It reads the app's bundle identifier and looks in a fixed list of folders in your Library: Application Support, Caches, Preferences, Containers, Group Containers, Saved Application State, Logs, HTTPStorages, WebKit, Cookies and LaunchAgents. An item is listed when its name is exactly what macOS names the app's data in that folder, such as the identifier followed by .plist in Preferences, and those items start ticked. A folder in Application Support that is only named like the app is listed unticked, and cannot be ticked if another installed app has the same name. Group Containers are offered only when no other app from the same developer is installed. A launch agent is listed only when its file names the app. There is no fuzzy matching.</div>
         </details>
         <details class="faq-item">
-          <summary>What will the Uninstaller not touch?</summary>
+          <summary>What will Remove Apps not touch?</summary>
           <div class="faq-body">It does not offer Apple apps, apps in system folders, apps in the Trash, apps inside other apps, apps in another user's folder, or Legroom itself. It lists an item as one it cannot move, with the reason, when the item is a link, holds a photo, music or video library, a disk image or a backup, is stored only in iCloud, or changed in the last 10 minutes. Before anything moves it measures each item again and leaves alone any that changed since you looked. If the app is open, it asks you to quit it and never forces it to quit. Leftovers in the system Library are listed with a command you can copy and run yourself. Legroom does not run it.</div>
         </details>
         <details class="faq-item">
           <summary>Does it need Full Disk Access?</summary>
-          <div class="faq-body">No. It asks only if you choose to give it. Without it, Legroom skips the folders macOS protects, such as Desktop, Documents and Downloads, and says which ones it could not read. The Uninstaller also skips the Containers, Group Containers and Cookies folders in your Library, and says so.</div>
+          <div class="faq-body">No. It asks only if you choose to give it. Without it, Legroom skips the folders macOS protects, such as Desktop, Documents and Downloads, and says which ones it could not read. Remove Apps also skips the Containers, Group Containers and Cookies folders in your Library, and says so.</div>
         </details>
         <details class="faq-item">
           <summary>Does it send my files or measurements anywhere?</summary>
@@ -421,7 +425,7 @@
         </details>
         <details class="faq-item">
           <summary>What happens when the trial ends?</summary>
-          <div class="faq-body">The trial runs for seven days from the first time you open it, with no account. After that the menu-bar readout and the low-space alerts keep working. Cleaning rules, What Grew, Suggestions, Space Map, Find Files and the Uninstaller stop until you enter a license key. The key arrives in your receipt email and is shown on the success page, and the <a href="/recover/">Find a purchase</a> page sends it again. Choose Enter license key… from the menu-bar dropdown, or Settings, General, and paste it. It unlocks Legroom for good, offline, with no account and no second download.</div>
+          <div class="faq-body">The trial runs for seven days from the first time you open it, with no account. After that the menu-bar readout and the low-space alerts keep working. Free Up Space, What's Using Space, Find Files, Remove Apps and Automatic Cleaning stop until you enter a license key. The key arrives in your receipt email and is shown on the success page, and the <a href="/recover/">Find a purchase</a> page sends it again. Choose Enter license key… from the menu-bar dropdown, or Settings, General, and paste it. It unlocks Legroom for good, offline, with no account and no second download.</div>
         </details>
         <details class="faq-item">
           <summary>I already bought Legroom. Do I need a key?</summary>
@@ -437,7 +441,7 @@
         </details>
         <details class="faq-item">
           <summary>Why is System Data so large on my Mac?</summary>
-          <div class="faq-body">System Data is the catch-all category in macOS storage settings: caches, logs, local snapshots, virtual machines and other files macOS does not sort elsewhere. The guide <a href="/guides/mac-system-data-huge/">why System Data is so large</a> lists what fills it and what is safe to remove. Legroom's What Grew view shows which folders grew over the last 1, 7 and 30 days.</div>
+          <div class="faq-body">System Data is the catch-all category in macOS storage settings: caches, logs, local snapshots, virtual machines and other files macOS does not sort elsewhere. The guide <a href="/guides/mac-system-data-huge/">why System Data is so large</a> lists what fills it and what is safe to remove. In Legroom, the What Grew view under What's Using Space shows which folders grew over the last 1, 7 and 30 days.</div>
         </details>
         <details class="faq-item">
           <summary>Which other disk space apps are there?</summary>
