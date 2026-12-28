@@ -66,7 +66,7 @@
           "name": "Does Anthropic train on my manuscript?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Paper Review uses Anthropic's API under its commercial terms, which keep inputs for up to 30 days for abuse monitoring and do not use them to train models."
+            "text": "No. Paper Review uses Anthropic's API under its commercial terms. Anthropic deletes API inputs within 30 days. It can keep inputs flagged as a violation of its Usage Policy for up to 2 years, and it can keep data longer where the law requires it. By default it does not use API inputs to train its models."
           }
         },
         {
@@ -146,7 +146,7 @@
         </div>
         <ul class="field-checks">
           <li><strong>Our server on Modal.</strong> A Word file is converted to PDF, and the PDF is read in memory. Pages are rendered to images from a private temporary file that is deleted as soon as the rendering finishes.</li>
-          <li><strong>Anthropic.</strong> The text and page images are sent to Anthropic's Claude API, which runs the seven reviewers. Under Anthropic's commercial terms, API inputs are kept for up to 30 days for abuse monitoring and are not used to train models.</li>
+          <li><strong>Anthropic.</strong> The text and page images are sent to Anthropic's Claude API, which runs the seven reviewers. Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" rel="noopener">deletes API inputs within 30 days</a>. It can keep inputs flagged as a violation of its Usage Policy for up to 2 years, and it can keep data longer where the law requires it. By default it <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training" rel="noopener">does not use API inputs to train its models</a>. Paper Review uses Claude Opus. Anthropic applies limited data retention and review to its newest Opus model, and <a href="https://privacy.claude.com/en/articles/15425996-data-retention-practices-for-mythos-class-models" rel="noopener">its page explains how that review is controlled</a>.</li>
           <li><strong>CrossRef, OpenAlex and Semantic Scholar.</strong> They receive the DOIs and titles of your references, so each one can be looked up. When the title cannot be read from the PDF, CrossRef receives the text of that reference instead. Nothing from your own text goes to them.</li>
           <li><strong>Nobody else.</strong> No person at Purplelink reads the manuscript as part of the review, and it is not used to train anything.</li>
         </ul>
@@ -184,7 +184,7 @@
         </div>
         <ul class="field-checks">
           <li><strong>No on-premises version.</strong> The review runs on our server and Anthropic's API. There is no version you can run inside your institution.</li>
-          <li><strong>The 30 days at Anthropic are set by Anthropic.</strong> Deleting our copy does not shorten them.</li>
+          <li><strong>Retention at Anthropic is set by Anthropic.</strong> Deleting our copy does not shorten it.</li>
           <li><strong>Contracts on request, not by default.</strong> A data processing addendum, the subprocessor list and a completed HECVAT Lite are available from <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>. The <a href="/security/">security page</a> and the <a href="/labs/">page for labs</a> have the detail.</li>
           <li><strong>An AI review can be wrong.</strong> It does not replace your co-authors or the journal's reviewers.</li>
         </ul>
@@ -301,7 +301,7 @@
 
       <section class="tool-faq" aria-labelledby="conf-faq">
         <h2 id="conf-faq">Questions</h2>
-        <details><summary>Does Anthropic train on my manuscript?</summary><div class="faq-body">No. Paper Review uses Anthropic's API under its commercial terms, which keep inputs for up to 30 days for abuse monitoring and do not use them to train models.</div></details>
+        <details><summary>Does Anthropic train on my manuscript?</summary><div class="faq-body">No. Paper Review uses Anthropic's API under its commercial terms. Anthropic <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" rel="noopener">deletes API inputs within 30 days</a>. It can keep inputs flagged as a violation of its Usage Policy for up to 2 years, and it can keep data longer where the law requires it. By default it <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training" rel="noopener">does not use API inputs to train its models</a>.</div></details>
         <details><summary>Can anyone at Purplelink read my paper?</summary><div class="faq-body">The review runs without a person reading the manuscript. It sits in our storage only until the cleanup deletes it, within about a day after you first open the result, or within 48 hours if you never do.</div></details>
         <details><summary>Does the free reference check send my paper anywhere?</summary><div class="faq-body">It reads the PDF on our server, sends the reference titles and DOIs to CrossRef, and discards the file when it answers. Nothing goes to Anthropic, nothing is stored, and no email address is asked for.</div></details>
         <details><summary>Can my institution sign a data processing agreement?</summary><div class="faq-body">Yes. A data processing addendum, the subprocessor list and a completed HECVAT Lite or your own vendor questionnaire are available on request from ben@purplelink.llc. There is no on-premises version.</div></details>

@@ -577,7 +577,7 @@
   }
   function freeCheckForm() {
     emailForm({ intro: "Citation Gap looks for papers your draft should cite and doesn't. One free check per email. I'll email you a link to upload your PDF.",
-                note: "Your PDF goes to Anthropic for analysis. Anthropic keeps it for up to 30 days and does not train on it. We don't keep it.",
+                note: "Your PDF goes to Anthropic for analysis. Anthropic keeps API inputs for up to 30 days for abuse monitoring, or longer if they are flagged for a policy violation, and does not train on them. We don't keep it.",
                 button: "Send me the link", event: "free_check_requested", path: "/buddy/free-check",
                 done: "Check your inbox for the upload link. It works for 3 days." });
   }

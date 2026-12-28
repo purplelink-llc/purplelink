@@ -30,7 +30,7 @@
           "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
           "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-10-22",
-          "dateModified": "2026-12-14",
+          "dateModified": "2026-12-28",
           "image": "https://purplelink.llc/assets/og/purplelink-card.png",
           "mainEntityOfPage": "https://purplelink.llc/guides/pre-submission-checklist-before-submitting/"
         },
@@ -127,7 +127,7 @@
         </ol>
 
         <h2 id="under-the-hood">What's happening under the hood</h2>
-        <p>The checklist page is static: ticking a box writes to your browser's local storage, and nothing leaves that page on its own. BibTeX Validator checks text against CrossRef without storing the file. Paper Review, Citation Gap Analysis and Anonymity Check send the manuscript to an AI model, to judge a claim, not match a pattern. Cover Letter sends only the abstract and journal name. Paper Review's copy goes to Anthropic's API, deleted within about a day.</p>
+        <p>The checklist page is static: ticking a box writes to your browser's local storage, and nothing leaves that page on its own. BibTeX Validator checks text against CrossRef without storing the file. Paper Review, Citation Gap Analysis and Anonymity Check send the manuscript to an AI model, to judge a claim, not match a pattern. Cover Letter sends only the abstract and journal name. Paper Review sends the manuscript to Anthropic's API. Purplelink deletes its copy within about a day after you first open the result, or within 48 hours if you never do. Anthropic keeps API inputs for up to 30 days for abuse monitoring, or longer if they are flagged for a policy violation, and does not train on them.</p>
 
         <section class="tool-faq">
           <h2>Questions</h2>

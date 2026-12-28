@@ -30,7 +30,7 @@
           "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
           "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-08-06",
-          "dateModified": "2026-12-27",
+          "dateModified": "2026-12-28",
           "mainEntityOfPage": "https://purplelink.llc/guides/check-response-letter-before-resubmitting/"
         },
         {
@@ -75,7 +75,7 @@
       <div class="post-hero">
         <p class="post-date">August 6, 2026</p>
         <h1 class="post-title">How to Check Your Response Letter Before Resubmitting</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-08-06">August 6, 2026</time>, updated <time datetime="2026-12-27">December 27, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-08-06">August 6, 2026</time>, updated <time datetime="2026-12-28">December 28, 2026</time></p>
         <p class="post-lede">Researchers resubmitting a manuscript use the Response to Reviewers tool to catch hand-waved answers, missing responses, and tone problems before the editor reads the reply letter.</p>
       </div>
       <div class="post-body">
@@ -115,7 +115,7 @@
 
         <h2>What's happening under the hood</h2>
 
-        <p>The tool parses the reviewer comment text to identify each numbered entry and its reviewer attribution. Three AI personas then read your letter against those comments: a Skeptical Reviewer checks whether the response actually addresses the concern, a Tone Editor flags adversarial or dismissive phrasing, and an Editor-in-Chief estimates whether the overall letter holds up for the next round. When a response claims a manuscript change, the claim is cross-referenced against the revised PDF you uploaded. The report is deleted from Purplelink's servers within about a day after you first open it, or within 48 hours if you never do. Your comments, letter and manuscript are sent to Anthropic's Claude API, which retains inputs for 30 days for abuse monitoring and does not train on them.</p>
+        <p>The tool parses the reviewer comment text to identify each numbered entry and its reviewer attribution. Three AI personas then read your letter against those comments: a Skeptical Reviewer checks whether the response actually addresses the concern, a Tone Editor flags adversarial or dismissive phrasing, and an Editor-in-Chief estimates whether the overall letter holds up for the next round. When a response claims a manuscript change, the claim is cross-referenced against the revised PDF you uploaded. The report is deleted from Purplelink's servers within about a day after you first open it, or within 48 hours if you never do. Your comments, letter and manuscript are sent to Anthropic's Claude API. Anthropic keeps API inputs for up to 30 days for abuse monitoring, or longer if they are flagged for a policy violation, and does not train on them.</p>
 
         <h2>Q&amp;A</h2>
 
