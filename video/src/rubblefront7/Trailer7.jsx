@@ -297,7 +297,7 @@ function EndCard({ end, fmt, fps }) {
     <AbsoluteFill style={{ background: "#07060e" }}>
      <AbsoluteFill style={{ opacity: fadeOut }}>
       <Img src={staticFile("media/herobg.png")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: v ? "32% 50%" : "50% 50%", opacity: 0.66, filter: `blur(${4 - 2 * logoP}px) saturate(1.15)`, transform: `scale(${1.1 - 0.05 * expoOut(clamp01(t / end.dur))}) translateX(${-12 * clamp01(t / end.dur)}px)` }} />
-      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 46%, rgba(7,6,14,0.7) 0%, rgba(7,6,14,0.45) 42%, rgba(7,6,14,0.9) 100%)" }} />
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 56%, rgba(7,6,14,0.86) 0%, rgba(7,6,14,0.72) 40%, rgba(7,6,14,0.92) 100%)" }} />
       {EMBERS.map((e, i) => {
         const life = (t * e.v + e.o) % 1;
         return <div key={i} style={{ position: "absolute", left: e.x * W + Math.sin((t + e.o * 9) * e.w) * 22, top: H * (1.04 - life * 1.1), width: e.s, height: e.s, borderRadius: "50%", background: "#ffc08a", boxShadow: "0 0 10px #ff6a1f", opacity: Math.sin(life * Math.PI) * 0.8 * logoP }} />;
@@ -308,10 +308,10 @@ function EndCard({ end, fmt, fps }) {
         </div>
         <div style={{ marginTop: v ? 26 : 18, height: 2, width: (v ? 620 : 760) * row(0.35), background: `linear-gradient(90deg, rgba(199,168,255,0), ${C.purpleLight}, rgba(199,168,255,0))` }} />
         <div style={{ marginTop: v ? 70 : 46, display: "flex", flexDirection: "column", alignItems: "center", gap: v ? 28 : 20 }}>
-          <div style={{ opacity: row(0.5), transform: `translateY(${(1 - row(0.5)) * 16}px)`, fontFamily: DISPLAY, fontWeight: 700, fontSize: v ? 96 : 84, color: C.ink, letterSpacing: "0.04em" }}>{L[0]}</div>
+          <div style={{ opacity: row(0.5), transform: `translateY(${(1 - row(0.5)) * 16}px)`, fontFamily: DISPLAY, fontWeight: 700, fontSize: 84, color: C.ink, letterSpacing: "0.03em" }}>{L[0]}</div>
           {end.wishlist ? <div style={{ opacity: row(0.8), fontFamily: BODY, fontWeight: 750, fontSize: v ? 56 : 50, color: "#fff", background: C.purple, borderRadius: 999, padding: v ? "16px 48px" : "12px 44px" }}>{end.wishlist}</div> : null}
-          <div style={{ opacity: row(1.0), fontFamily: BODY, fontWeight: 650, fontSize: v ? 52 : 44, color: C.cyan, letterSpacing: "0.02em" }}>{L[1]}</div>
-          {L[2] ? <div style={{ opacity: row(1.2), fontFamily: BODY, fontWeight: 500, fontSize: v ? 38 : 32, color: C.muted, marginTop: 8 }}>{L[2]}</div> : null}
+          <div style={{ opacity: row(1.0), fontFamily: BODY, fontWeight: 650, fontSize: 56, color: C.cyan, letterSpacing: "0.02em" }}>{L[1]}</div>
+          {L[2] ? <div style={{ opacity: row(1.2), fontFamily: BODY, fontWeight: 600, fontSize: v ? 50 : 48, color: C.ink, marginTop: 8 }}>{L[2]}</div> : null}
         </div>
       </AbsoluteFill>
      </AbsoluteFill>
