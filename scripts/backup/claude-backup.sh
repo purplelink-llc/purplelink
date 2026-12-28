@@ -1,11 +1,12 @@
 #!/bin/bash
-# Nightly backup of ~/.claude and ~/.claude.json to the external SSD. Keeps 3 dated snapshots (hardlinked; 14 until 2026-10-31, about 76 GB).
-# Test copy: CLAUDE_BACKUP_DEST=/tmp/x/dest HOME=/tmp/x/home bash claude-backup.sh  (the SSD must still be mounted)
-DEST="${CLAUDE_BACKUP_DEST:-/Volumes/Extreme SSD/Backups/claude-dot-claude}"
+# Nightly backup of ~/.claude and ~/.claude.json to the Archive HDD (the SSD until 2026-12-28: 34 GB on a drive 96% full). Keeps 3 dated snapshots (hardlinked; 14 until 2026-10-31, about 76 GB).
+# Test copy: CLAUDE_BACKUP_DEST=/tmp/x/dest HOME=/tmp/x/home bash claude-backup.sh  (the HDD must still be mounted)
+DEST="${CLAUDE_BACKUP_DEST:-/Volumes/Archive HDD/Backups/claude-dot-claude.noindex}"
 # launchd gives jobs a 256-file limit; rsync with --link-dest over the skills folder ran out on 2026-10-25
 # ("Too many open files"). Raise the soft limit for this run only.
 ulimit -n 8192 2>/dev/null || ulimit -n 4096
-[ -d "/Volumes/Extreme SSD" ] || { echo "$(date): SSD not mounted, skipping"; exit 0; }
+# The mount list, not [ -d ]: an unplugged drive can leave an empty folder in /Volumes. A missing drive is a failure.
+mount | grep -qF " on /Volumes/Archive HDD (" || { echo "$(date): Archive HDD not mounted, NO BACKUP"; exit 1; }
 mkdir -p "$DEST" || exit 1
 TODAY="$DEST/$(date +%Y-%m-%d)"
 PREV=$(ls -1d "$DEST"/20* 2>/dev/null | grep -v "$TODAY" | tail -1)
