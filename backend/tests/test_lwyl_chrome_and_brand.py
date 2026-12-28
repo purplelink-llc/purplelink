@@ -65,3 +65,12 @@ def test_check_hub_raises_when_the_reviews_grid_is_gone(tmp_path):
     (tmp_path / "guides" / "index.html").write_text("<main></main>")
     with pytest.raises(RuntimeError):
         publish.check_hub(str(tmp_path))
+
+
+def test_roundups_carry_no_ads():
+    # Ads left the site on 2026-12-28, and its CSP blocks them.
+    from pathlib import Path
+
+    import research_digest.renderer as renderer
+
+    assert "googlesyndication" not in Path(renderer.__file__).read_text(encoding="utf-8")
