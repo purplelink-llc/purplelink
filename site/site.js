@@ -1059,8 +1059,9 @@
   else build();
 })();
 
-// House promo: one small card for one of Purplelink's own apps, picked at random on each page load and
-// placed above the footer. Skipped on checkout, receipt and account-management pages, hidden for the rest of
+// House promo: one small card for one of Purplelink's own apps. On a guide or tool page it shows the app the page
+// itself links to most (matchPage below), and on a guide it sits after the first section. Everywhere else it is
+// picked at random on each page load and placed above the footer. Skipped on checkout, receipt and account-management pages, hidden for the rest of
 // the visit once dismissed, and never promotes the app a page is already about.
 (() => {
   const path = location.pathname;
@@ -1098,15 +1099,47 @@
       text: 'Mark every place you have been on a map. Free for iPhone.', own: ['/globepin/'] },
   ];
 
+  // Guides and tools (2026-12-27): the random card above the footer got 1 click from 4,261 page loads in 28 days, and
+  // on the most-read guide 0.4% of views reach the end. The links and trial buttons already in <main> say which app fits. Returns
+  // { app, after }, or null for the random card above the footer: pages with no app link, pages that already carry a
+  // hand-written app card or a buy button, and three apps whose offer is under review. `after` is null when the card
+  // stays above the footer. Tool pages always do, because their rail and result line already show the app.
+  const UNDER_REVIEW = ['vitae', 'panely', 'summonly'];
+  const NO_CARD = ['/modernpaper/', '/lenses/', '/lenscrib/', '/buddy/'];  // counted, so they can win a page, but have no card
+  const matchPage = (pool) => {
+    if (!/^\/(guides|tools)\/[^/]+\/$/.test(path)) return null;
+    const main = document.querySelector('main');
+    if (!main || main.querySelector('.guide-app-card, .guide-mtx-card, #checkout-btn')) return null;
+    const counts = new Map();
+    main.querySelectorAll('a[href]').forEach((a) => {
+      if (a.closest('nav')) return;
+      const to = (a.getAttribute('href') || '').split(/[?#]/)[0];
+      const door = to.match(/^\/\.netlify\/functions\/(.+)-download$/);
+      const app = APPS.find((x) => (door ? x.id === door[1] : x.href === to));
+      const key = app ? app.id : (NO_CARD.includes(door ? '/' + door[1] + '/' : to) ? to : '');
+      if (key) counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    let top = '';
+    counts.forEach((n, key) => { if (!top || n > counts.get(top)) top = key; });  // a tie goes to the first link
+    const app = pool.find((x) => x.id === top);
+    if (!app || UNDER_REVIEW.includes(top)) return null;
+    // After the first section of a guide, so the short answer comes before the card.
+    const body = path.startsWith('/guides/') ? main.querySelector('.post-body') : null;
+    const heads = body ? [...body.children].filter((c) => c.tagName === 'H2') : [];
+    return { app, after: heads.length > 1 ? heads[1].previousElementSibling : null };
+  };
+
   const place = () => {
     const footer = document.querySelector('footer.footer');
     if (!footer || document.querySelector('.house-promo')) return;
     const pool = APPS.filter((a) => !a.own.some((p) => path.startsWith(p)));
     if (!pool.length) return;
-    const app = pool[Math.floor(Math.random() * pool.length)];
+    const match = matchPage(pool);
+    const app = match ? match.app : pool[Math.floor(Math.random() * pool.length)];
 
     const box = document.createElement('aside');
-    box.className = 'house-promo';
+    const after = match && match.after;
+    box.className = after ? 'house-promo house-promo--inline' : 'house-promo';
     box.setAttribute('aria-label', 'About one of our apps');
     const card = document.createElement('div');
     card.className = 'house-promo-card';
@@ -1139,7 +1172,8 @@
     });
     card.appendChild(img); card.appendChild(body); card.appendChild(link); card.appendChild(hide);
     box.appendChild(card);
-    footer.parentNode.insertBefore(box, footer);
+    if (after) after.insertAdjacentElement('afterend', box);
+    else footer.parentNode.insertBefore(box, footer);
     window.setTimeout(() => { try { window.plTrack && window.plTrack('promo_view', app.id); } catch (_) { /* ignore */ } }, 1200);
     // promo_view above fires on every page load, card on screen or not, so clicks / views understates the click rate.
     // promo_seen fires once, when half the card has been on screen (kept apart so promo_view's history stays comparable).
