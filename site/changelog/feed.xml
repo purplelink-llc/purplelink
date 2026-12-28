@@ -5,8 +5,16 @@
   <link href="https://purplelink.llc/changelog/feed.xml" rel="self"/>
   <link href="https://purplelink.llc/changelog/"/>
   <id>https://purplelink.llc/changelog/</id>
-  <updated>2026-12-27T12:00:00Z</updated>
+  <updated>2026-12-28T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>Update: Legroom 1.21.2</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-28-legroom-1-21-2</id>
+    <published>2026-12-28T12:00:00Z</published>
+    <updated>2026-12-28T12:00:00Z</updated>
+    <summary>Clear temporary files now checks each Claude Code session on its own, so one busy session no longer keeps the scratch files of all the others. Copies that Chrome leaves of itself go in one run, not one per run. The Claude app cache rule works again after Claude moved its cache folder. If you use a Clear temporary files or Claude app cache rule, preview and approve it once more.</summary>
+  </entry>
   <entry>
     <title>Update: Summonly 1.6.2</title>
     <link href="https://purplelink.llc/changelog/"/>
