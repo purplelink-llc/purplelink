@@ -476,7 +476,7 @@ _HUB_CARD_TEMPLATE = """      <article class="guide-card">
           <p class="gc-desc">Every GLP-1 and muscle study from __LABEL__, synthesized into one cited review. Preprints flagged, sources named.</p>
           <div class="gc-meta">
             <span class="gc-price">$5</span>
-            <span class="gc-pages">Monthly &middot; with references</span>
+            <span class="gc-pages">One issue, paid once &middot; with references</span>
           </div>
           <button type="button" class="btn btn-primary" data-checkout data-price="5" data-product="__SLUG__" data-status="hub-__SLUG__">Buy now</button>
           <p id="hub-__SLUG__" class="checkout-status" role="status" aria-live="polite"></p>
