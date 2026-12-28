@@ -48,7 +48,7 @@ def test_escape_latex_survives_what_pubmed_titles_contain():
     esc = typeset._escape_latex
     assert esc("Weight Los\u200bs\ufeff") == "Weight Loss"
     assert esc("β-cell") == r"$\beta$-cell"
-    assert esc("10⁻³ and H₂O") == r"10\textsuperscript{-}\textsuperscript{3} and H\textsubscript{2}O"
+    assert esc("10⁻³ and H₂O") == r"10\textsuperscript{-}³ and H\textsubscript{2}O"
     assert esc("Hjelmesæth, Şahin") == "Hjelmesæth, Sahin"
     assert esc("a\u2009b") == "a b"
     # Never dropped: losing this symbol would reverse the claim.
@@ -57,3 +57,10 @@ def test_escape_latex_survives_what_pubmed_titles_contain():
 
 def test_masthead_uses_the_current_brand():
     assert "MUSCLEONGLP" not in typeset._TEX_TEMPLATE
+
+
+def test_markdown_bold_and_reference_punctuation():
+    assert typeset._body_to_latex("**Older adults**") == r"\textbf{Older adults}"
+    refs = typeset._references_to_latex([("p1", "A title.", "J. 2026", ""), ("p2", "Why?", "J", "")])
+    assert "A title.\\ " in refs and "A title.." not in refs
+    assert "Why?\\ " in refs

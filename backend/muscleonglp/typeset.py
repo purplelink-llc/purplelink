@@ -118,7 +118,8 @@ def _body_to_latex(text: str) -> str:
         elif line.strip() == "":
             out.append("")
         else:
-            out.append(_escape_latex(line))
+            # The model marks its run-in headings with Markdown bold.
+            out.append(re.sub(r"\*\*(.+?)\*\*", r"\\textbf{\1}", _escape_latex(line)))
     if in_disclaimer:
         out.append(r"\vspace{5pt}\end{minipage}}")
     return "\n".join(out)
@@ -133,9 +134,9 @@ def _references_to_latex(references) -> str:
     parts = [r"\section*{The Research This Month}"]
     for key, title, meta, url in references:
         entry = (r"\noindent{\color{brand}\bfseries (" + _escape_latex(key) + r")}~ "
-                 + _escape_latex(title))
+                 + _escape_latex(title.rstrip(". ") if meta else title))
         if meta:
-            entry += r".\ {\color{softink}\small " + _escape_latex(meta) + r"}"
+            entry += ("" if title.rstrip(". ").endswith(("?", "!")) else ".") + r"\ {\color{softink}\small " + _escape_latex(meta) + r"}"
         if url:
             safe = url.replace("%", r"\%").replace("#", r"\#")
             entry += r"\ {\small\href{" + safe + r"}{\color{bright}Read the paper $\rightarrow$}}"
