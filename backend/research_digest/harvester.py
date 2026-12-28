@@ -54,7 +54,9 @@ class Paper:
 
 
 def _clean(text: str) -> str:
-    return re.sub(r"\s+", " ", (text or "").strip())
+    # PubMed titles sometimes hold zero-width characters, which split words for search and broke the monthly PDF.
+    visible = re.sub("[\u00ad\u200b-\u200f\u2060\ufeff]", "", text or "")
+    return re.sub(r"\s+", " ", visible.strip())
 
 
 # ---------------------------------------------------------------- PubMed
