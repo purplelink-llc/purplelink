@@ -24,6 +24,15 @@ class SteamLink(unittest.TestCase):
             self.assertIn("{STEAM_SEARCH}", src)
             self.assertIn("{steam_link(", src)
 
+    def test_ai_use_is_told_by_the_platform_switch_not_by_extra_text(self):
+        """Ben 2026-12-28: no AI line on clips or in captions. Every upload still sets the platform's own AI switch."""
+        for name in ("make_clip.py", "make_devlog.py"):
+            src = (RF / name).read_text()
+            self.assertNotIn("AI-generated", src)
+            self.assertIn('"synthetic_media": True', src)
+        self.assertIn('if not meta.get("synthetic_media")', (RF / "post_daily.py").read_text())
+        self.assertEqual((RF / "post_meta.py").read_text().count('"is_ai_generated": "true"'), 2)
+
     def test_site_no_longer_says_steam_is_still_to_come(self):
         for page in ("index.html", "games/index.html", "products/index.html", "rubblefront/index.html"):
             text = (SITE / page).read_text()

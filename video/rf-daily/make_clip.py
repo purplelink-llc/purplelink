@@ -36,7 +36,7 @@ FORMATS = {"strip": "strip", "bigodds": "strip", "tall": "tall", "tally": "strip
 TOP = 260            # hook strip height (strip layout; kept for callers)
 GAME_H = 1240        # game box height (1080 wide)
 CROP = (110, 200, 860, 987)  # x, y, w, h in the 1024x1730 capture (about 1.26x punch-in)
-CTA_Y = 1524         # call to action block, fixed so every layout clears the AI line at H - 210
+CTA_Y = 1524         # call to action block, at the same height in every layout
 TAIL = 1.2           # seconds the last frame is held under the call to action
 CTA_HOLD = 3.0
 MAX_LEN = 14.8
@@ -47,8 +47,6 @@ CYAN = (43, 208, 222)
 ORANGE = (255, 106, 31)
 ACCENTS = {"grassland": (120, 214, 120), "snow": (150, 205, 255), "desert": (255, 184, 72),
            "ruins": CYAN}
-AI_LINE = "The art is AI-generated; the game, rules and code are mine."
-AI_LINE_VOICE = "Art and voice are AI-generated; the game, rules and code are mine."
 CTA = "Free demo: link in bio"
 SEASON = "Out now on Steam in Early Access"   # released 2026-12-25
 
@@ -194,7 +192,7 @@ CHIP = {  # state: (fill, outline, text colour); None means "use the accent"
 
 
 def overlay_png(path: Path, hook: tuple[str, str] | None, caption: str | None, cta: bool,
-                ai_line: str = AI_LINE, layout: dict | None = None, accent=CYAN,
+                layout: dict | None = None, accent=CYAN,
                 big: tuple[str, tuple] | None = None, chips: list[tuple[str, str]] | None = None) -> None:
     L = layout or LAYOUTS["strip"]
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -227,7 +225,6 @@ def overlay_png(path: Path, hook: tuple[str, str] | None, caption: str | None, c
             centered(d, y0 + 124, caption, font("PlusJakartaSans-Bold.ttf", 34), INK)
     elif caption:
         centered(d, y0 + 40, caption, font("PlusJakartaSans-Bold.ttf", 42), INK)
-    centered(d, H - 210, ai_line, font("PlusJakartaSans-Regular.ttf", 30), MUTED)
     img.save(path)
 
 
@@ -292,9 +289,8 @@ def main() -> int:
         return 4
     voice = make_voice(hook, work, {"intro": (0.25, cta_t - 0.2), "outro": (cta_t + 0.15, total - 0.1)},
                        log=lambda m: print(m, file=sys.stderr))
-    ai_line = AI_LINE_VOICE if voice else AI_LINE
     segs: list[tuple[float, float, Path]] = []
-    look = {"ai_line": ai_line, "layout": L, "accent": accent}
+    look = {"layout": L, "accent": accent}
 
     def chip_row(upto: int, phase: str) -> list[tuple[str, str]] | None:
         """Tally chips: shots before `upto` resolved, shot `upto` aiming or resolved, the rest pending."""
@@ -346,12 +342,12 @@ def main() -> int:
         # The odds go in the title: the hook pool is small, and yt_guard returns (does not upload) a video whose
         # title matches one from the last 24 h, so a repeated opener cost the 2026-12-08 and 12-17 YouTube posts.
         "yt_title": f"{hook[0]} {hook[1]} | RubbleFront turn-based tactics",
-        "yt_description": f"Real gameplay; every hit chance and result is the game's own roll.\n"
-                          f"Free demo for Mac and Windows: https://rubblefront.com\n{STEAM_SEARCH}.\n{ai_line}",
+        "yt_description": f"Real gameplay. The game works out each hit chance, then rolls to see if the shot hits.\n"
+                          f"Free demo for Mac and Windows: https://rubblefront.com\n{STEAM_SEARCH}.",
         "instagram": f"{hook[0]} {hook[1].rstrip('.')}. Real gameplay, the game's own dice. Free demo for Mac and Windows, "
-                     f"link in bio. {SEASON}. {ai_line} #RubbleFront #indiegame #tactics #roguelite",
+                     f"link in bio. {SEASON}. #RubbleFront #indiegame #tactics #roguelite",
         "facebook": f"{hook[0]} {hook[1].rstrip('.')}. Real gameplay, the game's own dice.\n"
-                    f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}: {steam_link(a.out)}\n{ai_line} #RubbleFront",
+                    f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}: {steam_link(a.out)}\n#RubbleFront",
     }
     texts = [*hook, *caps, CTA, SEASON, *post.values()]
     problems = [f"{t!r}: {e}" for t in texts for e in lint(t)]
@@ -473,7 +469,7 @@ def main() -> int:
     meta = {"hook": hook, "captions": caps, "shots": shots, "start": start, "segments":
             [(round(t0, 2), round(t1, 2)) for t0, t1, _ in segs], "post": post, "gates": gates,
             "synthetic_media": True, "source": {"clip": str(a.clip), "log": str(a.log)},
-            "bed": str(a.bed) if a.bed else None, "voice": voice, "ai_line": ai_line,
+            "bed": str(a.bed) if a.bed else None, "voice": voice,
             "format": a.format, "accent": list(accent), "pick": a.pick, "design": design}
     (a.out / "meta.json").write_text(json.dumps(meta, indent=2))
     ok = gates["lufs_ok"] and gates["peak_ok"] and gates["len_ok"]
