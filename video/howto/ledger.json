@@ -2368,5 +2368,37 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-app-opens-on-wrong-monitor",
+  "app": "panely",
+  "date": "2026-12-28",
+  "title": "App opens on the wrong monitor on Mac (assign it to a display)",
+  "long_id": "gtUtRzgKXno",
+  "short_id": "Ndw0ddxlzXE",
+  "link_arm": "A",
+  "link_utm_content": "howto-app-opens-on-wrong-monitor",
+  "short_utm_content": "howto-app-opens-on-wrong-monitor-short",
+  "affiliate": null,
+  "sources": [
+   "https://support.plugable.com/t/controlling-assignment-of-apps-to-monitors-and-desktops/24146",
+   "https://tidbits.com/2026/01/07/tipbits-how-to-ensure-mac-apps-open-on-the-right-screen/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "gtUtRzgKXno",
+    "caption_id": "AUieDaZgVsHZNsla2KwHyHrncm5kqrdT6qHorJP-nXVhmrwKzKo7NVXV"
+   },
+   "short": {
+    "video_id": "Ndw0ddxlzXE",
+    "caption_id": "AUieDabODKzdZ_P8NXvyh1ZMfNVuYp5c_sNekbbBtkvAWJSc7pVAPfwh"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-app-opens-on-wrong-monitor-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
