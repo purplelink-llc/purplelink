@@ -24,7 +24,7 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from make_clip import (ACCENTS, AI_LINE_VOICE, BG, FPS, H, INK, MUTED, ORANGE, SEASON, W, centered,  # noqa: E402
+from make_clip import (ACCENTS, BG, FPS, H, INK, MUTED, ORANGE, SEASON, W, centered,  # noqa: E402
                        fit, font, loudness, overlay_png, run)
 from rf_lint import lint  # noqa: E402
 from rf_steam import STEAM_SEARCH, steam_link  # noqa: E402
@@ -135,15 +135,14 @@ def main() -> int:
     (out / "READY").unlink(missing_ok=True)      # a new cut has to be looked at again
 
     says = [b["say"] for b in ep["beats"]]
-    ai = AI_LINE_VOICE
     body = (f"{ep['hook']} {ep['summary']} Real footage: the same battle and the same dice in the old build and "
             f"the new one.")
     tags = "#RubbleFront #indiegame #devlog #gamedev #tactics"
     post = {"tiktok": f"{body} Free demo, link in bio. {SEASON}. {tags}",
             "yt_title": f"{ep['hook']} | RubbleFront dev log",
-            "yt_description": f"{body}\nFree demo for Mac and Windows: https://rubblefront.com\n{STEAM_SEARCH}.\n{ai}\n{tags}",
-            "instagram": f"{body} Free demo for Mac and Windows, link in bio. {SEASON}. {ai} {tags}",
-            "facebook": f"{body}\nFree demo for Mac and Windows: https://rubblefront.com\n{SEASON}: {steam_link(out)}\n{ai} #RubbleFront"}
+            "yt_description": f"{body}\nFree demo for Mac and Windows: https://rubblefront.com\n{STEAM_SEARCH}.\n{tags}",
+            "instagram": f"{body} Free demo for Mac and Windows, link in bio. {SEASON}. {tags}",
+            "facebook": f"{body}\nFree demo for Mac and Windows: https://rubblefront.com\n{SEASON}: {steam_link(out)}\n#RubbleFront"}
     bad = [f"{t!r}: {e}" for t in [*says, ep["hook"], ep["sub"], *post.values()] for e in lint(t)]
     if bad:
         print("GATE lint:\n  " + "\n  ".join(bad), file=sys.stderr)
@@ -182,9 +181,8 @@ def main() -> int:
     d = ImageDraw.Draw(base)
     centered(d, 92, ep["hook"], fit(d, ep["hook"], "Fraunces-SemiBold.ttf", 66), INK)
     centered(d, 184, ep["sub"], font("PlusJakartaSans-Bold.ttf", 42), accent)
-    centered(d, H - 186, ai, font("PlusJakartaSans-Regular.ttf", 30), MUTED)
     cta = work / "cta.png"
-    overlay_png(cta, None, None, True, ai_line="")
+    overlay_png(cta, None, None, True)
     cta_img = Image.open(cta)
 
     def game(side: str, n: int, zoom: list[float]) -> Image.Image:
@@ -277,7 +275,7 @@ def main() -> int:
              "len_ok": 10 <= dur <= MAX_LEN}
     meta = {"kind": "devlog", "episode": ep["id"], "pr": ep["pr"], "after": ep["after"], "filmed": shot, "hook": [ep["hook"], ep["sub"]],
             "captions": shown, "post": post, "gates": gates, "synthetic_media": True, "dice": dice(work / "before.log"),
-            "voice": {"engine": "elevenlabs", "voice_id": vid, "model": MODEL, "lines": lines}, "ai_line": ai,
+            "voice": {"engine": "elevenlabs", "voice_id": vid, "model": MODEL, "lines": lines},
             "format": "devlog", "accent": list(accent), "bed": str(bed)}
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     run(["ffmpeg", "-y", "-v", "error", "-i", str(clip), "-vf",

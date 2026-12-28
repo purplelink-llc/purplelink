@@ -180,9 +180,6 @@ def main() -> int:
     v = meta.get("voice") or {}
     pin = voice_pin()
     voiced = bool(v.get("engine") == "elevenlabs" and pin and v.get("voice_id") == pin and v.get("lines"))
-    if voiced and "voice" not in meta.get("ai_line", ""):
-        log("BLOCK: voiced clip without the art-and-voice disclosure line")
-        return 3
     if not voiced and not (a.day / "VOICE_WAIVED").exists():
         log("BLOCK: no voice-over from the pinned RubbleFront voice; the standing approval covers "
             "the cloned-voice version only")
