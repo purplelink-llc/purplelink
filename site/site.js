@@ -1099,8 +1099,8 @@
       text: 'Mark every place you have been on a map. Free for iPhone.', own: ['/globepin/'] },
   ];
 
-  // Guides and tools (2026-12-27): 304 of 4,469 cards above the footer were ever on screen, and a random app fitted
-  // the page about 1 time in 14. The links and trial buttons already in <main> say which app fits. Returns
+  // Guides and tools (2026-12-27): the random card above the footer got 1 click from 4,261 page loads in 28 days, and
+  // on the most-read guide 0.4% of views reach the end. The links and trial buttons already in <main> say which app fits. Returns
   // { app, after }, or null for the random card above the footer: pages with no app link, pages that already carry a
   // hand-written app card or a buy button, and three apps whose offer is under review. `after` is null when the card
   // stays above the footer. Tool pages always do, because their rail and result line already show the app.
