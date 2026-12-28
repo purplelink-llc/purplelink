@@ -193,6 +193,39 @@ ADOBE_TABS = (("", "pending_new"),               # "New" = uploaded, NOT submitt
               ("/logs/failure", "upload_issues"))
 
 
+def settled_read(page, parse, complete, error, tries=6, pause_ms=2500):
+    """Read the page until `parse` gives the same complete answer twice in a row, else raise `error`.
+
+    A half-loaded page used to count as a good read: on 2026-12-27 Adobe gave 2 downloads and no earnings
+    (6 and $4.31 the day before and after), and Alamy's sales came back empty on 12-26 and 12-27, all marked ok.
+    `error` should say "didn't render": the sweep then retries once and otherwise reports the platform as failed,
+    so the last good figure is kept."""
+    last = None
+    for i in range(tries):
+        got = parse(re.sub(r"[ \t]+", " ", page.inner_text("body")))
+        if complete(got) and got == last:
+            return got
+        last = got
+        if i < tries - 1:
+            page.wait_for_timeout(pause_ms)
+    raise RuntimeError(error)
+
+
+def adobe_tiles(text):
+    """The label-then-value tiles on Adobe's portfolio page."""
+    out = {}
+    for label, key in (("DOWNLOADS", "downloads"), ("EARNINGS", "balance"),
+                       ("AVAILABLE EARNINGS", "available_earnings")):
+        m = re.search(rf"^{label}\s*\n\s*\$?([\d,]+\.?\d*)\s*$", text, re.M)
+        if m:
+            out[key] = num(m.group(1))
+    # A dash means Adobe has nothing to report yet, which is a real zero.
+    if "downloads" not in out and re.search(r"^DOWNLOADS\s*\n\s*-\s*$", text, re.M):
+        out["downloads"] = 0
+        out["balance"] = 0.0
+    return out
+
+
 def collect_adobe(page):
     """Portfolio pipeline plus sales.
 
@@ -222,16 +255,8 @@ def collect_adobe(page):
     # /en/portfolio prints the figures as plain label-then-value tiles.
     page.goto("https://contributor.stock.adobe.com/en/portfolio", wait_until="domcontentloaded")
     page.wait_for_timeout(9000)
-    dash = re.sub(r"[ \t]+", " ", page.inner_text("body"))
-    for label, key in (("DOWNLOADS", "downloads"), ("EARNINGS", "balance"),
-                       ("AVAILABLE EARNINGS", "available_earnings")):
-        m = re.search(rf"^{label}\s*\n\s*\$?([\d,]+\.?\d*)\s*$", dash, re.M)
-        if m:
-            stats[key] = num(m.group(1))
-    # A dash means Adobe has nothing to report yet, which is a real zero.
-    if "downloads" not in stats and re.search(r"^DOWNLOADS\s*\n\s*-\s*$", dash, re.M):
-        stats["downloads"] = 0
-        stats["balance"] = 0.0
+    stats.update(settled_read(page, adobe_tiles, lambda t: "downloads" in t and "balance" in t,
+                              "Adobe portfolio figures didn't render"))
 
     for suffix, key in ADOBE_TABS:
         page.goto(f"https://contributor.stock.adobe.com/en/uploads{suffix}",
@@ -361,7 +386,11 @@ def collect_alamy_sales(page):
         raise RuntimeError("sales history page didn't render")
     page.select_option("#drpPeriod", label="All")
     page.wait_for_timeout(4000)
-    t = re.sub(r"[ \t]+", " ", page.inner_text("body"))
+    return settled_read(page, alamy_sales_figures, bool, "Alamy sales figures didn't render")
+
+
+def alamy_sales_figures(t):
+    """The sale count and money on Alamy's sales-history page; empty when neither line is there."""
     out = {}
     # The "Sales to date: $X" header rounds to whole dollars ($6.66 -> "$7").
     # With the period forced to All, the itemized summary line covers the
