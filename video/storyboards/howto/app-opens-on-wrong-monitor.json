@@ -1,0 +1,44 @@
+{
+ "id": "howto-app-opens-on-wrong-monitor",
+ "app": "panely",
+ "title": "App opens on the wrong monitor on Mac (assign it to a display)",
+ "short_title": "Mac app opens on the wrong monitor? Assign it to a display",
+ "url": "purplelink.llc/panely",
+ "page": "https://purplelink.llc/panely/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://support.plugable.com/t/controlling-assignment-of-apps-to-monitors-and-desktops/24146",
+  "https://tidbits.com/2026/01/07/tipbits-how-to-ensure-mac-apps-open-on-the-right-screen/"
+ ],
+ "verify": {
+  "runs": [],
+  "docs": [
+   "https://support.apple.com/guide/mac-help/work-in-multiple-spaces-mh14112/mac",
+   "https://support.apple.com/guide/mac-help/change-desktop-dock-settings-mchlp1119/mac"
+  ],
+  "notes": "GUI-only fix, no Terminal output on screen. Apple's 'Work in multiple spaces on Mac' (macOS 27 version, read 2026-12-28), under Assign apps to spaces: when you're using two or more spaces, Control-click an app's icon in the Dock (you may need to open the app first), choose Options, then an option below Assign To. 'Desktop on Display [number]: The app opens in the current space on a specific display (if more than one display is available). None: The app opens in whichever space you're using at the time.' Apple's 'Change Desktop & Dock settings on Mac' (read the same day): 'Close windows when quitting an application' closes app windows when you quit, and they don't reopen automatically the next time. The two sources show demand: a Plugable customer (2024-02-15, Sonoma) whose apps open on inconsistent monitors, and TidBITS (2026-01-07), whose article fixes it with the Close windows switch; Assign To appears there only in reader comments, so that step rests on Apple's page. TidBITS readers report some apps ignore the switch, which the narration says. Apple Community thread links now redirect to the support home page, so none is cited. Panely claims are from its page: moves a window to the next or previous display, keeping its proportions; remembers where windows were for each set of displays and puts open windows back a few seconds after a monitor is reconnected."
+ },
+ "scenes": [
+  {"type": "hook", "short": true, "kicker": "Two displays on a Mac", "title": "App opens on the wrong monitor", "sub": "You drag it back every time.",
+   "narration": "You open an app, and its window shows up on the wrong monitor, so you drag it back every time. Here is how to give that app a display of its own."},
+  {"type": "cause", "text": "With Assign To set to None, an app opens in whichever space you are using.",
+   "narration": "Each app in the Dock has a setting called Assign To. When it is set to None, the app opens in whichever space you are using at the time, and that may be on the other display."},
+  {"type": "steps", "short": true, "label": "Dock",
+   "lines": ["Open the app", "Control-click its icon in the Dock", "Choose Options", "Under Assign To, change None", "to Desktop on Display 2"],
+   "ui": "The display choices appear only when more than one display is available.",
+   "narration": "With both displays connected, open the app and Control-click its icon in the Dock. Choose Options. Under Assign To, pick Desktop on Display, with the number of the display you want. The app then opens on that display."},
+  {"type": "steps", "short": false, "label": "System Settings",
+   "lines": ["Open System Settings", "Click Desktop & Dock", "Find Close windows when quitting an application", "Turn it off"],
+   "ui": "With this on, windows do not reopen the next time you open the app.",
+   "narration": "If a window still loses its place after you quit, open System Settings and click Desktop and Dock. Find Close windows when quitting an application, and turn it off, so the app can reopen the windows it had. Some apps ignore this and choose their own screen."},
+  {"type": "app", "name": "Panely", "line": "Moves a window to the next display, and puts open windows back after a monitor is reconnected.",
+   "url": "purplelink.llc/panely", "img": "site/panely/img/drag-to-corner.webp", "icon": "site/assets/panely-icon.webp",
+   "narration": "Panely is a menu bar app that moves a window to the next or previous display and keeps its proportions. It also remembers where your windows were for each set of displays, and puts open windows back a few seconds after you reconnect a monitor."}
+ ],
+ "thumbs": {
+  "A": {"kind": "diff", "hook": "Assign To?", "before": "None", "after": "Desktop on Display 2"},
+  "B": {"kind": "focus", "hook": "Opens on\nthe wrong\nmonitor?", "lines": ["Assign To", "Desktop on Display 2"], "hl": "Desktop on Display 2"},
+  "C": {"kind": "product", "name": "Panely", "line": "Windows back where they were", "img": "site/panely/img/drag-to-corner.webp", "icon": "site/assets/panely-icon.webp", "zoom": 1.2, "pos": "50% 50%"}
+ }
+}
