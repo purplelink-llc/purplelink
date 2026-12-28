@@ -101,6 +101,16 @@ SYNTHETIC_EVENTS = {
         "why": "verifying the checkout+track pipeline still worked while "
                "investigating why weekly checkout clicks read zero",
     },
+    # Trial buttons clicked once each on the live site, 2026-12-28 21:42 UTC, to prove both counters record.
+    # The download functions' own served counts (lenscrib-stats, lenses-stats) got one each too; not covered here.
+    ("purplelink", "lcbTrialDownloads", "2026-12-28"): {
+        "count": 1,
+        "why": "end-to-end test of the /lenscrib/ trial button counter",
+    },
+    ("purplelink", "lensesTrialDownloads", "2026-12-28"): {
+        "count": 1,
+        "why": "end-to-end test of the /lenses/ trial button counter",
+    },
 }
 
 
@@ -1052,8 +1062,9 @@ def downloads_all_sources(history: dict, today: dt.date | None = None) -> list[d
     MacUpdate download, an App Store install), so they are shown side by side, never deduplicated."""
     today = today or dt.date.today()
     by_day = ((history.get("sites") or {}).get("purplelink") or {}).get("byDay") or {}
+    by_day, _ = without_synthetic("purplelink", by_day)     # our own test clicks are not downloads
     last7 = [(today - dt.timedelta(days=i)).isoformat() for i in range(1, 8)]
-    mu = history.get("macupdate") or {}
+    mu =history.get("macupdate") or {}
     rows = []
     for key, metric in SITE_DOWNLOAD_METRICS.items():
         site7 = sum(int((by_day.get(d) or {}).get(metric, 0) or 0) for d in last7)
