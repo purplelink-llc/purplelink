@@ -340,7 +340,7 @@ def main() -> int:
 
     # Gate: every word on screen and in the post captions passes the wording lint.
     post = {
-        "tiktok": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. RubbleFront is a turn-based "
+        "tiktok": f"{hook[0]} {hook[1].rstrip('.')}. Real gameplay, the game's own dice. RubbleFront is a turn-based "
                   f"tactics roguelite. Free demo, link in bio. {SEASON}. "
                   f"#RubbleFront #indiegame #tactics #roguelite #gamedev",
         # The odds go in the title: the hook pool is small, and yt_guard returns (does not upload) a video whose
@@ -348,9 +348,9 @@ def main() -> int:
         "yt_title": f"{hook[0]} {hook[1]} | RubbleFront turn-based tactics",
         "yt_description": f"Real gameplay; every hit chance and result is the game's own roll.\n"
                           f"Free demo for Mac and Windows: https://rubblefront.com\n{STEAM_SEARCH}.\n{ai_line}",
-        "instagram": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. Free demo for Mac and Windows, "
+        "instagram": f"{hook[0]} {hook[1].rstrip('.')}. Real gameplay, the game's own dice. Free demo for Mac and Windows, "
                      f"link in bio. {SEASON}. {ai_line} #RubbleFront #indiegame #tactics #roguelite",
-        "facebook": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice.\n"
+        "facebook": f"{hook[0]} {hook[1].rstrip('.')}. Real gameplay, the game's own dice.\n"
                     f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}: {steam_link(a.out)}\n{ai_line} #RubbleFront",
     }
     texts = [*hook, *caps, CTA, SEASON, *post.values()]
