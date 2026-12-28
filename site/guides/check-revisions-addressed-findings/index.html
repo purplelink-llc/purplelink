@@ -30,7 +30,7 @@
           "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
           "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-09-03",
-          "dateModified": "2026-09-03",
+          "dateModified": "2026-12-28",
           "mainEntityOfPage": "https://purplelink.llc/guides/check-revisions-addressed-findings/"
         },
         {
@@ -119,7 +119,7 @@
 
         <h2>What's happening under the hood</h2>
 
-        <p>The tool reads your revised manuscript and the original Rectification Checklist side by side. For each A/B/C-priority item, it searches the revised text for the corresponding change and assigns a verdict. Addressed items include a direct quote from the revision as evidence. A verdict of "not evaluable" means the tool could not confirm from the text whether the change was applied. This often happens with figure-level fixes or data corrections that appear only in visual elements. The New Issues scan is targeted, not a full re-review: it focuses on changes the revision introduced rather than re-examining the whole paper. Your manuscript and the pasted review are sent to Anthropic's Claude API, which retains inputs for up to 30 days for abuse monitoring.</p>
+        <p>The tool reads your revised manuscript and the original Rectification Checklist side by side. For each A/B/C-priority item, it searches the revised text for the corresponding change and assigns a verdict. Addressed items include a direct quote from the revision as evidence. A verdict of "not evaluable" means the tool could not confirm from the text whether the change was applied. This often happens with figure-level fixes or data corrections that appear only in visual elements. The New Issues scan is targeted, not a full re-review: it focuses on changes the revision introduced rather than re-examining the whole paper. Your manuscript and the pasted review are sent to Anthropic's Claude API. Anthropic keeps API inputs for up to 30 days for abuse monitoring, or longer if they are flagged for a policy violation, and does not train on them.</p>
 
         <h2>Q&amp;A</h2>
 
