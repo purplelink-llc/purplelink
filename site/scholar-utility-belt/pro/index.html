@@ -68,7 +68,7 @@
               "name": "I installed before Pro existed. Do I have to pay for anything?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Not for the seven Pro features that existed when Pro shipped in version 0.6.0: author compare, citation lineage, the extended bibliometrics, narrative CV, the systematic-review workspace, the citation-graph overlay and the Publish-or-Perish report. Those stay free on your install. Pro features added after that, which are the ones marked as needing a trial, purchase or App Pass in the table above, need a trial, a purchase or App Pass for everyone."
+                "text": "Not for the seven Pro features that existed when Pro shipped in version 0.6.0: author compare, idea lineage, the extended bibliometrics, research summary, the review workspace, the citation-graph overlay and the Publish-or-Perish report. Those stay free on your install. Pro features added after that, which are the ones marked as needing a trial, purchase or App Pass in the table above, need a trial, a purchase or App Pass for everyone."
               }
             },
             {
@@ -212,6 +212,7 @@
           <li>Retraction and tortured-phrase warnings, related works and the query trend tracker.</li>
           <li>The saved-paper library with notes, tags, collections, and merging export and import.</li>
           <li>Author summary metrics (h-index, g-index and the others) and author filters.</li>
+          <li>The search coverage check, the search string translator, the library integrity check, the markers for results you have opened, saved or screened, and Top 10% labels on author profiles.</li>
         </ul>
       </section>
 
@@ -222,7 +223,7 @@
         </div>
         <div class="specs-section">
         <table class="compare-table specs-table">
-          <caption>Free and Pro features as of version 1.0.0</caption>
+          <caption>Free and Pro features as of version 1.7.0</caption>
           <thead><tr><th scope="col">Feature</th><th scope="col">Tier</th><th scope="col">Early install</th></tr></thead>
           <tbody>
           <tr><th scope="row">Venue quality badges</th><td>Free</td><td>Free</td></tr>
@@ -232,16 +233,21 @@
           <tr><th scope="row">Related works, query trend tracker</th><td>Free</td><td>Free</td></tr>
           <tr><th scope="row">Saved-paper library, merging import and export</th><td>Free</td><td>Free</td></tr>
           <tr><th scope="row">Author summary metrics (h-index, g-index and others)</th><td>Free</td><td>Free</td></tr>
+          <tr><th scope="row">Search coverage check, search string translator</th><td>Free</td><td>Free</td></tr>
+          <tr><th scope="row">Library integrity check (retractions and corrections)</th><td>Free</td><td>Free</td></tr>
+          <tr><th scope="row">Opened, saved and screened markers</th><td>Free</td><td>Free</td></tr>
+          <tr><th scope="row">Top 10% labels on author profiles</th><td>Free</td><td>Free</td></tr>
           <tr><th scope="row">Author compare</th><td>Pro</td><td>Free (older)</td></tr>
           <tr><th scope="row">Extended bibliometrics: p-index, FWCI, RCR, influential citations</th><td>Pro</td><td>Free (older)</td></tr>
-          <tr><th scope="row">Narrative CV</th><td>Pro</td><td>Free (older)</td></tr>
+          <tr><th scope="row">Research summary (formerly narrative CV)</th><td>Pro</td><td>Free (older)</td></tr>
           <tr><th scope="row">Publish-or-Perish report</th><td>Pro</td><td>Free (older)</td></tr>
-          <tr><th scope="row">Citation lineage</th><td>Pro</td><td>Free (older)</td></tr>
+          <tr><th scope="row">Idea lineage</th><td>Pro</td><td>Free (older)</td></tr>
           <tr><th scope="row">Citation-graph overlay</th><td>Pro</td><td>Free (older)</td></tr>
-          <tr><th scope="row">Systematic-review workspace</th><td>Pro</td><td>Free (older)</td></tr>
+          <tr><th scope="row">Review workspace</th><td>Pro</td><td>Free (older)</td></tr>
           <tr><th scope="row">Reference import, risk of bias, agreement report, evidence matrix, snapshots</th><td>Pro</td><td>Trial, purchase or App Pass</td></tr>
           <tr><th scope="row">Claim-evidence chips, reproducibility signals, reading order</th><td>Pro</td><td>Trial, purchase or App Pass</td></tr>
-          <tr><th scope="row">Tenure packet</th><td>Pro</td><td>Trial, purchase or App Pass</td></tr>
+          <tr><th scope="row">Profile report (formerly tenure packet)</th><td>Pro</td><td>Trial, purchase or App Pass</td></tr>
+          <tr><th scope="row">Librarian batch report</th><td>Pro</td><td>Trial, purchase or App Pass</td></tr>
           <tr><th scope="row">Bibliography checker</th><td>Pro</td><td>Trial, purchase or App Pass</td></tr>
           <tr><th scope="row">Zotero, Obsidian, LaTeX and Word exports</th><td>Pro</td><td>Trial, purchase or App Pass</td></tr>
           <tr><th scope="row">Collection packets, similar papers, watch lists</th><td>Pro</td><td>Trial, purchase or App Pass</td></tr>
@@ -267,7 +273,7 @@
       <section class="catalog-section catalog-section-tint" aria-labelledby="pro-early">
         <div class="catalog-section-head">
           <h2 id="pro-early">If you installed before Pro</h2>
-          <p>The seven Pro features that existed when Pro shipped stay free on your install, permanently: author compare, citation lineage, the extended bibliometrics (p-index, FWCI, Relative Citation Ratio and influential citations), narrative CV, the systematic-review workspace, the citation-graph overlay and the Publish-or-Perish report.</p>
+          <p>The seven Pro features that existed when Pro shipped stay free on your install, permanently: author compare, idea lineage, the extended bibliometrics (p-index, FWCI, Relative Citation Ratio and influential citations), research summary, the review workspace, the citation-graph overlay and the Publish-or-Perish report.</p>
           <p>That promise covers those seven and nothing added since. The newer Pro features need the trial, a purchase or App Pass for everyone, early installs included. Removing the extension and installing it again counts as a fresh install.</p>
         </div>
       </section>
@@ -291,7 +297,7 @@
         <details><summary>Is Scholar Utility Belt still free?</summary><div class="faq-body">Yes. The core is free and open source under the ISC license: venue badges, the result action grid, citation velocity, the saved-paper library, author summary metrics, retraction and tortured-phrase warnings, the query trend tracker, related works and your own journal list. Pro is optional.</div></details>
         <details><summary>How do I start the 14-day trial?</summary><div class="faq-body">Open the extension&#x27;s Options page and use the Pro section. The trial and any purchase go through ExtensionPay, which asks for your email address. There is no checkout on purplelink.llc.</div></details>
         <details><summary>What happens when the trial ends?</summary><div class="faq-body">The free features keep working. Pro features show a locked card in the place where the feature would be, with the option to buy.</div></details>
-        <details><summary>I installed before Pro existed. Do I have to pay for anything?</summary><div class="faq-body">Not for the seven Pro features that existed when Pro shipped in version 0.6.0: author compare, citation lineage, the extended bibliometrics, narrative CV, the systematic-review workspace, the citation-graph overlay and the Publish-or-Perish report. Those stay free on your install. Pro features added after that, which are the ones marked as needing a trial, purchase or App Pass in the table above, need a trial, a purchase or App Pass for everyone.</div></details>
+        <details><summary>I installed before Pro existed. Do I have to pay for anything?</summary><div class="faq-body">Not for the seven Pro features that existed when Pro shipped in version 0.6.0: author compare, idea lineage, the extended bibliometrics, research summary, the review workspace, the citation-graph overlay and the Publish-or-Perish report. Those stay free on your install. Pro features added after that, which are the ones marked as needing a trial, purchase or App Pass in the table above, need a trial, a purchase or App Pass for everyone.</div></details>
         <details><summary>What counts as installed before Pro?</summary><div class="faq-body">An install that was updated from a version before 0.6.0. The extension records once, when it is installed or updated, whether it was a fresh install, and never changes that record. Removing the extension and installing it again counts as a fresh install.</div></details>
         <details><summary>What does the $40 lifetime price cover?</summary><div class="faq-body">It is a single payment with no renewal. The monthly plan is $3 and the yearly plan is $20, and both unlock the same features as the lifetime plan.</div></details>
         <details><summary>Can I use Pro on a second computer?</summary><div class="faq-body">Yes. In the extension, choose Already purchased and sign in through ExtensionPay with the email you used. You do not need to pay again.</div></details>
