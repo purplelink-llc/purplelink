@@ -30,7 +30,7 @@
       "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-11-10",
-      "dateModified": "2026-12-21",
+      "dateModified": "2026-12-29",
       "image": "https://purplelink.llc/assets/og/brand.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/keyboard-sounds-on-mac/"
     },
@@ -106,7 +106,7 @@
       "name": "Why did my keyboard sound app stop working?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "First check that the app is still switched on under System Settings, Privacy & Security, Input Monitoring, especially after a macOS update. Silence in a password field is normal, because macOS stops sending key presses to apps like this there. After sleep or a change of output device, quit the app and open it again; Keyfeel, which I make, does this by itself since version 1.11.0."
+        "text": "First check that the app is still switched on under System Settings, Privacy & Security, Input Monitoring, especially after a macOS update. Silence in a password field is normal, because macOS stops sending key presses to apps like this there. If the silence continues after you leave the field, another app may still have Secure Input on; quit password managers, and turn off Secure Keyboard Entry in Terminal if it is checked. After sleep or a change of output device, quit the app and open it again; Keyfeel, which I make, does this by itself since version 1.11.0."
       }
     },
     {
@@ -148,12 +148,12 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">How to get keyboard sounds on a Mac (built in, and with an app)</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-10">November 10, 2026</time> · Updated <time datetime="2026-12-21">December 21, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-10">November 10, 2026</time> · Updated <time datetime="2026-12-29">December 29, 2026</time></p>
         <p class="post-lede">macOS has one built-in key click, and it is tucked inside an accessibility setting that also slows every key down. This guide shows where it is, why most people use an app instead, and what to check before you give one permission to see your keys.</p>
       </div>
 
       <article class="post-body">
-        <p><strong>Disclosure up front:</strong> Purplelink, which publishes this site, makes one keyboard sound app, <a href="/keyfeel/">Keyfeel</a>, sold as a free 7-day trial and then $9.99 once. It comes up once, near the end, and the free options come first.</p>
+        <p><strong>Disclosure up front:</strong> Purplelink, which publishes this site, makes one keyboard sound app, <a href="/keyfeel/">Keyfeel</a>, sold as a free 7-day trial and then $9.99 once. The free options come first in the section on choosing an app.</p>
 
         <h2>The short answer</h2>
         <p>macOS has no general keyboard click sound. The one built-in option is Use click key sounds, inside Slow Keys, and Slow Keys also makes the Mac wait before it accepts each key. For a click on every key at normal typing speed you need an app.</p>
@@ -192,9 +192,17 @@
         <p>A sound app cannot change your MacBook's keys, but it can play a sound that leans one way. Keyfeel, which I make, has Deep Thock and Creamy in its thock group and Blue Clack for the bright end. All three are made by the app rather than recorded from a real switch, and none is meant to match a particular keyboard. Other apps have their own sets. This <a href="/guides/mac-keyboard-sound-apps-compared/">comparison of six Mac keyboard sound apps</a> lists the sound packs each developer states.</p>
 
         <h2 id="not-working">If the sounds stop</h2>
-        <p>When a keyboard sound app goes quiet, the cause is usually one of the four below. Check them in this order.</p>
+        <p>When a keyboard sound app goes quiet, the cause is usually one of the five below. Check them in this order.</p>
         <p><strong>The permission.</strong> Open System Settings, Privacy &amp; Security, Input Monitoring, and check that the app is in the list and switched on. After a macOS update, check that it is still on.</p>
-        <p><strong>A password field.</strong> While a password field has focus, macOS stops sending key presses to apps like these, so silence there is expected. It is not a fault, and it ends when focus leaves the field.</p>
+        <p><strong>A password field.</strong> While a password field has focus, macOS stops sending key presses to apps like these, so silence there is expected. It is not a fault, and it normally ends when you leave the field.</p>
+        <p><strong>Another app holding Secure Input.</strong> Secure Input is the protection behind password fields. While any app has it on, even one in the background, macOS stops passing key presses to apps like these, according to <a href="https://developer.apple.com/library/archive/technotes/tn2150/_index.html" rel="noopener">Apple's archived technical note</a>. You can still type as normal, so the only sign may be the silence. An app can leave it on after you have finished with the password. That is a macOS rule, not a fault in the sound app. Try these in order, testing in an ordinary text field:</p>
+        <ol>
+          <li>Finish or dismiss any password prompt. Click out of a password field, or switch apps, before you close its window. <a href="https://docs.wisprflow.ai/articles/8841649969-fix-flow-shortcuts-blocked-by-macos-secure-keyboard-entry-secure-event-input" rel="noopener">Wispr Flow's help page</a> says closing it with the field still focused can leave Secure Input on.</li>
+          <li>If Terminal is open, look in the Terminal menu. A checkmark beside <a href="https://support.apple.com/guide/terminal/use-secure-keyboard-entry-trml109/mac" rel="noopener">Secure Keyboard Entry</a> means it is on. Choose it to turn it off. It protects what you type in Terminal, so turn it back on afterward if you want that. iTerm2 can hold Secure Input too.</li>
+          <li>Quit the apps you suspect one at a time, starting with password managers, and type a few letters after each.</li>
+          <li>Lock the Mac, then unlock it with your password rather than Touch ID, as <a href="https://textexpander.com/learn/troubleshooting/mac/secure-input-on-macos-why-textexpander-stops-expanding-snippets" rel="noopener">TextExpander's help page</a> advises. If that does not help, log out and back in. Locking or logging out can clear a block left behind by an app that has already quit, but not one that an open app still holds, according to the Wispr Flow page.</li>
+        </ol>
+        <p>These steps come from the help pages linked here. They have not been tested on a stuck Mac.</p>
         <p><strong>After sleep, or a new output device.</strong> Connecting AirPods or moving to a display with speakers changes where the sound goes, and some apps do not follow. I can only speak for the one I make. Since version 1.11.0 (December 9, 2026), Keyfeel restarts its sound engine by itself after a failed start, sleep or an output change, and its menu shows one line while it recovers or if it has stopped. If that line stays, quit Keyfeel and open it again. I have not tested how other apps behave here, so with any other app the plain fix is to quit it and open it again.</p>
         <p><strong>A setting that silences it on purpose.</strong> Check for mute, quiet hours, silence in chosen apps, and silence while the microphone or a camera is in use. Keyfeel has each of these, and so do some others. If Slow Keys is on, that is a separate macOS setting with its own sounds, covered above.</p>
         <p>If the sound is there but late, that is Bluetooth, not a fault. See the AirPods question below.</p>
@@ -218,7 +226,7 @@
         <p>Yes, in Mechvibes itself and in some other apps that read its pack format. The guide to <a href="/guides/mechvibes-sound-packs-on-mac/">Mechvibes sound packs on a Mac</a> covers which formats work where.</p>
 
         <h3>Why did my keyboard sound app stop working?</h3>
-        <p>First check that the app is still switched on under System Settings, Privacy &amp; Security, Input Monitoring, especially after a macOS update. Silence in a password field is normal, because macOS stops sending key presses to apps like this there. After sleep or a change of output device, quit the app and open it again; Keyfeel, which I make, does this by itself since version 1.11.0.</p>
+        <p>First check that the app is still switched on under System Settings, Privacy &amp; Security, Input Monitoring, especially after a macOS update. Silence in a password field is normal, because macOS stops sending key presses to apps like this there. If the silence continues after you leave the field, another app may still have Secure Input on; quit password managers, and turn off Secure Keyboard Entry in Terminal if it is checked. After sleep or a change of output device, quit the app and open it again; Keyfeel, which I make, does this by itself since version 1.11.0.</p>
         <h3>Can I add a click sound to my mouse on a Mac?</h3>
         <p>I found no built-in setting for it in Apple's documentation, so you need an app. Keyfeel (made by Purplelink), Klack, Kachunk, Mouse Click Sound and GlitchTone all list mouse click sounds. They usually need Input Monitoring, and a Bluetooth mouse can add a slight delay.</p>
 
