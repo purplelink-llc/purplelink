@@ -1,0 +1,122 @@
+{
+ "id": "howto-finder-search-part-of-file-name",
+ "app": "summonly",
+ "title": "Mac Finder search can't find part of a file name? Use Name contains",
+ "short_title": "Finder can't find part of a file name? Change matches to contains",
+ "url": "purplelink.llc/summonly",
+ "page": "https://purplelink.llc/summonly/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://macmost.com/search-using-wildcards-on-a-mac.html"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd /System/Applications && mdfind -count -onlyin . -name shot 2>/dev/null",
+    "output": "0"
+   },
+   {
+    "cmd": "cd /System/Applications && [ -z \"$(mdfind -onlyin . -name shot 2>/dev/null)\" ] && [ -n \"$(mdfind -onlyin . -name screen 2>/dev/null)\" ] && echo 'start of word found, middle of word not found'",
+    "output": "start of word found, middle of word not found"
+   },
+   {
+    "cmd": "cd /System/Applications && mdfind -onlyin . \"kMDItemFSName == '*shot*'c\"",
+    "output": "/System/Applications/Utilities/Screenshot.app"
+   },
+   {
+    "cmd": "plutil -p /System/Library/CoreServices/Finder.app/Contents/Resources/en.lproj/SlicesStrings.strings | grep -oE '%\\[(matches|contains)\\]@' | sort -u",
+    "output": "%[contains]@\n%[matches]@"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/mac-help/narrow-your-search-results-mh15155/mac"
+  ],
+  "notes": "Demand: Ask Different 396815 (read 2026-12-29 through the Stack Exchange API; 'I usually just need to quickly find some files by part of the filename', asks for Name contains instead of Name matches). Its page answers 403 to the gate's link check, so it is not in sources. MacMost explains the same thing for viewers: matches looks at the beginning of each word, contains finds letters anywhere. Eclectic Light (https://eclecticlight.co/2025/06/02/how-to-search-successfully-in-spotlight-gui-tools/, read 2026-12-29; it opens in curl but fails the gate's link check, so it is not in sources) says the same, that the Find window's search box behaves like matches, and a reader comment there asks for Name Contains by default. Apple's guide 'Narrow your search results in Finder on Mac' covers adding criteria and choosing Name in the far-left pop-up menu; it does not describe the matches operator. The operator labels matches and contains were read read-only from Finder's own en.lproj/SlicesStrings.strings on macOS 27.2.1; that run is not shown on screen. The Terminal runs are read-only and query Spotlight's index, not the Finder window; mdfind -name also prints two log lines to stderr on this macOS, hence 2>/dev/null. mdfind -name does not match mid-word on this Mac, although some guides say it does. Apple Community was redirecting to support.apple.com on 2026-12-29, so no thread from it is cited. Summonly claims are from its live page: Option-Space opens it, it searches file names, the text in your files and the first pages of PDFs."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Finder on a Mac",
+   "title": "Finder can't find part of a file name",
+   "sub": "The file is there, but nothing comes up.",
+   "narration": "You remember part of a file name, you type it into Finder's search, and the file doesn't come up. It may still be there. Here is how to search inside a word."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ cd /System/Applications",
+    "$ mdfind -count -onlyin . -name shot 2>/dev/null",
+    "0"
+   ],
+   "narration": "Every Mac has an app called Screenshot. Ask Spotlight's index for names with the word shot, and it counts zero."
+  },
+  {
+   "type": "cause",
+   "text": "A normal search matches the start of each word. Screenshot does not start with shot, so it is skipped.",
+   "narration": "A normal search matches the start of each word in a name. Screen would find it. But it doesn't start with shot, so it is skipped."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Finder",
+   "lines": [
+    "Press Command-F in Finder",
+    "Click Kind and choose Name",
+    "Change matches to contains",
+    "Type the part you remember"
+   ],
+   "ui": "Contains finds those letters anywhere in the name.",
+   "narration": "In Finder, press Command F. In the row under the search field, click Kind and choose Name. Then change matches to contains, and type the part you remember. Contains finds those letters anywhere in the name."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Found by part of its name",
+   "lines": [
+    "$ mdfind -onlyin . \"kMDItemFSName == '*shot*'c\"",
+    "/System/Applications/Utilities/Screenshot.app"
+   ],
+   "narration": "You can do the same in Terminal. Put a star on each side of the letters, and the same index now finds Screenshot."
+  },
+  {
+   "type": "app",
+   "name": "Summonly",
+   "line": "Searches file names, the text in your files and the first pages of PDFs.",
+   "url": "purplelink.llc/summonly",
+   "img": "site/summonly/img/panel-question.webp",
+   "icon": "site/assets/summonly-icon.webp",
+   "narration": "Summonly searches file names, the text in your files, and the first pages of PDFs, so it can help when you forgot the name. Press Option Space and type what you remember. There is a free seven day trial."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Half a name?",
+   "before": "matches",
+   "after": "contains"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Finder can't\nfind it?",
+   "lines": [
+    "Name matches",
+    "Name contains"
+   ],
+   "hl": "Name contains"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Summonly",
+   "line": "Forgot the file name?",
+   "img": "site/summonly/img/panel-question.webp",
+   "icon": "site/assets/summonly-icon.webp",
+   "zoom": 1.2,
+   "pos": "0% 40%"
+  }
+ }
+}
