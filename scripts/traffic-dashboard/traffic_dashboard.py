@@ -6219,7 +6219,17 @@ def _month_bounds(month: str) -> tuple[str, str]:
     return first.isoformat(), last.isoformat()
 
 
-def sales_revenue_by_month(sales: dict | None, months: list[str]) -> dict[str, float]:
+def sales_revenue_by_month(sales: dict | None, months: list[str], ledger_rows: list[dict] | None = None) -> dict[str, float]:
+    """Site (Stripe) sales by month, gross. With the archived ledger, every month is whole. sales["byDay"] holds only the
+    last FETCH_DAYS days, so last month read lower every day (November fell from $269.59 to $103.68, 2026-12-29)."""
+    site = [r for r in ledger_rows or [] if not r.get("market")]
+    if site:
+        out = {m: 0.0 for m in months}
+        for r in site:
+            m = dt.datetime.fromtimestamp(r["ts"], dt.timezone.utc).strftime("%Y-%m")  # UTC days, as sales.mjs counts them
+            if m in out:
+                out[m] += (r.get("gross") or 0) / 100.0
+        return out
     by_day = (sales or {}).get("byDay") or {}
     # sales["byDay"] (from sales.mjs) isn't the same shape as a site's
     # traffic byDay -- confirm the actual keys it uses before trusting this
@@ -6537,12 +6547,13 @@ def steam_revenue_by_month(months: list[str]) -> dict[str, float]:
     return out
 
 
-def revenue_series(sales, appstore, market_rows, admob, months: list[str]) -> dict[str, dict[str, float]]:
+def revenue_series(sales, appstore, market_rows, admob, months: list[str],
+                   ledger_rows: list[dict] | None = None) -> dict[str, dict[str, float]]:
     rows = market_rows or []
     getty_est = getty_estimate_by_month(months)
     photo = photo_revenue_by_month(months, rows)
     return {
-        "sales": sales_revenue_by_month(sales, months),
+        "sales": sales_revenue_by_month(sales, months, ledger_rows),
         "appstore": appstore_revenue_by_month(appstore, months),
         "steam": steam_revenue_by_month(months),
         "photo": {m: photo.get(m, 0.0) + getty_est.get(m, 0.0) for m in months},
@@ -6554,10 +6565,10 @@ def revenue_series(sales, appstore, market_rows, admob, months: list[str]) -> di
     }
 
 
-def print_revenue_sources(sales, appstore, market_rows, admob) -> None:
+def print_revenue_sources(sales, appstore, market_rows, admob, ledger_rows: list[dict] | None = None) -> None:
     """This month's revenue across every source, with the estimated part named, for the daily report."""
     months = recent_months(2)
-    series = revenue_series(sales, appstore, market_rows, admob, months)
+    series = revenue_series(sales, appstore, market_rows, admob, months, ledger_rows)
     now_m, prev = months[-1], months[0]
     def total(m, only=None):
         return sum(series[k].get(m, 0.0) for k, _l, _c in REVENUE_SOURCES if only is None or (k in ESTIMATED_SOURCES) == only)
@@ -6570,9 +6581,10 @@ def print_revenue_sources(sales, appstore, market_rows, admob) -> None:
 
 
 def revenue_block(sales: dict | None, appstore: dict | None, n_months: int = 6,
-                  market_rows: list[dict] | None = None, admob: dict | None = None) -> str:
+                  market_rows: list[dict] | None = None, admob: dict | None = None,
+                  ledger_rows: list[dict] | None = None) -> str:
     months = recent_months(n_months)
-    series = revenue_series(sales, appstore, market_rows, admob, months)
+    series = revenue_series(sales, appstore, market_rows, admob, months, ledger_rows)
     this_month = months[-1]
     this_month_total = sum(series[k].get(this_month, 0.0) for k, _l, _c in REVENUE_SOURCES)
     chips = "".join(
@@ -8036,7 +8048,7 @@ def render(summaries: list[dict], obs: list[str], generated: str, first_day: str
     general_html = ("<section class='site-notes'><h2>Other notes</h2><ul>"
                     + "".join(f"<li>{html.escape(g)}</li>" for g in general) + "</ul></section>") if general else ""
     overview = (f"{daily_revenue_block(revenue_daily)}\n"
-                f"{revenue_block(sales, appstore, market_rows=market_rows, admob=admob)}\n{metrics_block(metrics)}\n"
+                f"{revenue_block(sales, appstore, market_rows=market_rows, admob=admob, ledger_rows=ledger_rows)}\n{metrics_block(metrics)}\n"
                 f"{profit_block(profit, channels, tax)}\n{glance_table(summaries)}\n"
                 f"{queue_block()}\n{general_html}")
     money = f"{all_sales_block(ledger_rows or [], appstore, admob)}\n{sales_block(sales)}\n{marketplaces_block(marketplaces)}"
@@ -9156,7 +9168,8 @@ def main() -> int:
 
     # Terminal summary, so a manual run is useful without opening a browser.
     print_metrics(metrics)
-    print_revenue_sources(sales, appstore, market_rows, history.get("admob"))
+    print_revenue_sources(sales, appstore, market_rows, history.get("admob"),
+                          list((history.get("ledger") or {}).values()))
     print_outbound_veil(outbound_veil_report(history))
     print_legroom(legroom_report(history))
     print_panely(panely_report(history))
