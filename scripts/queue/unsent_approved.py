@@ -14,6 +14,7 @@ Usage:
   unsent_approved.py                      table of unsent approved emails, exit 1 if there are any
   unsent_approved.py --briefs [--out DIR] also write DIR/<group>.md, a paste-ready brief per owner group
   unsent_approved.py --json               machine-readable list
+  unsent_approved.py --needs-ben          only needs_ben items, as finished lines for the dispatch reply (always exit 0)
   unsent_approved.py --older-than-hours N only items approved at least N hours ago (default 0)
 Env for tests: PURPLELINK_QUEUE, PURPLELINK_SEND_LOG.
 """
@@ -52,7 +53,7 @@ def front(path):
     parts = text.split("---")
     fm = parts[1] if text.startswith("---") and len(parts) > 2 else ""
     get = lambda k: (re.search(r"^" + k + r":\s*(.*)$", fm, re.M) or [None, ""])[1].strip().strip('"')
-    return {k: get(k) for k in ("id", "job", "kind", "target", "executor", "needs_ben", "status", "created")}
+    return {k: get(k) for k in ("id", "job", "kind", "target", "executor", "needs_ben", "status", "created", "expires")}
 
 
 def group_of(item):
@@ -114,7 +115,7 @@ def find_unsent(queue=None, send_log=None, skip=(), older_than_hours=0, now=None
         it = front(p)
         if not it["id"] or it["id"] in seen or it["id"] in skip or it["id"] in done:
             continue
-        if it["status"] and it["status"] != "approved":
+        if it["status"] not in ("", "approved", "edited"):      # edited: approved, then reworded
             continue      # a stale duplicate copy of an item that is still pending, for example
         seen.add(it["id"])
         em = re.search(r"[\w.+-]+@[\w.-]+\.\w+", it["target"])
@@ -131,6 +132,29 @@ def find_unsent(queue=None, send_log=None, skip=(), older_than_hours=0, now=None
         it.update(group=group_of(it), file=str(p), approved_hours_ago=None if hours is None else round(hours))
         rows.append(it)
     return rows
+
+
+def warning(row, today):
+    """Why a listed item must not simply be sent, or "" when nothing in it says so."""
+    text = Path(row["file"]).read_text(errors="replace")
+    if row["target"].startswith("DRY RUN"):
+        return "DRY RUN, never send"
+    if re.search(r"\bHOLD\b[^\n]*(do not send|not before|stands|still applies)", text):
+        return "ON HOLD, do not send yet (read the file)"
+    if row["expires"] and row["expires"][:10] < today:
+        return f"EXPIRED {row['expires'][:10]}, check before sending"
+    return ""
+
+
+def needs_ben_lines(rows, today):
+    mine = [r for r in rows if r["needs_ben"].lower() in ("true", "yes", "1")]
+    if not mine:
+        return []
+    out = [f"Approved, needs you, not sent: {len(mine)}"]
+    for r in mine:
+        note = warning(r, today)
+        out.append(f"- {r['id']} | {r['executor']} | {r['target'][:60]} | {r['file']}" + (f" | {note}" if note else ""))
+    return out
 
 
 def write_briefs(rows, out_dir, when):
@@ -156,11 +180,16 @@ def main(argv=None):
     ap.add_argument("--briefs", action="store_true")
     ap.add_argument("--out", default=str(QUEUE / "unsent-briefs"))
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--needs-ben", action="store_true")
     ap.add_argument("--skip", action="append", default=[])
     ap.add_argument("--older-than-hours", type=float, default=0)
     a = ap.parse_args(argv)
     rows = find_unsent(skip=skips(QUEUE, a.skip), older_than_hours=a.older_than_hours)
     when = datetime.now().strftime("%Y-%m-%d %H:%M")
+    if a.needs_ben:
+        for line in needs_ben_lines(rows, datetime.now().strftime("%Y-%m-%d")):
+            print(line)
+        return 0
     if a.json:
         print(json.dumps(rows, indent=1))
     else:
