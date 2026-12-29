@@ -2432,5 +2432,36 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-finder-search-part-of-file-name",
+  "app": "summonly",
+  "date": "2026-12-29",
+  "title": "Mac Finder search can't find part of a file name? Use Name contains",
+  "long_id": "MUXYaBHfA40",
+  "short_id": "jWUGb1rHWeg",
+  "link_arm": "A",
+  "link_utm_content": "howto-finder-search-part-of-file-name",
+  "short_utm_content": "howto-finder-search-part-of-file-name-short",
+  "affiliate": null,
+  "sources": [
+   "https://macmost.com/search-using-wildcards-on-a-mac.html"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "MUXYaBHfA40",
+    "caption_id": "AUieDaYk0Y817YNgLzpohx9tqxLgyec6tlNll9pFjzw5XL2lRpSYDeEf"
+   },
+   "short": {
+    "video_id": "jWUGb1rHWeg",
+    "caption_id": "AUieDaZJKsFJI6sP7OWhT-uG2J_A4XZYpS7gjejpCvVLBOtr9LpweDo5"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-finder-search-part-of-file-name-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
