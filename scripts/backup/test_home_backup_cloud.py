@@ -410,3 +410,27 @@ def test_a_full_needs_room_on_the_staging_drive(tmp_path):
     r = run(tmp_path, snap, claude, [tmp_path / "cloud"], env_extra={"HB_STAGE_FREE_MB": "20000"})
     assert r.returncode == 7 and "full archive skipped" in r.stdout, r.stdout + r.stderr
     assert not (tmp_path / "cloud").exists() and not (tmp_path / "root" / ".last-cloud-full").exists()
+
+
+@pytest.mark.parametrize("mode", ["full", "delta"])
+def test_app_store_and_modal_keys_are_never_uploaded(tmp_path, mode):
+    # a delta packs from a file list, not from the folder, so both paths are checked
+    snap, claude = make_snapshot(tmp_path)
+    keys = (".appstoreconnect/private_keys/AuthKey_X.p8", ".appstoreconnect/note.txt", ".modal.toml",
+            "Developer/app/AuthKey_Y.p8", "Downloads/AuthKey_Z.p8")
+    for f in keys + (".zshenv", "Developer/app/main.swift"):
+        (snap / f).parent.mkdir(parents=True, exist_ok=True)
+        (snap / f).write_text("x")
+    (claude / "2026-12-17" / "dot-claude" / "AuthKey_C.p8").write_text("x")
+    dest = tmp_path / "cloud"
+    r = run(tmp_path, snap, claude, [dest], mode=mode)
+    assert r.returncode == 0, r.stdout + r.stderr
+    sets = {}
+    for n in names(dest):
+        sets.setdefault(n.split(".tar.gz")[0], []).append(dest / n)
+    listed = []
+    for parts in sets.values():
+        data = b"".join(p.read_bytes() for p in sorted(parts))
+        listed += subprocess.run(["tar", "-tzf", "-"], input=data, capture_output=True, check=True).stdout.decode().split()
+    assert any(n.endswith(".zshenv") for n in listed) and any(n.endswith("Developer/app/main.swift") for n in listed)
+    assert [n for n in listed if n.endswith((".p8", ".modal.toml")) or ".appstoreconnect" in n] == []

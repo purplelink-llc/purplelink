@@ -154,3 +154,18 @@ def test_cross_device_error_fails_the_snapshot(tmp_path):
     assert r.returncode == 6, r.stdout + r.stderr
     assert "Cross-device link" in r.stdout + r.stderr
     assert any(p.name.startswith("INCOMPLETE-") for p in (tmp_path / "root").iterdir())
+
+
+def test_keys_and_developer_are_in_the_local_snapshot(tmp_path):
+    home = make_home(tmp_path)
+    kept = (".zshenv", ".modal.toml", ".appstoreconnect/private_keys/AuthKey_X.p8", "Developer/app/main.swift",
+            "bin/tool/.venv/lib", "bin/tool/.build/out")
+    dropped = ("Developer/app/.build/out", "Developer/app/.venv/lib")
+    for f in kept + dropped:
+        (home / f).parent.mkdir(parents=True, exist_ok=True)
+        (home / f).write_text("x")
+    r = run(tmp_path, home)
+    assert r.returncode == 0, r.stdout + r.stderr
+    snap = tmp_path / "root" / snapshots(tmp_path)[0]
+    assert [f for f in kept if not (snap / f).is_file()] == []
+    assert [f for f in dropped if (snap / f).exists()] == []

@@ -21,7 +21,7 @@
 # A part set is only ever left in a cloud folder complete: if one part cannot be sent, the parts already sent are removed.
 #
 # Never uploaded: .ssh, .config, Library/Keychains, browser profile folders, .claude.json, .gsu_outlook, any file named
-# like *.env, *token*, *secret*, *private-key*, *.pem, *.key, and Binnacle's plain SQLite copies. Keys and tokens go
+# like *.env, *token*, *secret*, *private-key*, *.pem, *.key, *.p8 (Apple API keys), .modal.toml, .appstoreconnect, and Binnacle's plain SQLite copies. Keys and tokens go
 # off-site through the encrypted copy in docs/growth-briefs/q8-backup-and-restore-runbook-DRAFT.md, not through this job.
 #
 # Mac disk guard (2026-12-06): every archive is copied only if the Mac keeps HB_MIN_FREE_GB (default 10, was 15 until
@@ -93,6 +93,7 @@ rm -f "${STAGE:?}"/*.part "${STAGE:?}"/home-*.tar.gz "${STAGE:?}"/home-*.tar.gz.
 EXCL=(--exclude './.ssh' --exclude './.config' --exclude './Library/Keychains' --exclude './.claude.json'
   --exclude './.gsu_outlook' --exclude './.stats-chrome' --exclude './.photo-automation-chrome' --exclude './.faa-chrome'
   --exclude '*.env' --exclude '*token*' --exclude '*secret*' --exclude '*private-key*' --exclude '*.pem' --exclude '*.key'
+  --exclude '*.p8' --exclude '.modal.toml' --exclude './.appstoreconnect'
   # Binnacle (company books): its plain SQLite copies stay on the SSD snapshot only; the cloud gets Binnacle's own
   # encrypted backups instead (2026-10-23).
   --exclude './.purplelink/helm/backups' --exclude './.purplelink/helm/work' --exclude '*.sqlite' --exclude '*.sqlite-wal')
