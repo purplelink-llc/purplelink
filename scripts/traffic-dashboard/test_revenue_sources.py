@@ -100,6 +100,15 @@ class Sources(unittest.TestCase):
         self.assertEqual(by_detail["Etsy"]["source"], "Etsy, Gumroad, Payhip")
         self.assertIn("Chrome extension (ExtensionPay)", td.all_sales_block(rows, None))
 
+    def test_last_month_site_sales_come_from_the_ledger_not_the_30_day_window(self):
+        def row(day, gross, **kw):
+            return {"id": day, "ts": dt.datetime.fromisoformat(f"{day}T12:00:00+00:00").timestamp(), "gross": gross, "kind": "purchase", **kw}
+        ledger = [row("2026-11-02", 1999), row("2026-11-30", 1499), row("2026-12-04", 1999), row("2026-11-15", 500, market="etsy")]
+        sales = {"byDay": {"2026-11-30": {"gross": 1499, "orders": 1}, "2026-12-04": {"gross": 1999, "orders": 1}}}
+        months = ["2026-11", "2026-12"]
+        self.assertEqual(td.revenue_series(sales, None, [], None, months, ledger)["sales"], {"2026-11": 34.98, "2026-12": 19.99})
+        self.assertEqual(td.revenue_series(sales, None, [], None, months)["sales"], {"2026-11": 14.99, "2026-12": 19.99})
+
     def test_admob_months(self):
         admob = {"globepin": {"monthly": {THIS: 0.2, "2026-08": 1.5}}}
         self.assertEqual(td.admob_revenue_by_month(admob, ["2026-08", "2026-09", THIS]), {"2026-08": 1.5, "2026-09": 0.0, THIS: 0.2})
