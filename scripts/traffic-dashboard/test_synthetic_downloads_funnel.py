@@ -15,6 +15,17 @@ def test_server_counts_never_below_zero_and_other_apps_untouched():
     assert td.without_synthetic_downloads("keyfeel", f)["byDay"]["2026-12-28"]["public"] == 4
 
 
+def test_server_counts_come_off_the_downloaded_file_not_the_biggest():
+    for app, name, other in (("lenscrib", "Lenscrib-1.1.0.dmg", "Lenscrib-1.0.0.dmg"),
+                             ("lenses", "Lenses-1.4.1.dmg", "Lenses-1.3.0.dmg")):
+        files = {other: 40, name: 3}
+        out = td.without_synthetic_downloads(app, {"byDay": {"2026-12-28": {"public": 1}}, "public": files})
+        assert out["public"] == {other: 40, name: 2}
+        assert files == {other: 40, name: 3}  # input not mutated
+        missing = td.without_synthetic_downloads(app, {"byDay": {"2026-12-28": {"public": 1}}, "public": {other: 40}})
+        assert missing["public"] == {other: 40}
+
+
 def test_funnel_drops_each_test_trial_inside_window():
     ch = {"direct": {"pageviews": 9, "trial": {"lenscrib": 1, "lenses": 2, "keyfeel": 1}}}
     out = td.without_synthetic_funnel(ch, "2026-12-28", 7)
