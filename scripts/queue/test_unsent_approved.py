@@ -104,3 +104,25 @@ def test_nothing_unsent_exits_zero(tmp_path, ua, monkeypatch):
     monkeypatch.setattr(ua, "QUEUE", q)
     monkeypatch.setattr(ua, "SEND_LOG", sl)
     assert ua.main([]) == 0
+
+
+def test_needs_ben_lines_keep_edited_items_and_mark_what_must_not_be_sent(tmp_path, ua):
+    q, sl = make(tmp_path)
+    item(q, "q-1", "job", "A: a@a.example", needs_ben="true")
+    item(q, "q-2", "job", "B: b@b.example", needs_ben="true", status="edited")
+    item(q, "q-3", "linkdesk", "C: c@c.example", needs_ben="true")
+    item(q, "q-4", "linkdesk-dry-run", "DRY RUN link desk", needs_ben="true")
+    item(q, "q-5", "job", "E: e@e.example")                                   # needs_ben false: dispatch's own
+    item(q, "q-6", "job", "F: f@f.example", needs_ben="true", status="pending")   # stale copy, never approved
+    held = q / "approved" / "2026-12-15-email-q-3.md"
+    held.write_text(held.read_text() + "HOLD, do not send before 2027-01-12.\n")
+    old = q / "approved" / "2026-12-15-email-q-1.md"
+    old.write_text(old.read_text().replace("needs_ben: true", "needs_ben: true\nexpires: 2026-12-14"))
+    lines = ua.needs_ben_lines(ua.find_unsent(q, sl, now=NOW), "2026-12-19")
+    assert lines[0] == "Approved, needs you, not sent: 4"
+    by = {line.split()[1]: line for line in lines[1:]}
+    assert sorted(by) == ["q-1", "q-2", "q-3", "q-4"]
+    assert by["q-1"].endswith("EXPIRED 2026-12-14, check before sending")
+    assert by["q-2"].endswith(".md")                                           # nothing to warn about
+    assert "ON HOLD" in by["q-3"] and "DRY RUN, never send" in by["q-4"]
+    assert ua.needs_ben_lines([], "2026-12-19") == []
