@@ -83,7 +83,7 @@ signs the appcast with the keychain EdDSA key, and uploads the DMG plus `appcast
 to the Blobs store via `netlify blobs:set`. Update the version text on
 `site/moderntex/index.html` and the changelog, then `bash scripts/deploy.sh`.
 
-## Trial counts (from the first release after 3.5.0)
+## Trial counts (from 3.6.0 beta 2; public 3.5.x sends none)
 
 A trial copy sends two anonymous counts to `/.netlify/functions/track` (Ben's yes, 2026-12-08): `app_first_launch`
 once, in the launch that starts the trial, and `app_trial_screen` at most once a UTC day while the expired-trial
