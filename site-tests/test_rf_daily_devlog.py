@@ -42,7 +42,10 @@ class Episodes(unittest.TestCase):
                 self.assertIn("wipe", views)
                 self.assertLessEqual(len(f"{ep['hook']} | RubbleFront dev log"), 100)
                 for b in ep["beats"]:
-                    self.assertEqual(sum(k in b for k in ("at", "still", "replay")), 1)
+                    self.assertEqual(sum(k in b for k in ("at", "still", "replay", "hold", "picture")), 1)
+                    if "picture" in b:
+                        self.assertTrue((RF / b["picture"]).is_file(), b["picture"])
+                        self.assertTrue(b["tag"], "a still from elsewhere says where it is from")
 
 
 class Shelf(unittest.TestCase):
