@@ -73,6 +73,7 @@ def test_guard_still_skips_when_even_one_part_would_cross_the_floor(tmp_path):
     r = run(tmp_path, snap, claude, [dest], free_kb=free)
     assert r.returncode == 4, r.stdout + r.stderr
     assert "skipped home-full-essentials-2026-12-17.tar.gz" in r.stdout
+    assert "Mac had 10240 MB free, file is 1 MB" in r.stdout
     assert "not confirmed" in r.stdout
     # nothing half-sent is left behind; the 100 KB bulk archive does fit in 100 KB of headroom, so it may be there
     assert [n for n in names(dest) if "essentials" in n or "claude" in n] == []
@@ -102,6 +103,25 @@ def test_the_default_floor_is_10_gb_and_the_old_15_is_one_variable_away(tmp_path
     low = run(tmp_path / "c", snap3, claude3, [tmp_path / "c" / "low"], free_kb=str(9 * 1024 * 1024))   # under 10 GB: still guarded
     assert low.returncode == 4, low.stdout + low.stderr
     assert "under 10 GB free" in low.stdout
+
+
+def test_the_skip_line_reports_the_reading_the_guard_used(tmp_path):
+    # free space can recover within seconds, so a second reading would explain nothing
+    snap, claude = make_snapshot(tmp_path)
+    fake = tmp_path / "fakebin"
+    fake.mkdir()
+    counter = tmp_path / "count"
+    df = fake / "df"
+    df.write_text(
+        "#!/bin/bash\n"
+        f"n=$(cat {counter} 2>/dev/null || echo 0); n=$((n+1)); echo $n > {counter}\n"
+        "echo 'Filesystem 1K-blocks Used Available Capacity'\n"
+        "if [ $n -eq 4 ]; then echo 'x 1 1 7340032 x'; else echo 'x 1 1 104857600 x'; fi\n"   # only the 4th file is short
+    )
+    df.chmod(df.stat().st_mode | stat.S_IXUSR)
+    r = run(tmp_path, snap, claude, [tmp_path / "cloud"], free_kb=None, path_prefix=str(fake))
+    skipped = [line for line in r.stdout.splitlines() if "cloud step: skipped" in line]
+    assert len(skipped) == 1 and "Mac had 7168 MB free" in skipped[0], r.stdout + r.stderr
 
 
 def test_a_set_that_cannot_be_finished_is_removed_again(tmp_path):
@@ -361,6 +381,7 @@ def test_the_key_archive_waits_out_a_short_disk_spike(tmp_path):
     counter.unlink()
     r = run(tmp_path, snap, claude, [tmp_path / "never"], free_kb=str(6 * 1024 * 1024), env_extra={"HB_SPACE_WAIT_S": "2"})
     assert r.returncode == 4 and "skipped home-full-essentials" in r.stdout      # the wait ends and the floor holds
+    assert "Mac had 6144 MB free" in r.stdout
 
 
 def test_every_cloud_frees_the_local_copy_but_only_after_the_upload_is_confirmed(tmp_path):
