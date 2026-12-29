@@ -79,7 +79,7 @@ PACK_DIRS=("Library/Application Support/Claude/claude-code-sessions")
 CLOUD_DIRS=" Desktop Documents Downloads Pictures "
 SKIPPED=0
 SOURCES=()
-for p in .claude.json .ssh .gitconfig .zshrc .zprofile .zsh_sessions .bash_profile .profile .purplelink .purplelink-logs \
+for p in .claude.json .ssh .gitconfig .zshrc .zprofile .zsh_sessions .bash_profile .profile .zshenv .modal.toml .appstoreconnect Developer .purplelink .purplelink-logs \
   .tiktok_pipeline .stats-chrome .photo-automation-chrome .faa-chrome .gsu_outlook .headroom .impeccable .config bin .local \
   Desktop Documents Downloads Pictures PersonalTexts LaTeX-Build chiptune-radio \
   Library/LaunchAgents Library/Scripts Library/Keychains Library/Preferences Library/Fonts \
@@ -122,6 +122,8 @@ EXCLUDES=(--exclude "Singleton*" --exclude "*.sock"
   --exclude '.purplelink/pm-results/xarb/registry.sqlite*'
   # Rebuildable: Xcode build output, Playwright's browsers, downloaded Claude Code versions (2026-12-28, about 3.2 GB)
   --exclude 'DerivedData' --exclude 'ms-playwright' --exclude '.local/share/claude/versions'
+  # Swift build output and Python environments under ~/Developer (2026-12-29, about 3.5 GB). Only there.
+  --exclude 'Developer/*/.build' --exclude 'Developer/*/.venv'
   # One settings file per app test run, named PREFIX<UUID>.plist and never cleaned up: 141,033 of 302,089 files on
   # 2026-12-27. Real per-Mac settings with a UUID live in Preferences/ByHost, which this does not match.
   --exclude 'Library/Preferences/*????????-????-????-????-????????????.plist')
