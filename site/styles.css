@@ -3160,6 +3160,7 @@ dd {
 .kit-launch-note { color: var(--purple-dim); font-size: 0.8rem; font-weight: 600; margin: 4px 0 0; letter-spacing: 0.01em; }
 .kit-bundle .kit-launch-note { color: var(--bg); opacity: 0.9; }
 .kit-cta-row { margin-top: 26px; display: flex; gap: 12px; flex-wrap: wrap; }
+.kit-hero .kit-cta-row { justify-content: center; }
 
 /* trust row */
 .kit-trust { max-width: 1120px; margin: 46px auto 20px; padding: 0 24px; }

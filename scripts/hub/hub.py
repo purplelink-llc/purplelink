@@ -665,6 +665,8 @@ def from_macupdate(p: dict) -> tuple[list, list]:
 FUNNEL_WINDOWS = (7, 14, 30, 45, 60, 90, 120)  # the stats function caps a window at 120 days
 STATS_URL = f"https://{SITE_HOST}/.netlify/functions/stats"
 STOP_PLACEMENTS, STOP_VISITS, STOP_DAYS, EARLY = 8, 150, 45, 5
+# Under this many visits after the placements and days above, the channel is not reaching anyone (a review, never automatic).
+NO_REACH_VISITS, NO_REACH_PAUSE_DAYS = 25, 90
 FOLLOW_UP_DAY, FOLLOW_UP_LAST, NO_RESPONSE_DAY = 4, 14, 28
 # Photo pitches are left out: Ben paused them on 2026-10-19, so the hub must not prompt a follow-up.
 OUTREACH_CHANNELS = {"email", "libguide", "press", "newsletter"}
@@ -1094,6 +1096,10 @@ def channel_stats(pls: list, links: dict, assets: dict, funnel: dict, orders: li
             verdict, why = "no-data", "funnel not fetched (run import --fetch)"
         elif g["n"] < STOP_PLACEMENTS:
             verdict, why = "building", f"{g['n']} of {STOP_PLACEMENTS} placements"
+        elif visits < NO_REACH_VISITS and age >= STOP_DAYS - 1 and not (trials or n_orders or n_heard):
+            verdict = "no-reach"
+            why = (f"{visits} visits from {g['n']} placements in {STOP_DAYS} days, no trial or order; check the links work, then "
+                   f"consider no new placements for {NO_REACH_PAUSE_DAYS} days (existing ones stay up); needs Ben's yes")
         elif visits < STOP_VISITS:
             verdict, why = "unmeasured", f"{visits} of {STOP_VISITS} first-touch visits"
         elif trials == 0 and age >= STOP_DAYS - 1:
@@ -2604,9 +2610,11 @@ def export_rows(p: dict) -> dict:
         "followupsDue": sum(1 for f in followups if f["isDue"]), "noResponse": sum(1 for x in pls if x["status"] == "no-response"),
         "stale": sum(1 for r in listings if r["state"] == "stale"), "manual": sum(1 for r in listings if r["state"] in ("manual", "unchecked")),
         "pauseCandidates": sum(1 for r in channels if r["verdict"] == "pause-candidate"),
+        "noReach": sum(1 for r in channels if r["verdict"] == "no-reach"),
         "untouched": [g["product"] for g in grid if not g["total"]],
         "channelOrder": sorted(chans, key=lambda c: -chans[c]),
-        "rule": f"Pause only at {STOP_PLACEMENTS}+ placements, {STOP_VISITS}+ first-touch visits, {STOP_DAYS} days, zero trials.",
+        "rule": f"Pause only at {STOP_PLACEMENTS}+ placements, {STOP_VISITS}+ first-touch visits, {STOP_DAYS} days, zero trials. "
+                f"No reach: {STOP_PLACEMENTS}+ placements, {STOP_DAYS} days, under {NO_REACH_VISITS} visits, no trial or order.",
     }]
     return {"marketing_summary": summary, "marketing_grid": grid, "marketing_channels": channels,
             "marketing_placements": placements, "marketing_followups": followups, "marketing_listings": listings,

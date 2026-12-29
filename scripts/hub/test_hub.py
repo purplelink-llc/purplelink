@@ -337,6 +337,16 @@ def test_stop_rule_and_interval():
         fun = {"asOf": "x", "windows": {"45": {"bluesky": {"pageviewsByPath": {"/widget/": visits}, "trial": {"widget": trials}}}}}
         return hub.channel_stats(pls, links, assets, fun, [], today)[0][9]
     assert verdict(149, 0) == "unmeasured"
+    assert verdict(25, 0) == "unmeasured"
+    assert verdict(24, 0) == "no-reach" and verdict(0, 0) == "no-reach"
+    assert verdict(24, 1) == "unmeasured"                                # a trial means it reached someone
+    quiet = {"windows": {"45": {}}}
+    told = [{"product": "widget", "date": today.isoformat(), "heard": "macupdate", "first": ""}]
+    mac = [dict(x, channel="macupdate") for x in pls]
+    assert hub.channel_stats(mac, links, assets, quiet, [], today)[0][9] == "no-reach"
+    assert hub.channel_stats(mac, links, assets, quiet, told, today)[0][9] == "unmeasured"        # a buyer named it
+    young = [dict(x, date=(today - dt.timedelta(days=20)).isoformat()) for x in pls]
+    assert hub.channel_stats(young, links, assets, quiet, [], today)[0][9] == "unmeasured"        # too soon to say
     assert verdict(150, 0) == "pause-candidate"
     assert verdict(150, 3) == "early"
     assert verdict(150, 6) == "working"
