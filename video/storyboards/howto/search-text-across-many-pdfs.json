@@ -1,0 +1,133 @@
+{
+ "id": "howto-search-text-across-many-pdfs",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Search text in multiple PDFs at once on Mac (free, in Finder)",
+ "short_title": "Search text in multiple PDFs at once on Mac",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.macrumors.com/threads/app-for-searching-pdf-files-that-can-also-show-you-the-matching-part.2340787/",
+  "https://forums.macrumors.com/threads/pdf-reader-search-in-multiple-pdf.2238244/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$HOWTO_REPO/video/howto/fixtures/modernpaper/search-text-across-many-pdfs/Reading list\" && cat *.pdf | grep -c \"margin notes\"",
+    "output": "0"
+   },
+   {
+    "cmd": "cd \"$HOWTO_REPO/video/howto/fixtures/modernpaper/search-text-across-many-pdfs/Reading list\" && mdfind -count -onlyin . \"margin notes kind:pdf\" 2>/dev/null",
+    "output": "4"
+   },
+   {
+    "cmd": "cd \"$HOWTO_REPO/video/howto/fixtures/modernpaper/search-text-across-many-pdfs/Reading list\" && ls *.pdf | wc -l | tr -d \" \"",
+    "output": "5"
+   },
+   {
+    "cmd": "cd \"$HOWTO_REPO/video/howto/fixtures/modernpaper/search-text-across-many-pdfs/Reading list\" && for f in *.pdf; do mdimport -t -d3 \"$f\" 2>&1 | grep -qi \"TextContent.*margin notes\" && echo \"$f\"; done",
+    "output": "Ashgrove 2023 Margin notes and recall.pdf\nBrightwater 2021 Reading on screens.pdf\nFennimore 2020 What highlighting is for.pdf\nQuillfeather 2022 Annotation in teams.pdf"
+   },
+   {
+    "cmd": "cd \"$HOWTO_REPO/video/howto/fixtures/modernpaper/search-text-across-many-pdfs/Reading list\" && mdfind -onlyin . \"margin stylus kind:pdf\" 2>/dev/null | sed \"s#.*/##\"",
+    "output": "Brightwater 2021 Reading on screens.pdf"
+   },
+   {
+    "cmd": "plutil -p /System/Library/CoreServices/Finder.app/Contents/Resources/en.lproj/Localizable.strings | grep -E '\"(Search the Current Folder|When performing a search:)\" =>'",
+    "output": "  \"Search the Current Folder\" => \"Search the Current Folder\"\n  \"When performing a search:\" => \"When performing a search:\""
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/mac-help/narrow-search-results-in-finder-mh15155/mac",
+   "https://support.apple.com/guide/preview/find-text-in-pdfs-prvw2014/mac",
+   "https://support.apple.com/en-us/102650",
+   "https://support.apple.com/guide/mac-help/change-finder-settings-on-mac-mchlp2803/mac"
+  ],
+  "notes": "Run 2026-12-29 on macOS 27.2.1. The Reading list folder holds five invented one-page papers written by scripts/product_shots/modernpaper_fixtures.py, the generator behind the page's Search Folder picture; four of them hold the words 'margin notes'. Run 1: a plain text search of the files finds nothing, because the page text is compressed. Run 2: the same words with kind:pdf find four files through Spotlight's index, which must have indexed the folder first. Run 4 lists the four files from the text Spotlight's importer reads, without the index. Run 5: the words are matched separately, so a file matches when they are apart. Quotation marks are not suggested in the video: on this Mac '\"margin notes\" kind:pdf' returned two of the four files, for a reason not found. mdfind queries the index; the Finder window itself was not driven. Apple's shortcut list says Command-F starts a Spotlight search in the Finder window; its Finder settings guide lists 'When performing a search' under Advanced, and run 6 reads both labels from Finder's own strings. kind:pdf is in Apple's Finder guide; searching one PDF for an exact phrase is in Apple's Preview guide. ModernPaper: the picture is the live page's own capture of the app (site/assets/modernpaper-screens/search-1120.webp, cropped to 1120x630), because the screen was locked during the run and macOS refuses window captures then. App claims are from the live page (Version 1.4.0, read 2026-12-29): the index shows each page that holds your words, a result opens the paper at that page, scans have no text to search and ModernPaper runs OCR. Demand: both MacRumors threads were read in a browser on 2026-12-29; the first asks for an app that searches PDFs and shows the matching parts, the second for one that searches several PDFs. The Apple Community threads in the topic bank now redirect to the support home page and are not cited."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "A folder of PDFs",
+   "title": "Which PDF said that?",
+   "sub": "Search every PDF in a folder at once.",
+   "narration": "You remember the words, but not which PDF they were in. You don't have to open them one by one. Your Mac can search the whole folder."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal: five papers in a folder",
+   "lines": [
+    "$ cat *.pdf | grep -c \"margin notes\"",
+    "0"
+   ],
+   "narration": "Here are five papers, and four of them mention margin notes. A plain text search of the files counts zero."
+  },
+  {
+   "type": "cause",
+   "text": "A PDF usually stores its text compressed. Spotlight can read it. A plain text search can't.",
+   "narration": "That's because a PDF usually stores its text compressed. Spotlight knows how to read it, and Finder's search uses Spotlight."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Finder",
+   "lines": [
+    "Finder > Settings > Advanced",
+    "When performing a search: Search the Current Folder",
+    "Open the folder and press Command-F",
+    "Type margin notes kind:pdf"
+   ],
+   "ui": "Then open a result and search it in Preview.",
+   "narration": "In Finder's Advanced settings, set searches to use the current folder. Then open your folder and press Command F. Type your words, then kind, colon, PDF. Open a result, and search for the words again in Preview to find the page."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal: the same search",
+   "ok": "Four PDFs found",
+   "lines": [
+    "$ mdfind -count -onlyin . \"margin notes kind:pdf\"",
+    "4"
+   ],
+   "narration": "The same search in Terminal finds all four papers. If you get nothing, the PDF may be a scan with no text in it."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Search Folder shows each page that holds your words. Choose a result to open that page.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/search-text-across-many-pdfs/search.jpg",
+   "narration": "Finder names the file, but not the page. ModernPaper is a PDF reader for the Mac. Its folder search shows each page that holds your words, and choosing a result opens the paper at that page. It can also run OCR on scans, so you can search those too. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Which PDF?",
+   "before": "grep -c \"margin notes\"",
+   "after": "margin notes kind:pdf"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Search every\nPDF at once",
+   "lines": [
+    "margin notes kind:pdf"
+   ],
+   "hl": "kind:pdf",
+   "bang": false
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Search a whole folder of PDFs",
+   "img": "video/assets/howto/modernpaper/search-text-across-many-pdfs/search.jpg",
+   "zoom": 1.2,
+   "pos": "0% 40%"
+  }
+ }
+}

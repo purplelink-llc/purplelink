@@ -2463,5 +2463,37 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-search-text-across-many-pdfs",
+  "app": "modernpaper",
+  "date": "2026-12-29",
+  "title": "Search text in multiple PDFs at once on Mac (free, in Finder)",
+  "long_id": "6GFxt8BTtTg",
+  "short_id": "0O3rxaqGaX8",
+  "link_arm": "A",
+  "link_utm_content": "howto-search-text-across-many-pdfs",
+  "short_utm_content": "howto-search-text-across-many-pdfs-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/app-for-searching-pdf-files-that-can-also-show-you-the-matching-part.2340787/",
+   "https://forums.macrumors.com/threads/pdf-reader-search-in-multiple-pdf.2238244/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "6GFxt8BTtTg",
+    "caption_id": "AUieDabu1R2QkXTSpvOhW6NpVyqKeNzbg1K9VwJDyqJsy0f_jXa5bPew"
+   },
+   "short": {
+    "video_id": "0O3rxaqGaX8",
+    "caption_id": "AUieDabxhGrkBHwlG18Cu-0HE2ws4vrlol0l-jy63Z9hNyuRet3vlKsW"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-search-text-across-many-pdfs-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
