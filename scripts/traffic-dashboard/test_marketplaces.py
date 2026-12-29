@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 TMP = tempfile.mkdtemp(prefix="traffic-test-")
 os.environ["PURPLELINK_TRAFFIC_DIR"] = TMP          # never touch the real archive
@@ -285,6 +286,21 @@ class Dashboard(unittest.TestCase):
         s = td.marketplace_summary(hist)
         self.assertTrue(any("days ago" in i for i in s["etsy"]["issues"]))
         self.assertIn("signed out", s["payhip"]["issues"])
+
+    def _etsy_age_issues(self, as_of):
+        hist = {"marketplaceMeta": {"etsy": {"asOf": as_of, "status": "ok"}}, "ledger": {}}
+        return td.marketplace_summary(hist)["etsy"]["issues"]
+
+    def test_reading_age_is_true_days(self):
+        today = dt.date.today()
+        day = lambda n: (today - dt.timedelta(days=n)).isoformat()  # noqa: E731
+        self.assertEqual(self._etsy_age_issues(day(0)), [])
+        self.assertEqual(self._etsy_age_issues(day(1)), [])         # the warning still starts at two days, as before
+        self.assertEqual(self._etsy_age_issues(day(2)), [f"last read {day(2)}, 2 days ago"])
+        self.assertEqual(self._etsy_age_issues(day(3)), [f"last read {day(3)}, 3 days ago"])
+        self.assertEqual(self._etsy_age_issues("not a date"), [])   # unreadable date: no age, no crash
+        with mock.patch.object(td, "MARKETPLACE_STALE_DAYS", 1):
+            self.assertEqual(self._etsy_age_issues(day(1)), [f"last read {day(1)}, 1 day ago"])
 
 
 if __name__ == "__main__":

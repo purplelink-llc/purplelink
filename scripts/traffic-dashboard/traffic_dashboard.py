@@ -4842,13 +4842,18 @@ def marketplace_summary(history: dict, days: int = 30) -> dict:
         if m == "extensionpay" and not mine and info.get("api") != "ok":
             continue                                                   # optional source that is not set up: no row, no gap
         as_of = (info.get("asOf") or "")[:10]
-        age = _days_since(as_of, today) if as_of else None
+        try:                                                           # not _days_since: that counts the first day too
+            age = (today - dt.date.fromisoformat(as_of)).days if as_of else None
+        except ValueError:
+            age = None
         status = info.get("status")
         issues = []
         if not as_of:
             issues.append("never read")
-        elif age is not None and age > MARKETPLACE_STALE_DAYS:
-            issues.append(f"last read {as_of}, {age} days ago")
+        # >= and not >: the age used to be counted one day too high, so "> 2" fired on a reading two days old.
+        # With the true age, ">= 2" keeps the warning on that same day.
+        elif age is not None and age >= MARKETPLACE_STALE_DAYS:
+            issues.append(f"last read {as_of}, {age} {'day' if age == 1 else 'days'} ago")
         if status and status != "ok":
             issues.append(status)
         if m == "gumroad" and info.get("api") == "no token":
