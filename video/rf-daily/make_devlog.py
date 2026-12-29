@@ -202,7 +202,11 @@ def main() -> int:
         t0 = starts[min(i, len(ep["beats"]) - 1)]
         n = beat.get("at", 0) + round((now - t0) * FPS)
         zoom = beat["zoom"]
-        if "still" in beat:
+        if "hold" in beat or "picture" in beat:
+            # One frame of both builds, frozen with a slow push in: for a moment too short to see at any speed.
+            n = beat.get("hold", 0)
+            zoom = [zoom[0], zoom[1], zoom[2] * (1 - 0.018 * (now - t0))]
+        elif "still" in beat:
             # A quiet stretch with no menu open, played back and forth so the units keep breathing, with a slow push in.
             lo, hi = beat["still"]
             m = round((now - t0) * FPS) % (2 * (hi - lo))
@@ -214,7 +218,11 @@ def main() -> int:
         img = base.copy()
         side = "after" if beat["view"] == "after" else "before"
         tag_y = beat.get("tag_y", 150)      # lower the BEFORE/AFTER tag when it would cover the thing being shown
-        img.paste(game(side, n, zoom), (0, TOP))
+        if "picture" in beat:      # a still from somewhere else, e.g. the trailer, with its own tag
+            pic = Image.open(HERE / beat["picture"]).convert("RGB")
+            img.paste(pic.resize((W, GAME_H), Image.LANCZOS, box=box(zoom, *pic.size)), (0, TOP))
+        else:
+            img.paste(game(side, n, zoom), (0, TOP))
         if beat["view"] == "wipe":
             # hold the old picture briefly, then sweep the new one in from the left
             u = min(1.0, max(0.0, (now - t0 - 0.5) / max(0.5, starts[i + 1] - t0 - 1.1)))
@@ -227,7 +235,7 @@ def main() -> int:
             if x < W - 270:
                 label(img, "BEFORE", W - 32, MUTED, right=True, y=tag_y)
         else:
-            label(img, side.upper(), 32, accent if side == "after" else MUTED, y=tag_y)
+            label(img, beat.get("tag", side.upper()), 32, accent if side == "after" else MUTED, y=tag_y)
         if i >= len(ep["beats"]):
             img.paste(cta_img, (0, 0), cta_img)
         else:

@@ -219,6 +219,25 @@
           "say": "Same battle. Same dice. No more lawn."
         }
       ]
+    },
+    {
+      "id": "upsidedown",
+      "pr": 447,
+      "after": "69039c4b",
+      "scene": "x2961",
+      "seed": 20811,
+      "accent": "desert",
+      "hook": "Our explosions were upside down.",
+      "sub": "Dev log: fixing the blasts",
+      "summary": "Every blast, hit and miss was drawn upside down, so the rocks hung at the top and the fire pointed at the ground. We turned them the right way up, and the smoke now starts when the fire is over.",
+      "beats": [
+        {"view": "before", "replay": [126, 146], "zoom": [512, 338, 330], "tag_y": 1100, "say": "Our explosions were upside down."},
+        {"view": "before", "hold": 134, "zoom": [512, 338, 330], "tag_y": 1100, "say": "Rocks at the top, fire pointing at the ground."},
+        {"view": "before", "picture": "assets/trailer-upside-down.jpg", "tag": "OUR TRAILER", "zoom": [640, 345, 520], "tag_y": 1100, "say": "It was even in our trailer, and we missed it."},
+        {"view": "wipe", "hold": 134, "zoom": [512, 338, 330], "tag_y": 1100, "say": "Each blast is a picture on a square. The square was made for 3D, where up is plus. On our screen, up is minus."},
+        {"view": "after", "replay": [126, 146], "zoom": [512, 338, 330], "tag_y": 1100, "say": "So we gave the blasts their own square, the right way up. And the smoke now starts when the fire is over."},
+        {"view": "after", "replay": [126, 146], "zoom": [512, 380, 620], "say": "Same battle. Same dice. Fire goes up."}
+      ]
     }
   ]
 }
