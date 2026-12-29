@@ -116,10 +116,12 @@ SYNTHETIC_EVENTS = {
 
 
 # The same two test clicks in the server's own download counters (lenscrib-stats, lenses-stats): one served file and
-# one "person" download each. Subtracted from the app's entry as it is read, so appStats never holds them.
+# one "person" download each. Subtracted from the app's entry as it is read: appStats byDay and the lifetime count of
+# the file that was downloaded. byDayV2, byDayLegacy and dualWrite keep the raw counts, because they compare the two
+# server counters with each other.
 SYNTHETIC_APP_DOWNLOADS = {
-    ("lenscrib", "2026-12-28"): {"public": 1, "people": 1},
-    ("lenses", "2026-12-28"): {"public": 1, "people": 1},
+    ("lenscrib", "2026-12-28"): {"file": "Lenscrib-1.1.0.dmg", "public": 1, "people": 1},
+    ("lenses", "2026-12-28"): {"file": "Lenses-1.4.1.dmg", "public": 1, "people": 1},
 }
 
 # And in the first-touch channel funnel: the test browser had a fresh profile and no referrer, so it arrived as
@@ -131,20 +133,21 @@ SYNTHETIC_FUNNEL_TRIALS = [
 
 
 def without_synthetic_downloads(app: str, entry: dict) -> dict:
-    """entry with our own test downloads taken off the per-day counts and the lifetime served count. Never below zero."""
+    """entry with our own test downloads taken off the per-day counts and the downloaded file's lifetime served count.
+    Never below zero, and no other file is touched."""
     by_day = entry.get("byDay") or {}
     for (a, day), kinds in SYNTHETIC_APP_DOWNLOADS.items():
         if a != app or day not in by_day:
             continue
         row = by_day[day] = dict(by_day[day])
         for kind, n in kinds.items():
-            if kind in row:
+            if kind != "file" and kind in row:
                 row[kind] = max(0, int(row[kind] or 0) - n)
         n_pub = kinds.get("public", 0)
         files = dict(entry.get("public") or {})
-        if n_pub and files:
-            top = max(files, key=lambda f: files[f])
-            files[top] = max(0, files[top] - n_pub)
+        name = kinds.get("file")
+        if n_pub and name in files:
+            files[name] = max(0, files[name] - n_pub)
             entry["public"] = files
     return entry
 
