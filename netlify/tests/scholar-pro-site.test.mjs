@@ -47,7 +47,7 @@ test("it states exactly the prices, the 14-day trial and the early-install promi
   assert.match(text, /14-day trial/);
   assert.match(text, /App Pass/);
   assert.match(text, /before Pro/i);
-  for (const f of ["Author compare", "Citation lineage", "Narrative CV", "Publish-or-Perish", "Citation-graph overlay", "Systematic-review workspace"]) {
+  for (const f of ["Author compare", "Idea lineage", "Research summary", "Publish-or-Perish", "Citation-graph overlay", "Review workspace"]) {
     assert.ok(text.includes(f), f);
   }
   assert.ok(text.includes("There is no checkout on this site"));
