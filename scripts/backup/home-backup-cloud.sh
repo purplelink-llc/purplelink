@@ -284,7 +284,8 @@ staged() {   # the staged archives in sending order: the key one first and Downl
 # skipped in the same second). So the key archive waits for room, at most HB_SPACE_WAIT_MIN in a whole run.
 SPACE_LEFT_S=$(( ${HB_SPACE_WAIT_MIN:-90} * 60 ))
 [ -n "${HB_DESTS:-}" ] && SPACE_LEFT_S="${HB_SPACE_WAIT_S:-0}"   # tests
-fits() { [ $(( $(free_kb) - $1 / 1024 )) -ge "$MIN_FREE_KB" ]; }   # $1 = bytes
+FREE_SEEN_KB=0                              # the reading behind the last fits() answer, for the skip line
+fits() { FREE_SEEN_KB=$(free_kb); [ $(( FREE_SEEN_KB - $1 / 1024 )) -ge "$MIN_FREE_KB" ]; }   # $1 = bytes
 wait_for_room() {   # $1 = bytes, $2 = file name: 0 once it fits above the floor
   local step=60 said=no
   [ "$SPACE_LEFT_S" -lt "$step" ] && step=1
@@ -309,7 +310,7 @@ for d in "${DESTS[@]}"; do
     # Mac disk guard: the copy lands on the Mac's disk until the cloud client frees it (every file, not only bulk)
     if [ "$name" = "$KEY" ]; then room() { wait_for_room "$sz" "$b"; }; else room() { fits "$sz"; }; fi
     if ! room; then
-      echo "$(date): cloud step: skipped $b for $d (disk would drop under $((MIN_FREE_KB / 1048576)) GB free)"
+      echo "$(date): cloud step: skipped $b for $d (disk would drop under $((MIN_FREE_KB / 1048576)) GB free; Mac had $((FREE_SEEN_KB / 1024)) MB free, file is $(((sz + 1048575) / 1048576)) MB)"
       failed="$failed$name "; drop_set "$d" "$name"
       continue
     fi
