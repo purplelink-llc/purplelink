@@ -102,7 +102,8 @@ SYNTHETIC_EVENTS = {
                "investigating why weekly checkout clicks read zero",
     },
     # Trial buttons clicked once each on the live site, 2026-12-28 21:42 UTC, to prove both counters record.
-    # The download functions' own served counts (lenscrib-stats, lenses-stats) got one each too; not covered here.
+    # The download functions' own served counts and the channel funnel are covered below
+    # (SYNTHETIC_APP_DOWNLOADS, SYNTHETIC_FUNNEL_TRIALS).
     ("purplelink", "lcbTrialDownloads", "2026-12-28"): {
         "count": 1,
         "why": "end-to-end test of the /lenscrib/ trial button counter",
@@ -112,6 +113,68 @@ SYNTHETIC_EVENTS = {
         "why": "end-to-end test of the /lenses/ trial button counter",
     },
 }
+
+
+# The same two test clicks in the server's own download counters (lenscrib-stats, lenses-stats): one served file and
+# one "person" download each. Subtracted from the app's entry as it is read, so appStats never holds them.
+SYNTHETIC_APP_DOWNLOADS = {
+    ("lenscrib", "2026-12-28"): {"public": 1, "people": 1},
+    ("lenses", "2026-12-28"): {"public": 1, "people": 1},
+}
+
+# And in the first-touch channel funnel: the test browser had a fresh profile and no referrer, so it arrived as
+# "direct". The trial key is the beacon's meta ("lenscrib" or "lenses", plus an optional suffix), matched by prefix.
+SYNTHETIC_FUNNEL_TRIALS = [
+    {"channel": "direct", "prefix": "lenscrib", "day": "2026-12-28", "count": 1},
+    {"channel": "direct", "prefix": "lenses", "day": "2026-12-28", "count": 1},
+]
+
+
+def without_synthetic_downloads(app: str, entry: dict) -> dict:
+    """entry with our own test downloads taken off the per-day counts and the lifetime served count. Never below zero."""
+    by_day = entry.get("byDay") or {}
+    for (a, day), kinds in SYNTHETIC_APP_DOWNLOADS.items():
+        if a != app or day not in by_day:
+            continue
+        row = by_day[day] = dict(by_day[day])
+        for kind, n in kinds.items():
+            if kind in row:
+                row[kind] = max(0, int(row[kind] or 0) - n)
+        n_pub = kinds.get("public", 0)
+        files = dict(entry.get("public") or {})
+        if n_pub and files:
+            top = max(files, key=lambda f: files[f])
+            files[top] = max(0, files[top] - n_pub)
+            entry["public"] = files
+    return entry
+
+
+def without_synthetic_funnel(channels: dict, as_of: str, days: int) -> dict:
+    """The channel funnel with our own test trial clicks removed. Only when the test day is inside the window
+    (asOf is its last day), so the entry stops mattering once it rolls out. Never below zero."""
+    try:
+        end = dt.date.fromisoformat(as_of)
+    except (TypeError, ValueError):
+        return channels
+    window = {(end - dt.timedelta(days=i)).isoformat() for i in range(days)}
+    out = channels
+    for e in SYNTHETIC_FUNNEL_TRIALS:
+        if e["day"] not in window:
+            continue
+        v = (out.get(e["channel"]) or {})
+        trial = dict(v.get("trial") or {})
+        left = e["count"]
+        for k in sorted(trial):
+            if left and k.startswith(e["prefix"]) and (e["prefix"] != "lenses" or not k.startswith("lenscrib")):
+                take = min(left, trial[k])
+                trial[k] -= take
+                left -= take
+                if not trial[k]:
+                    del trial[k]
+        if left != e["count"]:
+            out = dict(out)
+            out[e["channel"]] = {**v, "trial": trial}
+    return out
 
 
 def without_synthetic(site_key: str, by_day: dict) -> tuple[dict, list[dict]]:
@@ -740,7 +803,7 @@ def fetch_app_stats_blobs(app: str) -> dict | None:
         except Exception as exc:  # noqa: BLE001 -- never lose the legacy counters
             entry["v2Error"] = type(exc).__name__
             print(f"  ! {app} per-event download counts unavailable: {type(exc).__name__}: {str(exc)[:60]}", file=sys.stderr)
-        return entry
+        return without_synthetic_downloads(app, entry)
     except (OSError, http.client.HTTPException, ValueError) as exc:
         print(f"  ! {app} download counters (Blobs) unavailable: {str(exc)[:80]}", file=sys.stderr)
         return None
@@ -8765,7 +8828,7 @@ def main() -> int:
                         if week.get("funnelByChannel") is not None:
                             history["adFunnel"] = {"asOf": week_end, "days": AD_FUNNEL_DAYS,
                                                    "fullDays": bool(week.get("through")),
-                                                   "channels": week["funnelByChannel"]}
+                                                   "channels": without_synthetic_funnel(week["funnelByChannel"], week_end, AD_FUNNEL_DAYS)}
                         gc = guide_card_block(week, AD_FUNNEL_DAYS, week_end)
                         if gc is not None:
                             history["guideCard"] = gc
