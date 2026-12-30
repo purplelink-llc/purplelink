@@ -166,6 +166,26 @@ class RedditPhone(unittest.TestCase):
         for path in ("/i/../config", "/i/%2e%2e%2fconfig", "/v/nothing", "/config.json", "/shortcut"):
             self.assertEqual(self.call("GET", path)[0], 404)
 
+    def test_list_puts_todays_pick_first_and_forgets_yesterdays(self):
+        md = "# Drafts\n\n" + "\n".join(
+            REPLIES.split("\n\n", 1)[1].replace("1abcde", f"1abcd{n}").replace("r/mac:", f"r/{sub}:").replace("A day old", note)
+            for n, (sub, note) in enumerate((("pick", "BEST ONE TODAY. A day old"), ("second", "A day old"), ("third", "A day old"))))
+        (self.tmp / "r.md").write_text(md)
+        self.m.main(["replies", str(self.tmp / "r.md"), "--no-push"])
+        for it in self.m.items():  # the pick is the oldest, so newest first alone would put it last
+            self.m.save({**it, "order": ["pick", "second", "third"].index(it["sub"])})
+        page = self.m.list_page()
+        self.assertEqual(page.count("Best one today"), 1)
+        self.assertLess(page.index("Best one today"), page.index("r/pick"))
+        self.assertLess(page.index("r/pick"), page.index("r/third"))
+        self.assertLess(page.index("r/third"), page.index("r/second"))
+        yesterday = (self.m.now() - self.m.dt.timedelta(days=1)).isoformat()
+        pick = next(i for i in self.m.items() if i["sub"] == "pick")
+        self.m.save({**pick, "added": yesterday})
+        page = self.m.list_page()
+        self.assertNotIn("Best one today", page)
+        self.assertLess(page.index("r/second"), page.index("r/pick"))
+
     def test_clip_is_the_body_of_the_post_last_opened(self):
         self.serve()
         self.add_posts()

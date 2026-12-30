@@ -44,6 +44,7 @@ NTFY = os.environ.get("REDDIT_PHONE_NTFY") or "https://ntfy.sh"
 CHANGELOG = Path.home() / ".purplelink/insights/changelog/log_change.py"
 SHORTCUT = "Reddit Body.shortcut"
 REPLY_DAYS = 3  # a reply to an older thread is not worth posting; it leaves the list
+BEST = "BEST ONE TODAY"  # how the reply job starts the note of its pick
 ID = re.compile(r"[a-z0-9-]{1,80}")
 THREAD = re.compile(r"https://(?:www\.|old\.)?reddit\.com/r/[A-Za-z0-9_]+/comments/[a-z0-9]+(?:/[^\s?#]*)?")
 # What the Reddit app's Share button gives: a permalink, or a short /s/ link.
@@ -86,6 +87,11 @@ def waiting(it: dict) -> bool:
     if it["state"] != "waiting":
         return False
     return it["kind"] == "post" or now() - dt.datetime.fromisoformat(it["added"]) < dt.timedelta(days=REPLY_DAYS)
+
+
+def best_today(it: dict) -> bool:
+    """The draft the reply job marked as the one to post today. Yesterday's mark no longer counts."""
+    return it["kind"] == "reply" and it.get("note", "").startswith(BEST) and it["added"][:10] == now().date().isoformat()
 
 
 def config() -> dict:
@@ -298,6 +304,7 @@ a{color:#a9b8ff}h1{font-size:22px;line-height:1.3;margin:4px 0 12px}h2{font-size
 .dim{color:#a6a6b0;font-size:15px}
 .btn{display:block;width:100%;min-height:52px;margin:10px 0;padding:13px 16px;border:1px solid #45454f;border-radius:12px;
 background:#232329;color:#ececf0;font:600 17px/1.4 -apple-system,system-ui,sans-serif;text-align:center;text-decoration:none}
+.best{color:#ffd166}
 .main{background:#4458d8;border-color:#4458d8;color:#fff}.btn:disabled{opacity:.6}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1b1b20;border-radius:12px;padding:14px;
 font:15px/1.5 -apple-system,system-ui,sans-serif}
@@ -356,10 +363,12 @@ def list_page() -> str:
     out = "<h1>Reddit, waiting for you</h1>"
     for kind, name in (("post", "Posts, one a day"), ("reply", "Replies")):
         rows = [i for i in live if i["kind"] == kind]
-        rows = rows if kind == "post" else rows[::-1]
+        rows = rows if kind == "post" else sorted(rows[::-1], key=best_today, reverse=True)  # the pick, then newest
         if rows:
             out += f"<h2>{name}</h2><ul>" + "".join(
-                f'<li><a class="btn" href="/i/{esc(i["id"])}"><span class="dim">r/{esc(i["sub"])}</span><br>'
+                f'<li><a class="btn" href="/i/{esc(i["id"])}">'
+                + ('<strong class="best">Best one today</strong><br>' if best_today(i) else "") +
+                f'<span class="dim">r/{esc(i["sub"])}</span><br>'
                 f'{esc(i["title"])}</a></li>' for i in rows) + "</ul>"
     return shell("Reddit", out if live else out + "<p>Nothing is waiting.</p>")
 
