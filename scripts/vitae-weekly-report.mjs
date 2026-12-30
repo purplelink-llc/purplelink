@@ -33,6 +33,8 @@ try {
     say(`Stats unavailable (HTTP ${r.status}).`);
   } else {
     say(`- New downloads, last 7 days: **${sumDays(days, from)}**`);
+    const people = s.peopleByDay || {};
+    say(`- Of those, looked like a person on a Mac (once per address a day, counted since 2026-12-30): **${sumDays(people, from)}**`);
     say(`- Update downloads (in-app updater), last 7 days: **${sumDays(updDays, from)}**`);
     const files = flat(s.downloads || {});
     if (Object.keys(files).length) say(`- All-time by file: ${Object.entries(files).map(([k, v]) => `${k} ${v}`).join(", ")}`);

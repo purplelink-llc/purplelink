@@ -52,7 +52,7 @@ test("a browser download is counted and writes one event with the beacon's visit
   const ev = events();
   assert.equal(ev.length, 1);
   const beaconVid = createHash("sha256").update(`${day()}|pl|203.0.113.7`).digest("hex").slice(0, 16);
-  assert.deepEqual({ ...ev[0], ts: 0 }, { ts: 0, file: "Vitae-1.8.2.dmg", vid: beaconVid, cls: "browser", counted: true, own: false });
+  assert.deepEqual({ ...ev[0], ts: 0 }, { ts: 0, file: "Vitae-1.8.2.dmg", vid: beaconVid, cls: "browser", mac: true, counted: true, own: false });
 });
 
 test("a crawler is served, not counted, and recorded as a crawler", async () => {
@@ -113,4 +113,45 @@ test("helpers: class buckets, own-IP edge cases and the hash", () => {
   assert.equal(isOwnIp("192.0.2.10", "2001:db8::/64"), false);
   assert.equal(isOwnIp("2001:db8:0:0::5", "2001:db8::/64"), true);
   assert.equal(visitorId("2026-10-25", "203.0.113.7").length, 16);
+});
+
+const people = () => [...stores.keys()].filter((k) => k.startsWith(`vitae-stats/dlp/vitae-stats/${day()}/`)).length;
+const get = (headers, query = "") =>
+  handler(new Request(`https://purplelink.llc/.netlify/functions/vitae-download${query}`, { headers }));
+
+test("a Mac browser is one person a day however often it downloads; scripts and other systems are not people", async () => {
+  await download("203.0.113.7");
+  await download("203.0.113.7");
+  await download("203.0.113.8");
+  await download("203.0.113.9", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36");
+  await download("203.0.113.10", "SomeFetcher/1.0");
+  await get({ "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.11", "sec-fetch-mode": "no-cors" });
+  assert.equal(people(), 2);
+  assert.equal(stores.get(`vitae-stats/day:${day()}`), "6");   // the older series keeps its meaning
+  assert.deepEqual(events().map((e) => e.mac).sort(), [false, false, false, true, true, true]);
+});
+
+test("our own Mac is never a person", async () => {
+  env.PURPLELINK_OWN_IPS = "192.0.2.10";
+  await download("192.0.2.10");
+  assert.equal(people(), 0);
+});
+
+test("a resumed download is served but not counted again; a range from byte 0 counts", async () => {
+  const h = { "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" };
+  assert.equal((await get({ ...h, range: "bytes=1000-" })).status, 200);
+  assert.equal(stores.get(`vitae-stats/day:${day()}`), undefined);
+  assert.equal(people(), 0);
+  await get({ ...h, range: "bytes=0-" });
+  assert.equal(stores.get(`vitae-stats/day:${day()}`), "1");
+  assert.equal(people(), 1);
+});
+
+test("stats return people by day beside the unchanged day counts", async () => {
+  env.VITAE_STATS_TOKEN = "tok";
+  await download("203.0.113.7");
+  stores.set("vitae-stats/dlp/vitae-stats/2026-12-29/aa", "1");
+  stores.set("vitae-stats/dlp/vitae-stats/2026-12-29/bb", "1");
+  const s = await (await get({ "x-vitae-stats": "tok" }, "?stats=1")).json();
+  assert.deepEqual(s.peopleByDay, { "2026-12-29": 2, [day()]: 1 });
 });

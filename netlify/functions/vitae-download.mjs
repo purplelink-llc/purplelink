@@ -31,16 +31,23 @@
  * served but not counted either.
  *
  * Every new-user GET also writes one event, `ev:<day>:<ts>-<id>` in vitae-stats:
- *   { ts, file, vid, cls, counted, own }
+ *   { ts, file, vid, cls, mac, counted, own }
  * vid is the same daily visitor hash track.mjs puts on beacon events, so a download
  * can be joined to that day's page views; cls is "browser", "crawler" or "other"
- * (the user agent itself is not stored). Update downloads write no event.
+ * (the user agent itself is not stored); mac is whether the request looks like a person's browser on a Mac.
+ * Update downloads write no event.
+ *
+ * People (2026-12-30): a counted request with mac true also marks one dlp/vitae-stats/<day>/<hash> key per address and
+ * day, the same rule every paid app uses (lib/download-counts.mjs). `day:` counts any non-crawler client, scripts and
+ * other systems included, so compare Vitae with another app by people, never by `day:`. A resumed download (Range past
+ * byte 0) is served but not counted again.
  */
 import { createHash, randomUUID } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { latestReleasedDmg } from "../lib/release-pick.mjs";
 import { clientIp } from "../lib/ratelimit.mjs";
 import { BOT_UA, clientClass, isOwnIp, visitorId } from "../lib/visitor.mjs";
+import { isRangeContinuation, looksLikeMacPerson, writePeopleMarker } from "../lib/download-counts.mjs";
 
 const FILE_STORE = "vitae-files";
 const STATS_STORE = "vitae-stats";
@@ -127,7 +134,16 @@ async function serveStats() {
     const { blobs } = await stats.list({ prefix });
     for (const b of blobs) out[b.key.slice(prefix.length)] = parseInt((await stats.get(b.key)) || "0", 10) || 0;
   }
-  return json(200, { downloads, byDay, updates, updatesByDay });
+  // One key per person-looking address and day; a day is absent before 2026-12-30, when this began, not zero.
+  const peopleByDay = {};
+  const prefix = `dlp/${STATS_STORE}/`;
+  const { blobs } = await stats.list({ prefix });
+  for (const b of blobs) {
+    if (!b.key.startsWith(prefix)) continue;
+    const day = b.key.slice(prefix.length).split("/")[0];
+    peopleByDay[day] = (peopleByDay[day] || 0) + 1;
+  }
+  return json(200, { downloads, byDay, updates, updatesByDay, peopleByDay });
 }
 
 async function handleRequest(request) {
@@ -178,7 +194,8 @@ async function handleRequest(request) {
   const ip = clientIp(request);
   const day = new Date().toISOString().slice(0, 10);
   const own = isOwnIp(ip, Netlify.env.get("PURPLELINK_OWN_IPS") || "");
-  const counted = Boolean(ua) && !BOT_UA.test(ua) && !own;
+  const counted = Boolean(ua) && !BOT_UA.test(ua) && !own && !isRangeContinuation(request);
+  const mac = looksLikeMacPerson(request);
   if (ua && !BOT_UA.test(ua)) {
     // Bandwidth guard, same as the ModernTex trial door: a generous per-address cap.
     const rl = getStore("rate-limits");
@@ -197,11 +214,15 @@ async function handleRequest(request) {
       await bump(stats, `downloads:${name}`);
       await bump(stats, `day:${day}`);
     } catch (err) { console.error("download count failed, serving the download:", err?.message); }
+    if (mac && ip !== "unknown") {
+      try { await writePeopleMarker(stats, STATS_STORE, day, ip); }
+      catch (err) { console.error("people marker failed, serving the download:", err?.message); }
+    }
   }
   try {
     const ts = Date.now();
     await stats.setJSON(`ev:${day}:${ts}-${randomUUID().slice(0, 8)}`, {
-      ts, file: name, vid: ip === "unknown" ? "" : visitorId(day, ip), cls: clientClass(ua), counted, own,
+      ts, file: name, vid: ip === "unknown" ? "" : visitorId(day, ip), cls: clientClass(ua), mac, counted, own,
     });
   } catch (err) {
     // The event is for analysis only; never fail a download over it.
