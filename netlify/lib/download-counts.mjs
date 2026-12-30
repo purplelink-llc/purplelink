@@ -126,9 +126,11 @@ export async function tallyDay(stats, storeName, day) {
 }
 
 const isCount = (n) => Number.isSafeInteger(n) && n >= 0;
-/** Is a stored summary whole and about this day? Its per-file counts must add up to its totals. */
+/** Is a stored summary whole and about this day? Its per-file counts must add up to its totals. When in doubt, no: the
+ *  day is then counted again from its keys, which is always right. */
 function validSummary(t, day) {
   if (!t || t.day !== day || !isCount(t.people)) return false;
+  if (t.people > t.public || (t.public === 0 && t.buyer === 0)) return false;
   return ["public", "buyer"].every((kind) => {
     const files = t.files?.[kind];
     if (!isCount(t[kind]) || !files || typeof files !== "object" || Array.isArray(files)) return false;
