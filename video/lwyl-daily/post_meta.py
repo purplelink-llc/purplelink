@@ -14,12 +14,15 @@ Both go through the Lift While You Lose Facebook Page's own token (graph.faceboo
   or does not contain "liftwhileyoulose" (spaces ignored)                                -> that leg blocks (never another brand's account)
 - every Reel is sent with is_ai_generated=true (Meta's AI label; Instagram container and Facebook video_reels finish)
 
-The video goes up as bytes (Instagram resumable upload, Facebook rupload), so no public hosting is needed.
-Standard library only; the token is never printed.
+Facebook takes the video as bytes. Instagram fetches it from the company's own video bucket (backend/socialpost/media.py,
+the host the social poster uses), and the copy is deleted as soon as the container is ready: since 2026-12-28 Meta cuts a
+direct upload off after about 31 seconds, which a Reel over about 40 seconds does not beat. Without a video host
+the direct upload is still tried. The token is never printed.
 """
 from __future__ import annotations
 
 import json
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -30,6 +33,7 @@ GRAPH = "https://graph.facebook.com/v23.0"
 IG_RUPLOAD = "https://rupload.facebook.com/ig-api-upload/v23.0"
 CONFIG = Path.home() / ".purplelink" / "lwyl" / "meta-page.json"
 BRAND = "liftwhileyoulose"
+SOCIAL_CONFIG = Path.home() / ".config" / "purplelink" / "social.json"
 
 
 def log(msg: str) -> None:
@@ -90,13 +94,33 @@ def check_identity(c: dict, platform: str) -> str | None:
     return None
 
 
-def _wait_ig(c: dict, cid: str, tries: int = 60, pause: float = 5) -> str | None:
+def host_video(mp4: Path):
+    """(url, delete) for a temporary public copy, or None when no video host is set up or it does not answer."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
+        from socialpost import http, media
+        cfg = json.loads(SOCIAL_CONFIG.read_text())
+        url, key = media.host_video(cfg, mp4, http.Http())
+    except Exception as e:  # any failure here only means the direct upload is used instead
+        log(f"instagram: no video host ({type(e).__name__}); using the direct upload")
+        return None
+    return url, lambda: media.delete_video(cfg, key)
+
+
+def _wait_ig(c: dict, cid: str, direct: bool, tries: int = 60, pause: float = 5) -> str | None:
+    # Meta answers "Invalid parameter" to video_status on a container made from a video_url.
+    fields = "status_code,status" + (",video_status" if direct else "")
+    broken = 0
     for _ in range(tries):
-        s = _call("GET", f"{GRAPH}/{cid}?fields=status_code,status", c["token"])
+        s = _call("GET", f"{GRAPH}/{cid}?fields={fields}", c["token"])
         code = s.get("status_code")
         if code == "FINISHED":
             return None
-        if code == "ERROR" or "error" in s:
+        # A cut-off upload can leave status_code at IN_PROGRESS for good; only video_status says it failed. Some of
+        # these still finish, so give up only after a minute of it.
+        cut = (s.get("video_status") or {}).get("uploading_phase", {}).get("status") == "error"
+        broken = broken + 1 if cut else 0
+        if code == "ERROR" or "error" in s or broken >= 12:
             return str(s)
         time.sleep(pause)
     return "container not FINISHED in time"
@@ -116,24 +140,31 @@ def post_instagram(mp4: Path, caption: str, dry: bool) -> int:
     if dry:
         log(f"instagram: would post Reel to @{c['ig_username']} with the AI label: {caption!r}")
         return 0
-    video = mp4.read_bytes()
-    r = _call("POST", f"{GRAPH}/{c['ig_user_id']}/media", c["token"], data={
-        "media_type": "REELS", "upload_type": "resumable", "caption": caption,
-        "share_to_feed": "true", "is_ai_generated": "true"})
-    if "id" not in r:
-        log(f"instagram: container failed {r}")
-        return 3
-    cid = r["id"]
-    up = _call("POST", f"{IG_RUPLOAD}/{cid}", c["token"], body=video,
-               headers={"offset": "0", "file_size": str(len(video))}, timeout=300)
-    if "error" in up or up.get("success") is False:
-        # rupload can answer 400 ProcessingFailedError while the container still finishes (a 48 s LWYL Reel,
-        # 2026-12-20): trust the container status below, not the upload reply.
-        log(f"instagram: upload reply {up}; checking the container before giving up")
-    err = _wait_ig(c, cid)
-    if err:
-        log(f"instagram: processing failed {err}")
-        return 3
+    hosted = host_video(mp4)
+    source = {"video_url": hosted[0]} if hosted else {"upload_type": "resumable"}
+    try:
+        r = _call("POST", f"{GRAPH}/{c['ig_user_id']}/media", c["token"], data={
+            "media_type": "REELS", **source, "caption": caption,
+            "share_to_feed": "true", "is_ai_generated": "true"})
+        if "id" not in r:
+            log(f"instagram: container failed {r}")
+            return 3
+        cid = r["id"]
+        if not hosted:
+            video = mp4.read_bytes()
+            up = _call("POST", f"{IG_RUPLOAD}/{cid}", c["token"], body=video,
+                       headers={"offset": "0", "file_size": str(len(video))}, timeout=300)
+            if "error" in up or up.get("success") is False:
+                # rupload can answer 400 ProcessingFailedError while the container still finishes (a 48 s LWYL
+                # Reel, 2026-12-20): trust the container status below, not the upload reply.
+                log(f"instagram: upload reply {up}; checking the container before giving up")
+        err = _wait_ig(c, cid, direct=not hosted)
+        if err:
+            log(f"instagram: processing failed {err}")
+            return 3
+    finally:
+        if hosted and not hosted[1]():
+            log("instagram: the temporary hosted copy was not deleted")
     pub = _call("POST", f"{GRAPH}/{c['ig_user_id']}/media_publish", c["token"], data={"creation_id": cid})
     if "id" not in pub:
         log(f"instagram: publish failed {pub}")
