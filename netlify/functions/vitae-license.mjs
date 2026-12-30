@@ -478,7 +478,7 @@ async function sendRecoveryEmail(to, keys) {
   const htmlList = keys
     .map((k) => `<p>${PLAN_LABEL[k.plan] || "Plan"}:<br><code>${k.key}</code></p>`)
     .join("");
-  const steps = "In Vitae, open Settings, then License, paste the key and click Activate.";
+  const steps = "In Vitae, open Settings, then License (called Vitae Plus before version 1.16), paste the key and click Unlock.";
   const text =
     `Here ${plural ? "are your current Vitae keys" : "is your current Vitae key"}, as requested.\n\n${list}\n\n` +
     `${steps}${keys.some((k) => k.plan !== "lifetime") ? " Vitae renews the key by itself while the subscription is active." : " A lifetime key does not expire."}\n\n` +

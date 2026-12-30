@@ -731,14 +731,14 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
   let nlOffer = { text: "", html: "" };
   try { nlOffer = newsletterOptinOffer(to, Netlify.env.get("SUBSCRIBE_SECRET"), newsletter); } catch (_) { /* no line */ }
   const reviewHtmlBlock = reviewApp ? `<p>${reviewAsk}</p>` : "";
-  // Mac Suite: say what is on the page, since one link carries six things.
+  // Mac Suite: say what is on the page, since one link carries eleven things.
   const suiteText = isSuite
     ? `That page has eleven things: the ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae key ` +
-      `(for life; in Vitae open Settings, then License, paste it and click Activate). the Vitae app is a download from the same page.\n\n`
+      `(for life; in Vitae open Settings, then License, paste it and click Unlock). The Vitae app is a download from the same page.\n\n`
     : "";
   const suiteHtml = isSuite
     ? `<p>That page has eleven things: the ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae key ` +
-      `(for life; in Vitae open Settings, then License, paste it and click Activate). the Vitae app is a download from the same page.</p>`
+      `(for life; in Vitae open Settings, then License, paste it and click Unlock). The Vitae app is a download from the same page.</p>`
     : "";
   // Custom bundle: name the chosen parts, and say that the page lists those and nothing else.
   const bundleVitae = bundleParts.includes("vitae-plus");
@@ -746,7 +746,7 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
   const bundleLine = isBundle && bundleParts.length
     ? `Your bundle: ${partsSentence(bundleParts)}. That page has ` +
       (bundleApps.length ? `the ${partsSentence(bundleApps)} download${bundleApps.length > 1 ? "s" : ""}` : "") +
-      (bundleVitae ? `${bundleApps.length ? " and " : ""}your lifetime Vitae key (in Vitae open Settings, then License, paste it and click Activate; the Vitae app is a download from the same page)` : "") +
+      (bundleVitae ? `${bundleApps.length ? " and " : ""}your lifetime Vitae key (in Vitae open Settings, then License, paste it and click Unlock; the Vitae app is a download from the same page)` : "") +
       "."
     : "";
   // A second app added at checkout (25% off): say so once, and that the page carries both.
@@ -953,16 +953,16 @@ async function emailVitaePlusLink(to, sessionId) {
   const text =
     `Thanks for subscribing to Vitae Plus.\n\n` +
     `Your key is on this page, and the page gives you a current key whenever you open it:\n${link}\n\n` +
-    `In Vitae, open Settings, then Vitae Plus, paste the key and click Activate. Vitae renews the key by itself while the subscription is active.\n\n` +
+    `In Vitae, open Settings, then License (called Vitae Plus before version 1.16), paste the key and click Unlock. Vitae renews the key by itself while the subscription is active.\n\n` +
     `Lost the key later, or moving to a new Mac? Ask for it again at ${recover}\n\n` +
-    `To cancel, use Manage Subscription in Settings > Vitae Plus, or reply to this email.\n\n` +
+    `To cancel, use Manage Subscription in Settings > License (called Vitae Plus before version 1.16), or reply to this email.\n\n` +
     `Purplelink LLC, Atlanta, Georgia`;
   const html =
     `<p>Thanks for subscribing to Vitae Plus.</p>` +
     `<p><a href="${link}">Open the page with your key</a>. It gives you a current key whenever you open it.</p>` +
-    `<p>In Vitae, open Settings, then Vitae Plus, paste the key and click Activate. Vitae renews the key by itself while the subscription is active.</p>` +
+    `<p>In Vitae, open Settings, then License (called Vitae Plus before version 1.16), paste the key and click Unlock. Vitae renews the key by itself while the subscription is active.</p>` +
     `<p>Lost the key later, or moving to a new Mac? <a href="${recover}">Ask for it again</a>.</p>` +
-    `<p>To cancel, use Manage Subscription in Settings &gt; Vitae Plus, or reply to this email.</p>` +
+    `<p>To cancel, use Manage Subscription in Settings &gt; License (called Vitae Plus before version 1.16), or reply to this email.</p>` +
     `<p>Purplelink LLC, Atlanta, Georgia</p>`;
   try {
     const resp = await fetch(RESEND_API_URL, {
@@ -1005,7 +1005,7 @@ async function emailVitaePurchase(to, sessionId, apiKey, { buyerCode = null, ref
   const text =
     `Thanks for buying Vitae.\n\n` +
     `Your license key is on this page, and the page gives you the key whenever you open it:\n${link}\n\n` +
-    `In Vitae, open Settings, then License, paste the key and click Activate. ` +
+    `In Vitae, open Settings, then License, paste the key and click Unlock. ` +
     `It unlocks Vitae for good, with all future updates. No account, and it works offline.\n\n` +
     `Don't have the app yet? Download it here: ${SITE_ORIGIN}/vitae/download\n\n` +
     `Lost the key later, or moving to a new Mac? Ask for it again at ${recover}\n\n` +
@@ -1017,7 +1017,7 @@ async function emailVitaePurchase(to, sessionId, apiKey, { buyerCode = null, ref
   const html =
     `<p>Thanks for buying Vitae.</p>` +
     `<p><a href="${link}">Open the page with your license key</a>. It gives you the key whenever you open it.</p>` +
-    `<p>In Vitae, open Settings, then License, paste the key and click Activate. ` +
+    `<p>In Vitae, open Settings, then License, paste the key and click Unlock. ` +
     `It unlocks Vitae for good, with all future updates. No account, and it works offline.</p>` +
     `<p>Don't have the app yet? <a href="${SITE_ORIGIN}/vitae/download">Download it here</a>.</p>` +
     `<p>Lost the key later, or moving to a new Mac? <a href="${recover}">Ask for it again</a>.</p>` +

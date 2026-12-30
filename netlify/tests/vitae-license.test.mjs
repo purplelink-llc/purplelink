@@ -360,3 +360,16 @@ test("recover emails the key of a paid one-time Vitae purchase", async () => {
   assert.equal(body.text.match(/VP2-[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g).length, 1);
   assert.doesNotMatch(body.text, /renews the key by itself/);
 });
+
+test("recovery emails name the tab's old name too, for subscriptions alone and with a lifetime key, in text and HTML", async () => {
+  for (const [i, sessions] of [[], [suiteSession()]].entries()) {
+    calls = [];
+    stripe["/customers?email="] = { data: [{ id: "cus_1" }] };
+    stripe["/subscriptions?customer=cus_1"] = { data: [plusSub("sub_live", "active")] };
+    stripe["/checkout/sessions?customer_details"] = { data: sessions };
+    await post({ recover: `tab${i}@example.com` }, `198.51.100.${90 + i}`);
+    const body = JSON.parse(resendCalls()[0].opts.body);
+    assert.equal(new Set(body.text.match(/VP2-[\w.-]+/g)).size, 1 + sessions.length);
+    for (const part of [body.text, body.html]) assert.match(part, /then License \(called Vitae Plus before version 1\.16\), paste the key and click Unlock/);
+  }
+});
