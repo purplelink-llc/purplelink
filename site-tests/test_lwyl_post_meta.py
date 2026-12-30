@@ -102,6 +102,7 @@ class PostMeta(unittest.TestCase):
         self.assertEqual(ig["video_url"], "https://pub.example/v.mp4")
         self.assertEqual(ig["is_ai_generated"], "true")
         self.assertNotIn("upload_type", ig)
+        self.assertFalse(any("video_status" in u for _, u, _ in fake.calls))  # Meta refuses it for a video_url
         self.assertFalse(any("ig-api-upload" in u for _, u, _ in fake.calls))
         self.assertEqual(sum(u.endswith("/media_publish") for _, u, _ in fake.calls), 1)
         self.assertEqual(deleted, [1])

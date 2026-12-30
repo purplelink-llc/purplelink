@@ -107,10 +107,12 @@ def host_video(mp4: Path):
     return url, lambda: media.delete_video(cfg, key)
 
 
-def _wait_ig(c: dict, cid: str, tries: int = 60, pause: float = 5) -> str | None:
+def _wait_ig(c: dict, cid: str, direct: bool, tries: int = 60, pause: float = 5) -> str | None:
+    # Meta answers "Invalid parameter" to video_status on a container made from a video_url.
+    fields = "status_code,status" + (",video_status" if direct else "")
     broken = 0
     for _ in range(tries):
-        s = _call("GET", f"{GRAPH}/{cid}?fields=status_code,status,video_status", c["token"])
+        s = _call("GET", f"{GRAPH}/{cid}?fields={fields}", c["token"])
         code = s.get("status_code")
         if code == "FINISHED":
             return None
@@ -156,7 +158,7 @@ def post_instagram(mp4: Path, caption: str, dry: bool) -> int:
                 # rupload can answer 400 ProcessingFailedError while the container still finishes (a 48 s LWYL
                 # Reel, 2026-12-20): trust the container status below, not the upload reply.
                 log(f"instagram: upload reply {up}; checking the container before giving up")
-        err = _wait_ig(c, cid)
+        err = _wait_ig(c, cid, direct=not hosted)
         if err:
             log(f"instagram: processing failed {err}")
             return 3
