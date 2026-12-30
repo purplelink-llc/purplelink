@@ -37,7 +37,10 @@ const { isRangeContinuation, looksLikeMacPerson } = await import("../lib/downloa
 const SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 const day = () => new Date().toISOString().slice(0, 10);
 
+// A fixed clock: no test can straddle UTC midnight. Only Date is replaced; setTimeout stays real.
 beforeEach(() => {
+  mock.timers.reset();
+  mock.timers.enable({ apis: ["Date"], now: Date.UTC(2027, 0, 5, 12) });
   stores.clear();
   for (const k of Object.keys(env)) delete env[k];
   stores.set("vitae-files/Vitae-1.8.2.dmg", "dmg");
@@ -140,33 +143,35 @@ test("looksLikeMacPerson and isRangeContinuation, case by case", () => {
     [IPHONE, null, false], [IPHONE, "navigate", false], [WINDOWS, "navigate", false],
     [chrome.replace("Chrome/", "HeadlessChrome/"), null, false], ["curl/8.7.1", null, false], ["", null, false],
   ]) assert.equal(looksLikeMacPerson(req({ "user-agent": ua, ...(mode ? { "sec-fetch-mode": mode } : {}) })), want, `${ua} ${mode}`);
-  for (const [range, want] of [["bytes=1000-", true], ["Bytes=1000-2000", true], ["bytes=0-", false], ["bytes=0-99", false], [null, false]])
+  for (const [range, want] of [["bytes=1000-", true], ["Bytes=1000-2000", true], ["bytes=0-", false], ["bytes=0-99", false], [null, false],
+    ["bytes=1000-garbage", false], ["bytes=1000-999", false], ["bytes=1000-1999,0-999", false], ["bytes=-500", false]])
     assert.equal(isRangeContinuation(req(range ? { range } : {})), want, String(range));
 });
 
 test("a Mac browser is one person a day however often it downloads; scripts and other systems are not people", async () => {
-  await download("203.0.113.7");
-  await download("203.0.113.7");
-  await download("203.0.113.8");
-  await download("203.0.113.9", WINDOWS);
-  await download("203.0.113.10", "SomeFetcher/1.0");
-  await download("203.0.113.12", IPHONE);
-  await download("203.0.113.13", "Googlebot/2.1 (Macintosh; +http://www.google.com/bot.html)");
+  const seen = new Set();
+  for (const [ip, ua, mac, counted] of [
+    ["203.0.113.7", SAFARI, true, true], ["203.0.113.7", SAFARI, true, true], ["203.0.113.8", SAFARI, true, true],
+    ["203.0.113.9", WINDOWS, false, true], ["203.0.113.10", "SomeFetcher/1.0", false, true], ["203.0.113.12", IPHONE, false, true],
+    ["203.0.113.13", "Googlebot/2.1 (Macintosh; +http://www.google.com/bot.html)", false, false],
+  ]) {
+    await download(ip, ua);
+    const fresh = [...stores.entries()].filter(([k]) => k.startsWith("vitae-stats/ev:") && !seen.has(k));
+    assert.equal(fresh.length, 1, ip);
+    seen.add(fresh[0][0]);
+    const e = JSON.parse(fresh[0][1]);
+    assert.deepEqual([e.vid, e.mac, e.counted], [visitorId(day(), ip), mac, counted], ua);
+  }
   assert.deepEqual(markers(), [marker(day(), "203.0.113.7"), marker(day(), "203.0.113.8")].sort());
-  assert.equal(stores.get(`vitae-stats/day:${day()}`), "6");   // the older series still counts every non-crawler client
-  const byVid = Object.fromEntries(events().map((e) => [e.vid, e.mac]));
-  const want = { "203.0.113.7": true, "203.0.113.8": true, "203.0.113.9": false, "203.0.113.10": false, "203.0.113.12": false, "203.0.113.13": false };
-  for (const [ip, mac] of Object.entries(want)) assert.equal(byVid[visitorId(day(), ip)], mac, ip);
+  assert.equal(stores.get(`vitae-stats/day:${day()}`), "6");   // scripts, Windows and phones stay in the older series
 });
 
 test("the same address counts again on the next UTC day", async () => {
-  mock.timers.enable({ apis: ["Date"], now: Date.UTC(2027, 0, 5, 23, 59, 58) });
-  try {
-    await download("203.0.113.7");
-    await download("203.0.113.7");
-    mock.timers.setTime(Date.UTC(2027, 0, 6, 0, 0, 1));
-    await download("203.0.113.7");
-  } finally { mock.timers.reset(); }
+  mock.timers.setTime(Date.UTC(2027, 0, 5, 23, 59, 58));
+  await download("203.0.113.7");
+  await download("203.0.113.7");
+  mock.timers.setTime(Date.UTC(2027, 0, 6, 0, 0, 1));
+  await download("203.0.113.7");
   assert.deepEqual(markers(), [marker("2027-01-05", "203.0.113.7"), marker("2027-01-06", "203.0.113.7")].sort());
 });
 
@@ -192,6 +197,21 @@ test("a download and its resumed parts count once", async () => {
   assert.equal(stores.get("vitae-stats/downloads:Vitae-1.8.2.dmg"), "1");
   assert.deepEqual(events().map((e) => e.counted).sort(), [false, false, true]);
   assert.equal(markers().length, 1);
+});
+
+test("a continuation from an address not seen before leaves no count and no person", async () => {
+  assert.equal((await get({ "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.20", range: "bytes=1000-" })).status, 200);
+  assert.deepEqual(markers(), []);
+  assert.equal(stores.get(`vitae-stats/day:${day()}`), undefined);
+  assert.deepEqual(events().map((e) => [e.mac, e.counted]), [[true, false]]);
+});
+
+test("without waitUntil, a store that never answers holds the download for about a second at most", async () => {
+  const never = () => new Promise(() => {});
+  stuckStats = { ...store0("vitae-stats"), get: never, set: never, setJSON: never };
+  const t0 = performance.now();
+  try { assert.equal((await download("203.0.113.7")).status, 200); } finally { stuckStats = null; }
+  assert.ok(performance.now() - t0 < 3000);
 });
 
 test("a store that never answers does not hold up the download", async () => {
@@ -228,6 +248,8 @@ test("stats: people by day beside the older counts, which survive a failed peopl
     assert.deepEqual(await read(), { ...older, peopleByDay: { "2026-01-01": 2, [day()]: 1 } });
     stuckStats = { ...good, list: async (o) => { if (o.prefix.startsWith("dlp/")) throw new Error("down"); return list(o); } };
     assert.deepEqual(await read(), { ...older, peopleByDay: null });
+    stuckStats = { ...good, list: (o) => (o.prefix.startsWith("dlp/") ? new Promise(() => {}) : list(o)) };
+    assert.deepEqual(await read(), { ...older, peopleByDay: null });   // waits PEOPLE_LIST_MS, then answers
   } finally { stuckStats = null; }
 });
 

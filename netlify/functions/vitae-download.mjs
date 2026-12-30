@@ -38,10 +38,13 @@
  * person's browser on a Mac, whatever counted and own say.
  * Update downloads write no event.
  *
- * People (2026-12-30): a counted request with mac true also marks one dlp/vitae-stats/<day>/<hash> key per address and
- * UTC day, the same rule every paid app uses (lib/download-counts.mjs). `day:` counts any non-crawler client, scripts and
- * other systems included, so compare Vitae with another app by people, never by `day:`. A resumed download (Range past
- * byte 0) is served but not counted again.
+ * counted says the request was eligible for the counters, not that every write succeeded.
+ *
+ * People (2026-12-30): a counted request with mac true and a known address also marks one
+ * dlp/vitae-stats/<day>/<hash> key per address and UTC day, using the shared test for a Mac browser
+ * (lib/download-counts.mjs). `day:` counts every client except named crawlers, empty user agents, our own addresses
+ * and, since 2026-12-30, continuations (a Range that starts past byte 0). It includes scripts and other systems, so
+ * compare Vitae with another app by people, never by `day:`.
  */
 import { createHash, randomUUID } from "node:crypto";
 import { getStore } from "@netlify/blobs";
@@ -54,6 +57,15 @@ const FILE_STORE = "vitae-files";
 const STATS_STORE = "vitae-stats";
 const DMG_NAME = /^Vitae-\d+\.\d+(\.\d+)?\.dmg$/;
 const DAILY_LIMIT = 20;
+const RECORD_MS = 1000;        // longest a download waits for its own counters
+const PEOPLE_LIST_MS = 5000;   // longest the stats reply waits for the people list
+
+/** `promise`, or a rejection when it takes longer than `ms`. */
+function within(ms, promise) {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`not done in ${ms} ms`)), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
@@ -135,12 +147,12 @@ async function serveStats() {
     const { blobs } = await stats.list({ prefix });
     for (const b of blobs) out[b.key.slice(prefix.length)] = parseInt((await stats.get(b.key)) || "0", 10) || 0;
   }
-  // One key per person-looking address and UTC day. Nothing was counted before 2026-12-30; a later day that is absent had
-  // none. null means the list could not be read, which must not hide the older counts.
+  // One key per person-looking address and UTC day. Nothing was recorded before 2026-12-30; a later day that is absent has
+  // no recorded marker. null means the list could not be read in time, which must not hide the older counts.
   let peopleByDay = {};
   const prefix = `dlp/${STATS_STORE}/`;
   try {
-    const { blobs } = await stats.list({ prefix });
+    const { blobs } = await within(PEOPLE_LIST_MS, stats.list({ prefix }));
     for (const b of blobs) {
       if (!b.key.startsWith(prefix)) continue;
       const day = b.key.slice(prefix.length).split("/")[0];
@@ -232,11 +244,12 @@ async function handleRequest(request, context) {
     } catch (err) { console.error("rate limit store unavailable, serving the download:", err?.message); }
   }
 
-  // Counting runs after the answer is sent where the runtime offers it, so a slow store never delays a download.
+  // Recording starts now and, where the runtime offers waitUntil, runs on without holding up the download. Without it the
+  // download waits at most RECORD_MS.
   const work = recordDownload({ day, name, ip, ua, mac, counted, own })
     .catch((err) => console.error("vitae-download: nothing recorded", err?.message));
   if (typeof context?.waitUntil === "function") context.waitUntil(work);
-  else await work;
+  else await within(RECORD_MS, work).catch((err) => console.error("vitae-download: recording", err?.message));
 
   return streamBlob(store, name);
 }
