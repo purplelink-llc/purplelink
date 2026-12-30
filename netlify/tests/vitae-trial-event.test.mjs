@@ -32,7 +32,7 @@ const read = async () => (await stats(new Request("https://purplelink.llc/.netli
 beforeEach(() => { stores.clear(); n = 0; });
 
 // site/analytics.js in a stubbed page: what one click on a link with these attributes sends.
-function clickEvents(attrs) {
+function clickEvents(attrs, page = "/vitae/") {
   const listeners = [];
   const beacons = [];
   const sb = {
@@ -40,7 +40,7 @@ function clickEvents(attrs) {
     Blob: class { constructor(parts) { this.parts = parts; } },
     URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object,
     document: { referrer: "", addEventListener: (t, f) => listeners.push([t, f]) },
-    location: { search: "?utm_source=youtube", pathname: "/vitae/", host: "purplelink.llc", hostname: "purplelink.llc", href: "https://purplelink.llc/vitae/?utm_source=youtube", origin: "https://purplelink.llc" },
+    location: { search: "?utm_source=youtube", pathname: page, host: "purplelink.llc", hostname: "purplelink.llc", href: `https://purplelink.llc${page}?utm_source=youtube`, origin: "https://purplelink.llc" },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
   };
   sb.window = sb;
@@ -62,12 +62,22 @@ test("a click on Vitae's download link sends one vt_trial_download with the arri
   for (const href of ["/vitae/", "/vitae/plus/", "/vitae/downloads-guide/", "https://example.org/vitae/download", "/go?next=/vitae/download", "/other/vitae/download", "http://[bad/vitae/download"]) assert.equal(clickEvents({ href }).length, 0, href);
 });
 
+test("a relative link is read from the page it is on, and a click the page marks as not from a Mac says so", () => {
+  assert.equal(clickEvents({ href: "download" }, "/guides/track-academic-cv-tenure-case/").length, 0);
+  assert.equal(clickEvents({ href: "/summonly/download" }).filter((b) => b.t === "vt_trial_download").length, 0);
+  // The Send to my Mac script puts this attribute on download links when the visitor is not on a Mac.
+  assert.deepEqual(clickEvents({ href: "/vitae/download", "data-s2m-intercept": "1" }).map((b) => [b.t, b.m]), [["vt_trial_download", "vitae-not-mac"]]);
+});
+
 test("every Vitae page that offers the download uses a link the click code knows", () => {
   for (const page of ["vitae/index.html", "vitae/plus/index.html", "guides/track-academic-cv-tenure-case/index.html"]) {
     const html = readFileSync(new URL(`../../site/${page}`, import.meta.url), "utf8");
     const links = [...html.matchAll(/<a\b[^>]*data-mac-download="Vitae"[^>]*>/g)].map((m) => m[0].match(/href="([^"]*)"/)[1]);
     assert.ok(links.length, page);
-    for (const href of links) assert.equal(clickEvents({ href }).length, 1, `${page}: ${href}`);
+    for (const href of links) {
+      const sent = clickEvents({ href }, `/${page.replace("index.html", "")}`);
+      assert.deepEqual(sent.map((b) => [b.t, b.m]), [["vt_trial_download", "vitae"]], `${page}: ${href}`);
+    }
   }
 });
 
@@ -80,15 +90,15 @@ test("stats.mjs counts vt_trial_download in totals and byDay, apart from the oth
   assert.equal(Object.values(out.byDay).reduce((s, d) => s + d.vtTrialDownloads, 0), 1);
 });
 
-test("a click with no pause and one from Windows are kept apart from real ones, the way another app's are, and touch no other app's count", async () => {
-  const send = (extra) => post({ t: "vt_trial_download", p: "/vitae/", h: "purplelink.llc", m: "vitae", ft: "youtube", dwell_ms: 5000, interacted: true, ...extra });
-  await send({});
-  await send({ dwell_ms: 200, interacted: false });
-  await send({ m: "vitae-not-mac" });
-  const out = await read();
-  assert.equal(out.totals.vtTrialDownloads, 3);
-  assert.equal(out.totals.trialSuspect, 1);
-  assert.equal(out.totals.trialNotMac, 1);
-  assert.deepEqual(out.funnelByChannel.youtube.trialSuspect, { vitae: 1 });
-  for (const [k, v] of Object.entries(out.totals)) if (/rialDownloads$/.test(k) && k !== "vtTrialDownloads") assert.equal(v, 0, k);
+// One click per case, each in an empty store, so a clean click counted as suspect cannot hide behind a suspect one counted as clean.
+for (const [name, extra, suspect, notMac] of [
+  ["a normal click on a Mac", {}, 0, 0],
+  ["a click with no pause and no interaction", { dwell_ms: 200, interacted: false }, 1, 0],
+  ["a click from Windows", { m: "vitae-not-mac" }, 0, 1],
+]) test(`${name} is classed the way another app's is, and touches no other app's count`, async () => {
+  await post({ t: "vt_trial_download", p: "/vitae/", h: "purplelink.llc", m: "vitae", ft: "youtube", dwell_ms: 5000, interacted: true, ...extra });
+  const { totals, funnelByChannel } = await read();
+  assert.deepEqual([totals.vtTrialDownloads, totals.trialSuspect, totals.trialNotMac], [1, suspect, notMac]);
+  assert.deepEqual(funnelByChannel.youtube?.trialSuspect ?? {}, suspect ? { vitae: 1 } : {});
+  for (const [k, v] of Object.entries(totals)) if (/rialDownloads$/.test(k) && k !== "vtTrialDownloads") assert.equal(v, 0, k);
 });

@@ -166,19 +166,31 @@ def test_vitae_is_compared_with_the_other_apps_by_clicks_not_files_served(capsys
     """Until 2026-12-30 its row held files served, a broader count than the clicks shown for every other app."""
     assert td.SITE_DOWNLOAD_METRICS["vitae"] == "vtTrialDownloads"
     assert all(m.endswith("rialDownloads") for m in td.SITE_DOWNLOAD_METRICS.values())
-    h = {"sites": {"purplelink": {"byDay": {
-        "2026-12-30": {"vtTrialDownloads": 9, "vitaeDownloads": 50, "smTrialDownloads": 2},   # before the first whole day
-        "2027-01-01": {"vtTrialDownloads": 1, "vitaeDownloads": 50, "smTrialDownloads": 2}}}}}
-    def rows(day):
-        return {r["app"]: r for r in td.downloads_all_sources(h, day)}
+    def day(vt, **more):
+        return {"vtTrialDownloads": vt, "vitaeDownloads": 50, "smTrialDownloads": 2, **more}
+    by_day = {"2026-12-30": day(9), "2026-12-31": day(0), "2027-01-01": day(1)}     # 12-30 is before the first whole day
+    h = {"sites": {"purplelink": {"byDay": by_day}}}
+
+    def rows(today):
+        return {r["app"]: r for r in td.downloads_all_sources(h, today)}
     first = rows(dt.date(2026, 12, 31))      # the week before the counter: not measured, which is not zero
     assert first["Vitae"]["site7"] is None and first["Vitae"]["siteDays"] == 0
-    assert rows(dt.date(2027, 1, 1))["Vitae"]["site7"] == 0 and rows(dt.date(2027, 1, 1))["Vitae"]["siteDays"] == 1
+    zero = rows(dt.date(2027, 1, 1))         # one collected day with no click is a real zero
+    assert zero["Vitae"]["site7"] == 0 and zero["Vitae"]["siteDays"] == 1
     part = rows(dt.date(2027, 1, 2))
     assert part["Vitae"]["site7"] == 1 and part["Vitae"]["siteDays"] == 2 and part["Vitae"]["siteFrom"] == "2026-12-31"
-    assert part["Summonly"]["site7"] == 4 and "siteFrom" not in part["Summonly"]
-    assert rows(dt.date(2027, 1, 6))["Vitae"]["siteDays"] == 6
-    assert rows(dt.date(2027, 1, 7))["Vitae"]["site7"] == 1 and "siteFrom" not in rows(dt.date(2027, 1, 7))["Vitae"]   # a whole week
+    assert part["Summonly"]["site7"] == 6 and "siteFrom" not in part["Summonly"]
+
+    for d in ("2027-01-02", "2027-01-03", "2027-01-04", "2027-01-06"):
+        by_day[d] = day(0)
+    gap = rows(dt.date(2027, 1, 7))          # 01-05 was never collected: the week is not whole
+    assert gap["Vitae"]["site7"] == 1 and gap["Vitae"]["siteDays"] == 6
+    by_day["2027-01-05"] = {"smTrialDownloads": 2}      # collected without this counter: still not measured
+    assert rows(dt.date(2027, 1, 7))["Vitae"]["siteDays"] == 6
+    by_day["2027-01-05"] = day(0)
+    assert rows(dt.date(2027, 1, 7))["Vitae"]["site7"] == 1 and "siteFrom" not in rows(dt.date(2027, 1, 7))["Vitae"]
+    by_day["2027-01-01"] = day(0)
+    assert rows(dt.date(2027, 1, 7))["Vitae"]["site7"] == 0 and "siteFrom" not in rows(dt.date(2027, 1, 7))["Vitae"]   # seven real zeros
 
     def printed(r):
         monkeypatch.setattr(td, "downloads_all_sources", lambda _h: [r["Vitae"], r["Summonly"]])
@@ -186,7 +198,7 @@ def test_vitae_is_compared_with_the_other_apps_by_clicks_not_files_served(capsys
         monkeypatch.undo()
         return [ln.strip() for ln in capsys.readouterr().out.splitlines() if ln.strip().startswith(("Vitae", "Summonly", "Mac apps"))]
     vitae, summonly, total = printed(part)
-    assert vitae.endswith("our site   1 (2 of 7 days: clicks counted from 2026-12-31)") and summonly.endswith("our site   4")
-    assert "5 from our site, 0 from MacUpdate (where readings allow; Vitae counted on 2 of 7 days)" in total
+    assert vitae.endswith("our site   1 (2 of 7 days measured; clicks counted from 2026-12-31)") and summonly.endswith("our site   6")
+    assert "7 from our site, 0 from MacUpdate (where readings allow; Vitae measured on 2 of 7 days)" in total
     vitae, _summonly, total = printed(first)
-    assert vitae.endswith("our site n/a (0 of 7 days: clicks counted from 2026-12-31)") and "Vitae counted on 0 of 7 days" in total
+    assert vitae.endswith("our site n/a (0 of 7 days measured; clicks counted from 2026-12-31)") and "Vitae measured on 0 of 7 days" in total
