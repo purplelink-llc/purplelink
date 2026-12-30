@@ -11,7 +11,7 @@ Every purplelink.llc address is answered by that server, so no live counter, ord
   canceled  back from checkout to the buy page, and the button works again
 
 Needs Google Chrome, Python playwright 1.64 and the Stripe TEST key in the keychain (service stripe-test-secret).
---keep-key writes the issued key and the public key that checks it (JSON), for testing the app's own check.
+--keep-key writes, when every check passed, the issued key and the public key that checks it (JSON), for testing the app's own check.
 """
 import hashlib, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 from concurrent.futures import ProcessPoolExecutor
@@ -23,6 +23,9 @@ SITE = "https://purplelink.llc"
 EMAIL = "vitae-test-{}@example.com"
 # What a sale also tells the backend; refused here, and the function carries on without it.
 EXPECTED_REFUSALS = {"POST https://ben-ampel--purplelink-latextools-web.modal.run/referral/register"}
+# Outside hosts our own pages may ask for: blocked here, and the purchase works without them (Cloudflare's analytics).
+# What Stripe's checkout page loads for itself (wallets, address lookup, pictures) is blocked too, and is not ours to judge.
+EXPECTED_BLOCKS = {"https://static.cloudflareinsights.com"}
 SHOTS = Path(os.environ.get("VITAE_TEST_SHOTS", "")) if os.environ.get("VITAE_TEST_SHOTS") else None
 
 
@@ -52,7 +55,7 @@ class Shopper:
         self.context = self.browser.new_context(viewport={"width": 1200, "height": 1100}, locale="en-US", service_workers="block")
         self.context.route(re.compile(r"^https?://"), self.route)
         self.page = self.context.new_page()
-        self.errors = []
+        self.errors, self.blocked = [], set()
         self.page.on("pageerror", lambda e: self.errors.append(str(e)) if self.page.url.startswith(SITE) else None)
 
     def route(self, route):
@@ -63,6 +66,8 @@ class Shopper:
             return route.fulfill(response=r)
         if re.search(r"(^|\.)(stripe\.com|stripe\.network|stripecdn\.com|link\.com|hcaptcha\.com)$", host):
             return route.continue_()
+        if route.request.frame.url.startswith(SITE):
+            self.blocked.add(f"{url.scheme}://{host}")
         return route.abort()
 
     def shot(self, label):
@@ -126,6 +131,8 @@ def scenario(name, port, run):
         try:
             {"paid": paid, "declined": declined, "canceled": canceled, "popup": popup}[name](s, port, check, extra)
             check("no script error on our pages", not s.errors, s.errors)
+            unexpected = sorted(s.blocked - EXPECTED_BLOCKS)
+            check("our pages asked for nothing unexpected outside", not unexpected, unexpected)
         except Exception as e:
             s.shot("failed")
             check("ran to the end", False, f"{type(e).__name__}: {e}")
@@ -180,8 +187,10 @@ def paid(s, port, check, extra):
     check("webhook records the refund", hook.get("http") == 200, hook)
     code, body = license_for(port, sid)
     check("no key after a refund (403)", code == 403, (code, body))
+    before = ask(port, "state")["mails"]
     answer = recover(port, EMAIL.format(s.name))
-    check("recovery sends no key after a refund, and does not say so", answer.get("status") == "sent_if_found" and len(mails_to(port, EMAIL.format(s.name))) == 2, answer)
+    after = ask(port, "state")["mails"]
+    check("recovery after a refund answers the same and emails nobody", answer.get("status") == "sent_if_found" and after == before, (answer, [m["to"] for m in after[len(before):]]))
     s.page.goto(f"{SITE}/vitae/plus/success/?session_id={sid}")
     s.page.get_by_text("it was refunded").wait_for(timeout=10000)
     check("success page says it was refunded and shows no key", s.page.locator("#license-key").count() == 0)
@@ -230,8 +239,8 @@ def main():
         if not line.startswith("{"):
             return server.wait() or 1
         info = json.loads(line)
-        port, run = info["port"], str(int(time.time()))
-        bad = 0
+        port, run = info["port"], f"{int(time.time())}-{os.getpid()}"   # its own buyers: recovery finds every order of an address
+        bad, kept = 0, None
         with ProcessPoolExecutor(4) as pool:
             for name, checks, extra in pool.map(scenario, ["paid", "declined", "canceled", "popup"], [port] * 4, [run] * 4):
                 print(f"\n{name}")
@@ -241,13 +250,17 @@ def main():
                 if name == "paid" and extra.get("amount"):
                     print(f"  paid in total: ${extra['amount'] / 100:.2f}")
                 if keep and extra.get("key"):
-                    Path(keep).write_text(json.dumps({"key": extra["key"], "publicKey": info["publicKey"]}))
+                    kept = json.dumps({"key": extra["key"], "publicKey": info["publicKey"]})
         state = ask(port, "state")
         surprises = sorted(set(state["refused"]) - EXPECTED_REFUSALS) + state["failed"]
         bad += len(surprises)
         print("\nrefused as expected:", sorted(set(state["refused"]) & EXPECTED_REFUSALS) or "none")
         print("unexpected outside calls or failed background work:", surprises or "none")
         print("FAILED" if bad else "All passed.", f"({bad} failed)" if bad else "")
+        if kept and not bad:   # only a key from a clean run replaces an earlier one, and in one step
+            part = Path(f"{keep}.part")
+            part.write_text(kept)
+            os.replace(part, keep)
         return 1 if bad else 0
     finally:
         server.terminate()

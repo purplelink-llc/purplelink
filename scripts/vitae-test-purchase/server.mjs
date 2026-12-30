@@ -12,6 +12,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mock } from "node:test";
+import { findEvent, stripeOnly } from "./stripe-test.mjs";
 
 const ROOT = fileURLToPath(new URL("../../site/", import.meta.url));
 let key = "";
@@ -56,13 +57,11 @@ const env = {
 globalThis.Netlify = { env: { get: (k) => env[k] } };
 
 const mails = [], refused = [], failed = [], started = Math.floor(Date.now() / 1000) - 5;
-const realFetch = globalThis.fetch;
+const stripeFetch = stripeOnly(key, globalThis.fetch);
 globalThis.fetch = async (url, opts = {}) => {
   const u = new URL(typeof url === "string" ? url : url.url || String(url));
   if (u.origin === "https://api.stripe.com") {
-    // Only this run's test key may travel, whichever key a function thinks it is using.
-    if (new Headers(opts.headers).get("authorization") !== `Bearer ${key}`) { failed.push("a Stripe call without this run's test key"); throw new Error("refused: not this run's Stripe test key"); }
-    return realFetch(url, { ...opts, redirect: "error" });
+    try { return await stripeFetch(u.href, opts); } catch (err) { failed.push(`Stripe call: ${err.message}`); throw err; }
   }
   if (u.hostname === "api.resend.com") { mails.push(JSON.parse(opts.body)); return Response.json({ id: `mail_${mails.length}` }); }
   refused.push(`${opts.method || "GET"} ${u.origin}${u.pathname}`);
@@ -81,7 +80,7 @@ async function call(name, request) {
   return res;
 }
 const stripe = async (path, params) => {
-  const r = await realFetch(`https://api.stripe.com/v1/${path}`, {
+  const r = await stripeFetch(`https://api.stripe.com/v1/${path}`, {
     method: params ? "POST" : "GET", headers: { Authorization: `Bearer ${key}` }, ...(params ? { body: new URLSearchParams(params) } : {}) });
   const body = await r.json();
   if (!r.ok) throw new Error(`Stripe ${r.status}: ${body.error?.message}`);
@@ -92,8 +91,7 @@ const stripe = async (path, params) => {
 /** Finds Stripe's own event for an object and posts it, signed, to the real webhook function. */
 async function deliver(type, match) {
   for (let i = 0; i < 20; i++) {
-    const { data } = await stripe(`events?limit=100&created[gte]=${started}&type=${encodeURIComponent(type)}`);
-    const event = data.find((e) => match(e.data.object));
+    const event = await findEvent(stripe, `created[gte]=${started}&type=${encodeURIComponent(type)}`, match);
     if (event) {
       const body = JSON.stringify(event), t = Math.floor(Date.now() / 1000);
       const v1 = createHmac("sha256", whsec).update(`${t}.${body}`).digest("hex");
