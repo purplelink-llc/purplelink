@@ -13,7 +13,7 @@ Every purplelink.llc address is answered by that server, so no live counter, ord
 Needs Google Chrome, Python playwright 1.64 and the Stripe TEST key in the keychain (service stripe-test-secret).
 --keep-key writes, when every check passed, the issued key and the public key that checks it (JSON), for testing the app's own check.
 """
-import hashlib, json, os, re, subprocess, sys, time, urllib.error, urllib.request
+import hashlib, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -27,6 +27,22 @@ EXPECTED_REFUSALS = {"POST https://ben-ampel--purplelink-latextools-web.modal.ru
 # What Stripe's checkout page loads for itself (wallets, address lookup, pictures) is blocked too, and is not ours to judge.
 EXPECTED_BLOCKS = {"https://static.cloudflareinsights.com"}
 SHOTS = Path(os.environ.get("VITAE_TEST_SHOTS", "")) if os.environ.get("VITAE_TEST_SHOTS") else None
+
+
+def ours(url):
+    return urlsplit(url).hostname in ("purplelink.llc", "www.purplelink.llc")
+
+
+def write_whole(path, text):
+    """Replaces a file in one step, through a temporary file nobody else can be using."""
+    path = Path(path).resolve()
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, prefix=f".{path.name}.", delete=False) as part:
+        part.write(text)
+    try:
+        os.replace(part.name, path)
+    except OSError:
+        os.unlink(part.name)
+        raise
 
 
 def ask(port, name, **body):
@@ -56,17 +72,17 @@ class Shopper:
         self.context.route(re.compile(r"^https?://"), self.route)
         self.page = self.context.new_page()
         self.errors, self.blocked = [], set()
-        self.page.on("pageerror", lambda e: self.errors.append(str(e)) if self.page.url.startswith(SITE) else None)
+        self.page.on("pageerror", lambda e: self.errors.append(str(e)) if ours(self.page.url) else None)
 
     def route(self, route):
         url = urlsplit(route.request.url)
         host = url.hostname or ""
-        if host in ("purplelink.llc", "www.purplelink.llc"):
+        if ours(route.request.url):
             r = route.fetch(url=f"http://127.0.0.1:{self.port}{url.path or '/'}" + (f"?{url.query}" if url.query else ""), max_redirects=0)
             return route.fulfill(response=r)
         if re.search(r"(^|\.)(stripe\.com|stripe\.network|stripecdn\.com|link\.com|hcaptcha\.com)$", host):
             return route.continue_()
-        if route.request.frame.url.startswith(SITE):
+        if ours(route.request.frame.url):
             self.blocked.add(f"{url.scheme}://{host}")
         return route.abort()
 
@@ -258,9 +274,7 @@ def main():
         print("unexpected outside calls or failed background work:", surprises or "none")
         print("FAILED" if bad else "All passed.", f"({bad} failed)" if bad else "")
         if kept and not bad:   # only a key from a clean run replaces an earlier one, and in one step
-            part = Path(f"{keep}.part")
-            part.write_text(kept)
-            os.replace(part, keep)
+            write_whole(keep, kept)
         return 1 if bad else 0
     finally:
         server.terminate()
