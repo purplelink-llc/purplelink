@@ -243,7 +243,8 @@ async function handleRequest(request, context) {
     } catch (err) { console.error("rate limit store unavailable, serving the download:", err?.message); }
   }
 
-  // Recording starts now and never holds up or fails the download. waitUntil keeps the function alive until it is done.
+  // Recording starts immediately without awaiting completion. Where available, waitUntil lets recording continue after the
+  // response, subject to the function's execution limit.
   const work = recordDownload({ day, name, ip, ua, mac, counted, own })
     .catch((err) => console.error("vitae-download: nothing recorded", err?.message));
   try { context?.waitUntil?.(work); } catch (err) { console.error("vitae-download: waitUntil", err?.message); }
