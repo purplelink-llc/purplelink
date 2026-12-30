@@ -6,6 +6,7 @@ acceptance rates are published figures; the rest are estimates from a venue's CO
 import html
 import json
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
@@ -29,6 +30,38 @@ def plain(fragment: str) -> str:
 
 def text(page: str) -> str:
     return plain((SITE / page).read_text(encoding="utf-8"))
+
+
+class _MainText(HTMLParser):
+    """The text a reader sees in <main>: no scripts, styles, templates, comments or elements marked hidden."""
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+    UNSEEN = {"script", "style", "template", "noscript"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.open: list[tuple[str, bool]] = []      # (tag, is this element unseen)
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in self.VOID:
+            self.open.append((tag, tag in self.UNSEEN or "hidden" in dict(attrs)))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.open) - 1, -1, -1):
+            if self.open[i][0] == tag:
+                del self.open[i:]
+                return
+
+    def handle_data(self, data):
+        if any(t == "main" for t, _ in self.open) and not any(unseen for _, unseen in self.open):
+            self.parts.append(data)
+
+
+def visible_main_text(raw: str) -> str:
+    parser = _MainText()
+    parser.feed(raw)
+    parser.close()
+    return re.sub(r"\s+", " ", "".join(parser.parts)).strip()
 
 
 def faq_answers() -> dict[str, tuple[str, str]]:
@@ -72,7 +105,7 @@ def test_privacy_page_does_not_contradict_its_own_trial_count_section():
 
 def rate_claim_is_right(page: str, raw: str) -> bool:
     """The page shows its approved sentence, and its HTML (metadata and structured data included) mentions 13,700 nowhere else."""
-    return RATE_CLAIMS[page] in plain(raw) and html.unescape(raw).count("13,700") == 1
+    return RATE_CLAIMS[page] in visible_main_text(raw) and html.unescape(raw).count("13,700") == 1
 
 
 def test_acceptance_rates_are_not_all_called_published():
@@ -84,15 +117,20 @@ def test_acceptance_rates_are_not_all_called_published():
 
 def test_the_rate_check_refuses_the_old_claim_and_reversed_ones():
     for page, claim in RATE_CLAIMS.items():
-        assert rate_claim_is_right(page, claim)
+        shown = f"<main><p>{claim}</p></main>"
+        assert rate_claim_is_right(page, shown)
+        for unseen in (f'<script type="application/ld+json">{{"text": "{claim}"}}</script><main></main>', f"<main><p hidden>{claim}</p></main>",
+                       f"<main><div hidden><p>{claim}</p></div></main>", f"<main><!-- {claim} --></main>",
+                       f"<main><template>{claim}</template></main>", f"<main></main><footer>{claim}</footer>"):
+            assert not rate_claim_is_right(page, unseen), unseen
         for wrong in ("published acceptance rates for about 13,700 journals and conferences",
                       "a rate for about 13,700 journals (about 200 estimates, and the rest published)",
                       "About 13,700 venues. About 200 have a published estimate. The rest have published rates.",
                       "About 13,700 venues (estimates for about 200 of them, an estimate for each of these, the rest published).",
                       '<meta name="description" content="About 13,700 venues, about 200 estimates and the rest published.">',
                       '<meta name="description" content="About 13&#44;700 venues, about 200 estimates and the rest published.">'):
-            assert not rate_claim_is_right(page, wrong), wrong
-            assert not rate_claim_is_right(page, f"{claim} {wrong}"), wrong
+            assert not rate_claim_is_right(page, f"<main><p>{wrong}</p></main>"), wrong
+            assert not rate_claim_is_right(page, f"{shown}{wrong}"), wrong
 
 
 def test_privacy_page_says_which_copy_makes_which_request():
