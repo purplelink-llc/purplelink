@@ -42,7 +42,7 @@
         {
           "@type": "SoftwareApplication",
           "name": "Summonly",
-          "softwareVersion": "1.6.2",
+          "softwareVersion": "1.7.0",
           "applicationCategory": "UtilitiesApplication",
           "applicationSubCategory": "File search and launcher",
           "operatingSystem": "macOS 14+",
@@ -189,7 +189,7 @@
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <details class="hero-fine">
           <summary>Trial, license and requirements</summary>
-          <p class="waitlist-fine-print" data-lf-facts>Version 1.6.2, released December 27, 2026. 8 MB disk image.</p>
+          <p class="waitlist-fine-print" data-lf-facts>Version 1.7.0, released December 30, 2026. 8 MB disk image.</p>
           <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it. When you buy, the license key arrives by email and on the page after you pay. It works on two of your Macs.</p>
           <p class="waitlist-fine-print">Summonly needs macOS 14 or later. There is no account to create.</p>
         </details>
@@ -354,6 +354,7 @@
           <tr><th scope="row">Google, always</th><td>Whatever you type, a small Google button appears beside the search box, and Shift-Return does the same from the keyboard. It opens the search in your default browser, so it follows your own choice of browser. The button says Google in words. It does not use Google's logo. Nothing is sent until you press it.</td></tr>
           <tr><th scope="row">Ask an assistant</th><td>claude, gpt and ppl open Claude, ChatGPT or Perplexity in your browser with your words already typed in, for example claude why is the sky blue. Type ask and a question to get one row for each assistant. Any text you type also gets three last rows, Search Google, Ask Claude and Ask ChatGPT, unless the line is a calculation or a command that already has its own answer. In Settings you choose which of them appear as those last rows, and you can add any other site that takes a search address with {query} in it. Pressing Return opens the page in your browser. Nothing is sent before that, the words go to that site and not through Summonly, and you use your own login there. Summonly does not talk to any assistant itself.</td></tr>
           <tr><th scope="row">Clipboard history</th><td>Option-Shift-V, or type clip. It does not record anything copied from a password manager or marked private by the app that copied it. It also skips text that looks like a card number, a one-time code, an access token, a long key, or a password with upper and lower case letters, a digit and a symbol. You choose how many items to keep and for how many days, and can keep history in memory only. Pin items you want to keep, and clear it at any time.</td></tr>
+          <tr><th scope="row">Clean copied text</th><td>Type clean to see the latest copy with its broken lines joined and extra spaces removed, for example a paragraph copied from a PDF. Return copies the result as plain text, and the original stays in the history. It needs clipboard history on. Summonly guesses which line breaks were meant, so check the result before you use it.</td></tr>
           <tr><th scope="row">Snippets</th><td>Save text under a keyword. {date}, {time} and {clipboard} are filled in when you use it. Summonly copies the snippet. You paste it where you want it.</td></tr>
           <tr><th scope="row">Folders</th><td>Desktop, Documents, Downloads and your Applications folders to start, or your whole home folder if you choose it (Library and the Trash are always left out). The first-run window lets you choose these and every other option. Add or remove folders in Settings, and leave any folder out. If macOS refuses a folder, Summonly says so in its status line. Changes apply at once, without reopening Summonly. Files whose names suggest secrets, such as .env files, key files and names with password or secret in them, are found by name only: nothing inside them is read. Hidden files and developer folders such as node_modules and .git are skipped.</td></tr>
           <tr><th scope="row">Connected drives</th><td>External SSDs, USB drives and other partitions are searched by file and folder name, so a file on a drive turns up like any other. Files on a drive are not opened unless you add a folder on it in Settings. Network drives, app installers and Time Machine backups are left out. Summonly follows drives as you connect and eject them, and stops reading a drive as soon as you eject it. Leave any folder on a drive out in Settings, or turn drives off. On our own Mac, with about 780,000 names in the index, most searches answer in under 30 milliseconds, one or two letters included. A misspelled word can take about a fifth of a second the first time.</td></tr>

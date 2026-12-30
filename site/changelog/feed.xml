@@ -5,8 +5,32 @@
   <link href="https://purplelink.llc/changelog/feed.xml" rel="self"/>
   <link href="https://purplelink.llc/changelog/"/>
   <id>https://purplelink.llc/changelog/</id>
-  <updated>2026-12-28T12:00:00Z</updated>
+  <updated>2026-12-30T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>Update: Keyfeel 1.13.2</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-30-keyfeel-1-13-2</id>
+    <published>2026-12-30T12:00:00Z</published>
+    <updated>2026-12-30T12:00:00Z</updated>
+    <summary>Trackpad gesture sounds now stay quiet whenever keys and clicks do. Before, they could play during a timed mute, quiet hours or a Focus. The menu now names each reason Keyfeel is quiet, including the app in front, the microphone, a camera, full screen and a volume of zero. The camera, full-screen and other-audio lines can lag the first time you open the menu.</summary>
+  </entry>
+  <entry>
+    <title>Update: Summonly 1.7.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-30-summonly-1-7-0</id>
+    <published>2026-12-30T12:00:00Z</published>
+    <updated>2026-12-30T12:00:00Z</updated>
+    <summary>Type clean to see your latest copy with its broken lines joined and extra spaces removed, for example a paragraph copied from a PDF. Press Return to copy the result as plain text. The original stays in clipboard history, which must be on. Summonly guesses which line breaks were meant, so check the result before you use it.</summary>
+  </entry>
+  <entry>
+    <title>Update: Buddy 0.16.1</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-30-buddy-0-16-1</id>
+    <published>2026-12-30T12:00:00Z</published>
+    <updated>2026-12-30T12:00:00Z</updated>
+    <summary>Connecting or disconnecting Buddy takes only its own hook out of Claude Code's settings and leaves your other hooks in place. A linked settings.json stays linked. When a change fails, Buddy says why. A rate limit on exact usage no longer tells you to sign in again. Permission requests you already answered in the terminal leave the list in more cases, which can take about 20 seconds.</summary>
+  </entry>
   <entry>
     <title>Update: Legroom 1.21.2</title>
     <link href="https://purplelink.llc/changelog/"/>
@@ -462,37 +486,5 @@
     <published>2026-11-18T12:00:00Z</published>
     <updated>2026-11-18T12:00:00Z</updated>
     <summary>The Large tab has a Big recordings view that lists videos of 1 GB or more in Desktop, Movies and Documents. The Space Map lists iPhone and iPad backups with the device, date and size of each. What Grew names the oldest and newest local Time Machine snapshot. The first-run card always opens, and the Space Map scan is faster. Settings has a Get beta updates switch, off by default. Legroom</summary>
-  </entry>
-  <entry>
-    <title>Update: Tapefolio 1.6.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-18-tapefolio-1-6-0</id>
-    <published>2026-11-18T12:00:00Z</published>
-    <updated>2026-11-18T12:00:00Z</updated>
-    <summary>Tapefolio can watch a folder and add new audio and video files once they stop growing. It can save each transcript as a dated Markdown file in a folder you choose, and never overwrites one. You can set the number of speakers (Auto, or 2 to 6), and words placed over two seconds or more of silence are dropped. Before a long file it suggests a faster model once, and never downloads one on its own. ...</summary>
-  </entry>
-  <entry>
-    <title>Update: Keyfeel 1.9.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-18-keyfeel-1-9-0</id>
-    <published>2026-11-18T12:00:00Z</published>
-    <updated>2026-11-18T12:00:00Z</updated>
-    <summary>Settings &gt; General has a Get beta updates switch, off by default. German and Japanese labels for the navigation keys are tidied, and the download is about 0.6 MB smaller. Keyfeel</summary>
-  </entry>
-  <entry>
-    <title>Update: Penpause 1.7.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-18-penpause-1-7-0</id>
-    <published>2026-11-18T12:00:00Z</published>
-    <updated>2026-11-18T12:00:00Z</updated>
-    <summary>Settings &gt; General has a Get beta updates switch, off by default. You get the regular updates either way. Penpause</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.3.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-16-moderntex-3-3-0</id>
-    <published>2026-11-16T12:00:00Z</published>
-    <updated>2026-11-16T12:00:00Z</updated>
-    <summary>A table editor. Click the + in the gutter at the start of a tabular, tabularx or longtable, or choose Edit &gt; Edit Table at Cursor. The table is drawn to your document's line width, column edges resize as you drag, and on release the widths are written as p{} columns. Cells, rows and columns can be edited; rules, \multicolumn and captions stay as they were, and Apply is one step to undo. The ...</summary>
   </entry>
 </feed>
