@@ -8,6 +8,14 @@
   <updated>2026-12-30T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
   <entry>
+    <title>Update: Penpause 1.11.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-30-penpause-1-11-0</id>
+    <published>2026-12-30T12:00:00Z</published>
+    <updated>2026-12-30T12:00:00Z</updated>
+    <summary>Penpause marks names, phone numbers and long IDs that may be secrets more completely, where it sometimes left a piece behind. It catches a password written in a sentence, such as "the wifi password is", and keys from GitLab, npm, Hugging Face, xAI, SendGrid, DigitalOcean and Slack webhooks. Commit hashes, request IDs, port numbers and ISBNs are no longer marked. After Redact All, the placeholders ...</summary>
+  </entry>
+  <entry>
     <title>Update: Keyfeel 1.13.2</title>
     <link href="https://purplelink.llc/changelog/"/>
     <id>https://purplelink.llc/changelog/#2026-12-30-keyfeel-1-13-2</id>
@@ -478,13 +486,5 @@
     <published>2026-11-19T12:00:00Z</published>
     <updated>2026-11-19T12:00:00Z</updated>
     <summary>ModernTex opens again on macOS 14 Sonoma and macOS 15 Sequoia; versions 3.2.0 to 3.3.0 stopped at launch there because a Swift library was missing from the app. Full builds of pdfLaTeX and LuaLaTeX documents now run the engine directly and use less processor time, and a Full build with nothing changed finishes at once. Double-click a word in the source and the PDF lands on that word, and editing ...</summary>
-  </entry>
-  <entry>
-    <title>Update: Legroom 1.14.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-18-legroom-1-14-0</id>
-    <published>2026-11-18T12:00:00Z</published>
-    <updated>2026-11-18T12:00:00Z</updated>
-    <summary>The Large tab has a Big recordings view that lists videos of 1 GB or more in Desktop, Movies and Documents. The Space Map lists iPhone and iPad backups with the device, date and size of each. What Grew names the oldest and newest local Time Machine snapshot. The first-run card always opens, and the Space Map scan is faster. Settings has a Get beta updates switch, off by default. Legroom</summary>
   </entry>
 </feed>
