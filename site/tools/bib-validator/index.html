@@ -66,7 +66,7 @@
             {
               "@type": "Question",
               "name": "Are my files stored?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. Your .bib file is read on our server for the check and not kept. When the CrossRef, DOI or Semantic Scholar checks run, titles and authors are sent to CrossRef and/or Semantic Scholar. That is disclosed clearly before you run the check." }
+              "acceptedAnswer": { "@type": "Answer", "text": "No. Your .bib file is read on our server for the check and not kept. The CrossRef check sends titles and authors to CrossRef, the DOI check sends only the DOI to doi.org, and the Semantic Scholar check sends titles and DOIs to Semantic Scholar. That is disclosed clearly before you run the check." }
             },
             {
               "@type": "Question",
@@ -311,7 +311,7 @@
             </label>
           </div>
           <p id="privacy-notice" class="bib-privacy-notice" role="note">
-            The CrossRef check sends each entry's title and authors to CrossRef (up to 100 entries); DOI and Semantic Scholar checks send them to doi.org and Semantic Scholar. Untick a check to skip it.
+            The CrossRef check sends each entry's title and authors to CrossRef. The DOI check sends only the DOI to doi.org. The Semantic Scholar check sends titles and DOIs to Semantic Scholar. These checks cover up to 100 entries. Untick a check to skip it.
           </p>
         </fieldset>
         <div class="tool-options u-mt-075">
@@ -394,7 +394,7 @@
         <h2>About this tool</h2>
         <p>This tool validates BibTeX files in layers: syntax, completeness and duplicate keys (always, with no external calls), DOI resolution (opt-in), an existence check against CrossRef (on by default) and Semantic Scholar (opt-in). When you enable the database checks, it also compares authors and publication years and can produce a corrected <code>.bib</code> for high-confidence matches. This catches AI-hallucinated citations, which have plausible-looking metadata but do not correspond to real papers.</p>
         <details><summary>Can it detect AI-hallucinated citations?</summary><div class="faq-body">Yes. The CrossRef check is on by default, and Semantic Scholar can be added. For each entry with a title, the tool queries the database. It reports how closely the title and author list match a real paper and whether the year is off. Low-confidence title matches (below 50%) and author mismatches on otherwise-confident matches are flagged as likely hallucinations. For the full workflow and how the detection methods compare, see the guide on <a href="/guides/catch-ai-hallucinated-citations/">catching AI-hallucinated citations</a>.</div></details>
-        <details><summary>Are my files stored?</summary><div class="faq-body">No. Your .bib file is read on our server for the check and not kept. When the CrossRef, DOI or Semantic Scholar checks run, titles and authors are sent to those external services. This is disclosed before you run the check.</div></details>
+        <details><summary>Are my files stored?</summary><div class="faq-body">No. Your .bib file is read on our server for the check and not kept. The CrossRef check sends titles and authors to CrossRef, the DOI check sends only the DOI to doi.org, and the Semantic Scholar check sends titles and DOIs to Semantic Scholar. This is disclosed before you run the check.</div></details>
         <details><summary>How does the duplicate-key check work?</summary><div class="faq-body">It compares the citation keys of all entries in the file, ignoring letter case, because BibTeX does. Every entry after the first that reuses a key is marked as an error, and the message gives the line of the first use. <code>@string</code>, <code>@preamble</code> and <code>@comment</code> blocks are not entries and are ignored. Separately, an entry with a different key but the same DOI, or the same title, as an earlier entry gets a "possible duplicate" note. That note does not change the entry's status, because the same paper can legitimately appear twice.</div></details>
         <details><summary>What does the annotated .bib download contain?</summary><div class="faq-body">Your original .bib file with a comment line above each entry. The comment shows the validation status: missing required fields, duplicate keys, DOI result, title and author confidence scores, and any year mismatch. Paste it straight back into your editor.</div></details>
         <details><summary>What is the corrected .bib download?</summary><div class="faq-body">The corrected .bib covers each entry where CrossRef returned a high-confidence match (title similarity at least 85%). It replaces the entry's fields with CrossRef metadata: title, author list, year, DOI, journal or booktitle, volume, issue, pages, and publisher. Entries without a confident match are passed through unchanged. Each rewritten entry is marked with a "CORRECTED from CrossRef" comment so you can audit the changes.</div></details>
