@@ -36,7 +36,7 @@ import { visitorId } from "../lib/visitor.mjs";
 import { decide, readCookie, withCookies, OWNER_COOKIE, countryCode } from "../lib/visitor-cookie.mjs";
 export { countryCode };
 import { isSynthetic } from "../lib/synthetic.mjs";
-import { eventV2, noteWriteFailure, APP_SLUGS_ALL, GLOBEPIN_EVENTS, UUID_V4_RE } from "../lib/app-events.mjs";
+import { eventV2, noteWriteFailure, APP_SLUGS_ALL, GLOBEPIN_EVENTS, MODERNTEX_EVENTS, UUID_V4_RE } from "../lib/app-events.mjs";
 import { STORE as BX_STORE, MAX_BX_BYTES, PAGE_HOSTS, normalizePath, sanitizeBatch, recordBatch } from "../lib/behaviour.mjs";
 
 const BOT_RE = /bot|spider|crawl|slurp|bingpreview|headless|lighthouse|preview|facebookexternalhit|embedly/i;
@@ -56,6 +56,7 @@ const TYPE_RE = /^[a-z0-9_]{1,32}$/;
 //   app_locked        at most once a UTC day, when a feature that needs a key is tried without one after the trial
 //   app_buy_click     at most once a UTC day, when Buy is pressed in the app
 //   app_active_day    at most once a LOCAL calendar day a trial copy is used (builds with ids only; sent with the trial id)
+//   app_first_compile, app_sample_compile  ModernTex only, once each: the person's own document, or the sample, first compiled in the trial
 // Stored with host "app", no path, no visitor hash and no country, so they never mix with page traffic. Any other app_
 // type, an app not listed here, or a malformed version is dropped (a build that sends an id gets 400 for it).
 // A build that sends `id` and `at` (schema version 2) is stored once per id under ev2/ (lib/app-events.mjs); builds from
@@ -65,7 +66,8 @@ export const APP_SLUGS = APP_SLUGS_ALL;
 export const APP_META_RE = new RegExp(`^(?:${APP_SLUGS.join("|")}):[A-Za-z0-9.-]{1,24}$`);
 export function appRecord(b, now = Date.now()) {
   if (!b || typeof b.m !== "string" || !APP_META_RE.test(b.m)) return null;
-  const allowed = b.m.startsWith("globepin:") ? b.t === "app_first_launch" || GLOBEPIN_EVENTS.includes(b.t) : APP_EVENTS.has(b.t);
+  const allowed = b.m.startsWith("globepin:") ? b.t === "app_first_launch" || GLOBEPIN_EVENTS.includes(b.t)
+    : APP_EVENTS.has(b.t) || (b.m.startsWith("moderntex:") && MODERNTEX_EVENTS.includes(b.t));
   if (!allowed) return null;
   return { type: b.t, meta: b.m, host: "app", path: "", ts: now };
 }

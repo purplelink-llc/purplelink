@@ -13,6 +13,7 @@ flagged `--definition-change`), which draws a dotted rule on every dashboard cha
 | 3 | File delivered | the download function, per file served: `byDayV2` from `<app>-download?stats=1` (one key per download; `public`, `buyer`, `people`) | HEAD, crawlers, Sparkle updates (`downloads:`), range continuations |
 | 4 | First launch (trial start) | `app_first_launch` from the app (`stats.appEvents`); from builds with ids, `tid` too (PR B) | test copies, the Setapp and App Store builds, version 0.0.0 |
 | 5 | Trial active | `app_active_day` on a later local day than the first launch (PR B) | |
+| 5a | First compile (ModernTex) | `app_first_compile`, joined to `app_first_launch` by `tid`; `app_sample_compile` apart | trials whose first launch was on a build without the count (an update counts the next compile, not the first) |
 | 6 | Checkout started | Stripe Checkout Session created (`checkout.mjs`); the click beacon `checkout_click` is intent, not a session | |
 | 7 | Purchase | the order record written by the Stripe webhook (`orders/order/<session id>`), net of refunds and disputes, excluding `test: true` and `free: true` | test mode, $0 orders |
 

@@ -135,6 +135,17 @@ test("app_active_day is accepted, stored once per id, and counted per app and da
   assert.equal(out.appEvents["modernpaper:app_active_day"], 1);
 });
 
+test("the two compile counts are ModernTex's only, and are counted per app and day", async () => {
+  const tid = "9f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b";
+  assert.equal((await post(ev({ t: "app_first_compile", m: "moderntex:3.6.0", id: "bf2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b", tid }))).status, 204);
+  assert.equal((await post(ev({ t: "app_sample_compile", m: "moderntex:3.6.0", id: "cf2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b", tid }))).status, 204);
+  assert.equal((await post(ev({ t: "app_first_compile", m: "modernpaper:1.4.0", id: "df2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b" }))).status, 400);
+  const out = await read();
+  assert.equal(out.appEvents["moderntex:app_first_compile"], 1);
+  assert.equal(out.appEvents["moderntex:app_sample_compile"], 1);
+  assert.equal(out.appEvents["modernpaper:app_first_compile"], undefined);
+});
+
 test("a tid on an old build's request (no id) is ignored and never stored", async () => {
   await post({ t: "app_first_launch", m: "modernpaper:1.2.0", h: "app", tid: "3f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b" });
   assert.equal(ev1()[0][1].tid, undefined);

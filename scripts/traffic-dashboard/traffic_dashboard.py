@@ -1027,7 +1027,9 @@ def fetch_buddy_github_total(repo: str = BUDDY_GH_REPO) -> int | None:
 
 
 # app_active_day (2026-12-22, site PR 1426): at most once per local calendar day while a trial is open
-APP_COUNT_EVENTS = ("app_first_launch", "app_trial_end", "app_locked", "app_buy_click", "app_trial_screen", "app_active_day")
+# app_first_compile, app_sample_compile (2026-12-30): ModernTex only, once each per trial
+APP_COUNT_EVENTS = ("app_first_launch", "app_trial_end", "app_locked", "app_buy_click", "app_trial_screen", "app_active_day",
+                    "app_first_compile", "app_sample_compile")
 
 
 def merge_app_events(history: dict, by_day, today: str | None = None, window_days: int = FETCH_DAYS) -> dict | None:
