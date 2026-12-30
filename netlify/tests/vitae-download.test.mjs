@@ -19,7 +19,11 @@ const store0 = (name) => ({
   getWithMetadata: async (k) => (stores.has(`${name}/${k}`) ? { data: stores.get(`${name}/${k}`), metadata: {} } : null),
 });
 let stuckStats = null;   // a test's replacement for the stats store
-const store = (name) => (name === "vitae-stats" && stuckStats) || store0(name);
+let statsBroken = false;
+const store = (name) => {
+  if (name === "vitae-stats" && statsBroken) throw new Error("no store");
+  return (name === "vitae-stats" && stuckStats) || store0(name);
+};
 const blobsModule = { getStore: store };
 try { mock.module("@netlify/blobs", { exports: blobsModule }); } catch { mock.module("@netlify/blobs", { namedExports: blobsModule }); }
 
@@ -230,4 +234,9 @@ test("stats: people by day beside the older counts, which survive a failed peopl
 test("the user agent is never stored", async () => {
   await download("203.0.113.7", SAFARI + " sentinel-ua");
   assert.ok(![...stores.entries()].some(([k, v]) => `${k} ${v}`.includes("sentinel-ua")));
+});
+
+test("a stats store that cannot be opened does not fail the download", async () => {
+  statsBroken = true;
+  try { assert.equal((await download("203.0.113.7")).status, 200); } finally { statsBroken = false; }
 });

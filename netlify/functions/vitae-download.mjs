@@ -153,7 +153,7 @@ async function serveStats() {
   return json(200, { downloads, byDay, updates, updatesByDay, peopleByDay });
 }
 
-/** Every record of one new-user download. Each write is caught on its own, so this never rejects. */
+/** Every record of one new-user download. Each write is caught on its own, so one failure does not stop the others. */
 async function recordDownload({ day, name, ip, ua, mac, counted, own }) {
   const attempt = async (what, write) => {
     try { await write(); } catch (err) { console.error(`vitae-download: ${what} not stored`, err?.message); }
@@ -233,7 +233,8 @@ async function handleRequest(request, context) {
   }
 
   // Counting runs after the answer is sent where the runtime offers it, so a slow store never delays a download.
-  const work = recordDownload({ day, name, ip, ua, mac, counted, own });
+  const work = recordDownload({ day, name, ip, ua, mac, counted, own })
+    .catch((err) => console.error("vitae-download: nothing recorded", err?.message));
   if (typeof context?.waitUntil === "function") context.waitUntil(work);
   else await work;
 
