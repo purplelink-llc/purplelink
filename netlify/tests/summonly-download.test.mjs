@@ -329,6 +329,26 @@ test("stats=1 reports updates, public and buyer downloads and the per-day series
   assert.equal((await call("stats=1")).status, 403, "still closed without the token");
 });
 
+const MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Safari/605.1.15";
+
+test("the people count: one per address a day, browsers on a Mac only, trial downloads only, and stats=1 reports it", async () => {
+  await call("download=1", { "user-agent": MAC_UA });
+  await call("download=1", { "user-agent": MAC_UA });
+  await call("download=1", { "user-agent": MAC_UA, "x-nf-client-connection-ip": "198.51.100.6" });
+  await call("download=1", { "user-agent": "curl/8.7.1", "x-nf-client-connection-ip": "198.51.100.7" });
+  await call(`session_id=${SESSION}&file=Summonly-1.1.0.dmg`, { "user-agent": MAC_UA, "x-nf-client-connection-ip": "198.51.100.8" });
+  const body = await (await call("stats=1", { "x-summonly-channel": TOKEN })).json();
+  assert.deepEqual(body.byDay[today()], { public: 4, buyer: 1, people: 2 });
+  assert.equal(body.byDayV2[today()].people, 2);
+  assert.equal(body.byDayV2[today()].public, 4);
+});
+
+test("a file that could not be served is not counted, for the update door too", async () => {
+  assert.equal((await call("update=Summonly-9.9.9.dmg", { "x-summonly-channel": TOKEN })).status, 404);
+  assert.equal((await call(`session_id=${SESSION}&file=Summonly-9.9.9.dmg`)).status, 404);
+  assert.equal([...stores.keys()].filter((k) => k.startsWith("summonly-stats/")).length, 0);
+});
+
 test("a failing stats store never breaks a download", async () => {
   const original = stores.set.bind(stores);
   stores.set = (k, v) => { if (String(k).startsWith("summonly-stats/")) throw new Error("store down"); return original(k, v); };

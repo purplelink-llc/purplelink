@@ -27,7 +27,7 @@
  */
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
-import { writeServedEvent, isRangeContinuation } from "../lib/download-counts.mjs";
+import { countServed, countUpdate, readStats } from "../lib/download-counts.mjs";
 import { latestReleasedDmg } from "../lib/release-pick.mjs";
 import { bundleHasPart } from "../lib/bundles.mjs";
 import { SESSION_EXPAND, withAddons } from "../lib/addons.mjs";
@@ -43,34 +43,6 @@ const PRODUCT_KEY = "panely";
 const SUITE_KEY = "app-suite";
 const DMG_NAME = /^Panely-\d+\.\d+\.\d+\.dmg$/;
 const TRIAL_DAILY_LIMIT = 20;
-
-/** Durable per-file download count, in the same Blobs-as-counter style already used
- *  for the trial rate limit below — a plain string integer, read-increment-write. */
-async function incrementDownloadCount(fileName) {
-  // Best effort: a stats-store fault must not stop an installed copy from updating.
-  try {
-    const stats = getStore(STATS_STORE);
-    const key = `downloads:${fileName}`;
-    const n = parseInt((await stats.get(key)) || "0", 10) || 0;
-    await stats.set(key, String(n + 1));
-  } catch { /* ignore */ }
-}
-
-/** Counts one served download for the dashboard: lifetime per file and kind ("public" is the trial download, "buyer" is a purchase
- *  download) and per UTC day. Best effort: counting must never slow or break a download. HEAD requests and crawlers are not counted. */
-async function countServed(request, kind, fileName) {
-  try {
-    if (request.method !== "GET" || /bot|crawl|spider|slurp|preview|monitor/i.test(request.headers.get("user-agent") || "") || isRangeContinuation(request)) return;
-    const stats = getStore(STATS_STORE);
-    const day = new Date().toISOString().slice(0, 10);
-    // One key per download (race-free), beside the read-increment-write counters below.
-    try { await writeServedEvent(stats, STATS_STORE, kind, fileName, day); } catch (err) { console.error(`${STATS_STORE}: download event key failed:`, err?.name, err?.message); }
-    for (const key of [`${kind}:${fileName}`, `day:${day}:${kind}`]) {
-      const n = parseInt((await stats.get(key)) || "0", 10) || 0;
-      await stats.set(key, String(n + 1));
-    }
-  } catch (err) { console.error(`${STATS_STORE}: download legacy counter failed:`, err?.name, err?.message); }
-}
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
@@ -196,8 +168,9 @@ async function handleRequest(request) {
     } catch (err) { console.error("rate limit store unavailable, serving the download:", err?.message); }
     const name = await latestDmgName(store);
     if (!name) return json(404, { error: "no_release", detail: "No download is available right now." });
-    await countServed(request, "public", name);
-    return streamBlob(store, name, "application/x-apple-diskimage", `attachment; filename="${name}"`);
+    const res = await streamBlob(store, name, "application/x-apple-diskimage", `attachment; filename="${name}"`);
+    if (res.ok) await countServed(STATS_STORE, request, "public", name, "panely-download");
+    return res;
   }
 
   // --- Update channel (Sparkle) -------------------------------------------------
@@ -215,29 +188,12 @@ async function handleRequest(request) {
       // Same shared secret as the update channel gates this too — it's read-only
       // and non-sensitive (just counts), but there's no reason to expose it wider
       // than the channel that already requires the token, e.g. to curl -H.
-      const stats = getStore(STATS_STORE);
-      const { blobs } = await stats.list({ prefix: "downloads:" });
-      const counts = {};
-      for (const b of blobs) counts[b.key.slice("downloads:".length)] = parseInt((await stats.get(b.key)) || "0", 10) || 0;
-      // Served downloads: lifetime per file by kind, and per UTC day. Requests handed the file, not confirmed completions.
-      const served = { public: {}, buyer: {} }, byDay = {};
-      for (const kind of ["public", "buyer"]) {
-        const { blobs: kb } = await stats.list({ prefix: `${kind}:` });
-        for (const b of kb) served[kind][b.key.slice(kind.length + 1)] = parseInt((await stats.get(b.key)) || "0", 10) || 0;
-      }
-      const { blobs: db } = await stats.list({ prefix: "day:" });
-      for (const b of db) {
-        const m = b.key.match(/^day:(\d{4}-\d{2}-\d{2}):(public|buyer)$/);
-        if (m) (byDay[m[1]] ||= { public: 0, buyer: 0 })[m[2]] = parseInt((await stats.get(b.key)) || "0", 10) || 0;
-      }
-      return json(200, { downloads: counts, public: served.public, buyer: served.buyer, byDay });
+      return json(200, await readStats(STATS_STORE));
     }
     if (!DMG_NAME.test(updateFile)) return json(400, { error: "bad_file" });
-    // Counted as a download the moment we decide to serve it — matching the trial
-    // counter above, this does not confirm the client received every byte, only
-    // that Sparkle asked for this exact file and was handed it.
-    await incrementDownloadCount(updateFile);
-    return streamBlob(store, updateFile, "application/x-apple-diskimage", `attachment; filename="${updateFile}"`);
+    const res = await streamBlob(store, updateFile, "application/x-apple-diskimage", `attachment; filename="${updateFile}"`);
+    if (res.ok) await countUpdate(STATS_STORE, request, updateFile, "panely-download");
+    return res;
   }
 
   // --- Purchase door (Stripe Checkout session as bearer token) --------------------
@@ -267,8 +223,9 @@ async function handleRequest(request) {
   }
   // A buyer may fetch any released version, not only the newest — an older Mac may need it.
   if (!DMG_NAME.test(fileKey)) return json(404, { error: "unknown_file" });
-  await countServed(request, "buyer", fileKey);
-  return streamBlob(store, fileKey, "application/x-apple-diskimage", `attachment; filename="${fileKey}"`);
+  const res = await streamBlob(store, fileKey, "application/x-apple-diskimage", `attachment; filename="${fileKey}"`);
+  if (res.ok) await countServed(STATS_STORE, request, "buyer", fileKey, "panely-download");
+  return res;
 }
 
 // The newest-release pick throws when the appcast cannot be read (netlify/lib/release-pick.mjs): without it a beta
