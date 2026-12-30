@@ -125,10 +125,11 @@ test("a Mac browser is one person a day however often it downloads; scripts and 
   await download("203.0.113.8");
   await download("203.0.113.9", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36");
   await download("203.0.113.10", "SomeFetcher/1.0");
+  await download("203.0.113.12", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1");
   await get({ "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.11", "sec-fetch-mode": "no-cors" });
   assert.equal(people(), 2);
-  assert.equal(stores.get(`vitae-stats/day:${day()}`), "6");   // the older series keeps its meaning
-  assert.deepEqual(events().map((e) => e.mac).sort(), [false, false, false, true, true, true]);
+  assert.equal(stores.get(`vitae-stats/day:${day()}`), "7");   // the older series keeps its meaning
+  assert.deepEqual(events().map((e) => e.mac).sort(), [false, false, false, false, true, true, true]);
 });
 
 test("our own Mac is never a person", async () => {

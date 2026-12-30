@@ -43,10 +43,12 @@ const DAY_KEY = /^day:(\d{4}-\d{2}-\d{2}):(public|buyer|people)$/;
 const AUTOMATED_UA = /bot|crawl|spider|slurp|preview|monitor|curl|wget|python|go-http|java\/|okhttp|headless|axios|node-fetch|undici|libwww|httpclient|scan|probe|lighthouse|https?:\/\//i;
 
 /** True when a served trial download looks like a person on a Mac: a browser user agent on macOS that names no
- *  automation, and, when the browser sends Fetch Metadata, a top-level navigation rather than a script's fetch. */
+ *  automation, and, when the browser sends Fetch Metadata, a top-level navigation rather than a script's fetch.
+ *  "Mac OS X" alone is not enough: iPhones say "like Mac OS X" (fixed 2026-12-30; phones were counted before). An iPad
+ *  asking for desktop pages says Macintosh and cannot be told apart. */
 export function looksLikeMacPerson(request) {
   const ua = request.headers.get("user-agent") || "";
-  if (!ua.startsWith("Mozilla/5.0") || !/Macintosh|Mac OS X/.test(ua) || AUTOMATED_UA.test(ua)) return false;
+  if (!ua.startsWith("Mozilla/5.0") || !ua.includes("(Macintosh;") || AUTOMATED_UA.test(ua)) return false;
   const mode = request.headers.get("sec-fetch-mode");
   return !mode || mode === "navigate";
 }
