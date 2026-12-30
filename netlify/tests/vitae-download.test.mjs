@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 const stores = new Map();
-const store = (name) => ({
+const store0 = (name) => ({
   get: async (k) => { const v = stores.get(`${name}/${k}`); return v === undefined ? null : v; },
   set: async (k, v) => { stores.set(`${name}/${k}`, v); },
   setJSON: async (k, v) => { stores.set(`${name}/${k}`, JSON.stringify(v)); },
@@ -18,6 +18,8 @@ const store = (name) => ({
   getMetadata: async (k) => (stores.has(`${name}/${k}`) ? {} : null),
   getWithMetadata: async (k) => (stores.has(`${name}/${k}`) ? { data: stores.get(`${name}/${k}`), metadata: {} } : null),
 });
+let stuckStats = null;   // a test's replacement for the stats store
+const store = (name) => (name === "vitae-stats" && stuckStats) || store0(name);
 const blobsModule = { getStore: store };
 try { mock.module("@netlify/blobs", { exports: blobsModule }); } catch { mock.module("@netlify/blobs", { namedExports: blobsModule }); }
 
@@ -26,6 +28,7 @@ globalThis.Netlify = { env: { get: (k) => env[k] } };
 
 const handler = (await import("../functions/vitae-download.mjs")).default;
 const { clientClass, isOwnIp, visitorId } = await import("../lib/visitor.mjs");
+const { isRangeContinuation, looksLikeMacPerson } = await import("../lib/download-counts.mjs");
 
 const SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 const day = () => new Date().toISOString().slice(0, 10);
@@ -115,44 +118,116 @@ test("helpers: class buckets, own-IP edge cases and the hash", () => {
   assert.equal(visitorId("2026-10-25", "203.0.113.7").length, 16);
 });
 
-const people = () => [...stores.keys()].filter((k) => k.startsWith(`vitae-stats/dlp/vitae-stats/${day()}/`)).length;
-const get = (headers, query = "") =>
-  handler(new Request(`https://purplelink.llc/.netlify/functions/vitae-download${query}`, { headers }));
+// --- People on a Mac (2026-12-30) ---
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
+const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
+const URL_ = "https://purplelink.llc/.netlify/functions/vitae-download";
+const get = (headers, query = "", context) => handler(new Request(URL_ + query, { headers }), context);
+const marker = (d, ip) => `vitae-stats/dlp/vitae-stats/${d}/${createHash("sha256").update(`vitae-stats|${d}|${ip}`).digest("hex").slice(0, 16)}`;
+const markers = () => [...stores.keys()].filter((k) => k.startsWith("vitae-stats/dlp/")).sort();
+
+test("looksLikeMacPerson and isRangeContinuation, case by case", () => {
+  const req = (h) => new Request(URL_, { headers: h });
+  const chrome = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+  const firefox = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0";
+  for (const [ua, mode, want] of [
+    [SAFARI, null, true], [chrome, "navigate", true], [firefox, "navigate", true],
+    [chrome, "cors", false], [chrome, "no-cors", false], [chrome, "same-origin", false],
+    [IPHONE, null, false], [IPHONE, "navigate", false], [WINDOWS, "navigate", false],
+    [chrome.replace("Chrome/", "HeadlessChrome/"), null, false], ["curl/8.7.1", null, false], ["", null, false],
+  ]) assert.equal(looksLikeMacPerson(req({ "user-agent": ua, ...(mode ? { "sec-fetch-mode": mode } : {}) })), want, `${ua} ${mode}`);
+  for (const [range, want] of [["bytes=1000-", true], ["Bytes=1000-2000", true], ["bytes=0-", false], ["bytes=0-99", false], [null, false]])
+    assert.equal(isRangeContinuation(req(range ? { range } : {})), want, String(range));
+});
 
 test("a Mac browser is one person a day however often it downloads; scripts and other systems are not people", async () => {
   await download("203.0.113.7");
   await download("203.0.113.7");
   await download("203.0.113.8");
-  await download("203.0.113.9", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36");
+  await download("203.0.113.9", WINDOWS);
   await download("203.0.113.10", "SomeFetcher/1.0");
-  await download("203.0.113.12", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1");
-  await get({ "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.11", "sec-fetch-mode": "no-cors" });
-  assert.equal(people(), 2);
-  assert.equal(stores.get(`vitae-stats/day:${day()}`), "7");   // the older series keeps its meaning
-  assert.deepEqual(events().map((e) => e.mac).sort(), [false, false, false, false, true, true, true]);
+  await download("203.0.113.12", IPHONE);
+  await download("203.0.113.13", "Googlebot/2.1 (Macintosh; +http://www.google.com/bot.html)");
+  assert.deepEqual(markers(), [marker(day(), "203.0.113.7"), marker(day(), "203.0.113.8")].sort());
+  assert.equal(stores.get(`vitae-stats/day:${day()}`), "6");   // the older series still counts every non-crawler client
+  const byVid = Object.fromEntries(events().map((e) => [e.vid, e.mac]));
+  const want = { "203.0.113.7": true, "203.0.113.8": true, "203.0.113.9": false, "203.0.113.10": false, "203.0.113.12": false, "203.0.113.13": false };
+  for (const [ip, mac] of Object.entries(want)) assert.equal(byVid[visitorId(day(), ip)], mac, ip);
 });
 
-test("our own Mac is never a person", async () => {
+test("the same address counts again on the next UTC day", async () => {
+  mock.timers.enable({ apis: ["Date"], now: Date.UTC(2027, 0, 5, 23, 59, 58) });
+  try {
+    await download("203.0.113.7");
+    await download("203.0.113.7");
+    mock.timers.setTime(Date.UTC(2027, 0, 6, 0, 0, 1));
+    await download("203.0.113.7");
+  } finally { mock.timers.reset(); }
+  assert.deepEqual(markers(), [marker("2027-01-05", "203.0.113.7"), marker("2027-01-06", "203.0.113.7")].sort());
+});
+
+test("our own Mac, an unknown address, HEAD and an update leave no person", async () => {
   env.PURPLELINK_OWN_IPS = "192.0.2.10";
   await download("192.0.2.10");
-  assert.equal(people(), 0);
-});
-
-test("a resumed download is served but not counted again; a range from byte 0 counts", async () => {
-  const h = { "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" };
-  assert.equal((await get({ ...h, range: "bytes=1000-" })).status, 200);
   assert.equal(stores.get(`vitae-stats/day:${day()}`), undefined);
-  assert.equal(people(), 0);
-  await get({ ...h, range: "bytes=0-" });
+  await get({ "user-agent": SAFARI });   // no address header
   assert.equal(stores.get(`vitae-stats/day:${day()}`), "1");
-  assert.equal(people(), 1);
+  await get({ "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" }, "?update=Vitae-1.8.2.dmg");
+  await handler(new Request(URL_, { method: "HEAD", headers: { "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" } }));
+  assert.deepEqual(markers(), []);
 });
 
-test("stats return people by day beside the unchanged day counts", async () => {
+test("a download and its resumed parts count once", async () => {
+  const h = { "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" };
+  for (const range of ["bytes=0-", "bytes=1000-", "Bytes=5000-"]) {
+    const res = await get({ ...h, range });
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), "dmg");
+  }
+  assert.equal(stores.get(`vitae-stats/day:${day()}`), "1");
+  assert.equal(stores.get("vitae-stats/downloads:Vitae-1.8.2.dmg"), "1");
+  assert.deepEqual(events().map((e) => e.counted).sort(), [false, false, true]);
+  assert.equal(markers().length, 1);
+});
+
+test("a store that never answers does not hold up the download", async () => {
+  const pending = [];
+  stuckStats = { ...store0("vitae-stats"), get: () => new Promise(() => {}), set: () => new Promise(() => {}), setJSON: () => new Promise(() => {}) };
+  try {
+    const res = await get({ "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" }, "", { waitUntil: (p) => pending.push(p) });
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), "dmg");
+    assert.equal(pending.length, 1);
+  } finally { stuckStats = null; }
+});
+
+test("one failing write does not stop the others", async () => {
+  const good = store0("vitae-stats");
+  stuckStats = { ...good, set: async (k, v) => { if (k.startsWith("downloads:")) throw new Error("down"); return good.set(k, v); } };
+  try { assert.equal((await download("203.0.113.7")).status, 200); } finally { stuckStats = null; }
+  assert.equal(stores.get(`vitae-stats/day:${day()}`), "1");
+  assert.equal(markers().length, 1);
+  assert.equal(events().length, 1);
+});
+
+test("stats: people by day beside the older counts, which survive a failed people list", async () => {
   env.VITAE_STATS_TOKEN = "tok";
   await download("203.0.113.7");
-  stores.set("vitae-stats/dlp/vitae-stats/2026-12-29/aa", "1");
-  stores.set("vitae-stats/dlp/vitae-stats/2026-12-29/bb", "1");
-  const s = await (await get({ "x-vitae-stats": "tok" }, "?stats=1")).json();
-  assert.deepEqual(s.peopleByDay, { "2026-12-29": 2, [day()]: 1 });
+  stores.set("vitae-stats/dlp/vitae-stats/2026-01-01/aa", "1");
+  stores.set("vitae-stats/dlp/vitae-stats/2026-01-01/bb", "1");
+  const good = store0("vitae-stats");
+  const list = async ({ prefix }) => ({ blobs: (await good.list()).blobs.filter((b) => b.key.startsWith(prefix)) });
+  const read = async () => (await get({ "x-vitae-stats": "tok" }, "?stats=1")).json();
+  const older = { downloads: { "Vitae-1.8.2.dmg": 1 }, byDay: { [day()]: 1 }, updates: {}, updatesByDay: {} };
+  try {
+    stuckStats = { ...good, list };
+    assert.deepEqual(await read(), { ...older, peopleByDay: { "2026-01-01": 2, [day()]: 1 } });
+    stuckStats = { ...good, list: async (o) => { if (o.prefix.startsWith("dlp/")) throw new Error("down"); return list(o); } };
+    assert.deepEqual(await read(), { ...older, peopleByDay: null });
+  } finally { stuckStats = null; }
+});
+
+test("the user agent is never stored", async () => {
+  await download("203.0.113.7", SAFARI + " sentinel-ua");
+  assert.ok(![...stores.entries()].some(([k, v]) => `${k} ${v}`.includes("sentinel-ua")));
 });

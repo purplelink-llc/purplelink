@@ -60,7 +60,7 @@ async function bump(stats, key) {
 
 /** True for a continuation of a download already counted: a Range request that does not start at byte 0. */
 export function isRangeContinuation(request) {
-  const m = /^bytes=(\d+)-/.exec(request.headers.get("range") || "");
+  const m = /^bytes=(\d+)-/i.exec(request.headers.get("range") || "");
   return !!m && parseInt(m[1], 10) > 0;
 }
 

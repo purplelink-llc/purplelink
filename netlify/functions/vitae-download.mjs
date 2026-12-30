@@ -34,11 +34,12 @@
  *   { ts, file, vid, cls, mac, counted, own }
  * vid is the same daily visitor hash track.mjs puts on beacon events, so a download
  * can be joined to that day's page views; cls is "browser", "crawler" or "other"
- * (the user agent itself is not stored); mac is whether the request looks like a person's browser on a Mac.
+ * (the user agent itself is not stored); mac is whether the request looks like a
+ * person's browser on a Mac, whatever counted and own say.
  * Update downloads write no event.
  *
  * People (2026-12-30): a counted request with mac true also marks one dlp/vitae-stats/<day>/<hash> key per address and
- * day, the same rule every paid app uses (lib/download-counts.mjs). `day:` counts any non-crawler client, scripts and
+ * UTC day, the same rule every paid app uses (lib/download-counts.mjs). `day:` counts any non-crawler client, scripts and
  * other systems included, so compare Vitae with another app by people, never by `day:`. A resumed download (Range past
  * byte 0) is served but not counted again.
  */
@@ -134,19 +135,42 @@ async function serveStats() {
     const { blobs } = await stats.list({ prefix });
     for (const b of blobs) out[b.key.slice(prefix.length)] = parseInt((await stats.get(b.key)) || "0", 10) || 0;
   }
-  // One key per person-looking address and day; a day is absent before 2026-12-30, when this began, not zero.
-  const peopleByDay = {};
+  // One key per person-looking address and UTC day. Nothing was counted before 2026-12-30; a later day that is absent had
+  // none. null means the list could not be read, which must not hide the older counts.
+  let peopleByDay = {};
   const prefix = `dlp/${STATS_STORE}/`;
-  const { blobs } = await stats.list({ prefix });
-  for (const b of blobs) {
-    if (!b.key.startsWith(prefix)) continue;
-    const day = b.key.slice(prefix.length).split("/")[0];
-    peopleByDay[day] = (peopleByDay[day] || 0) + 1;
+  try {
+    const { blobs } = await stats.list({ prefix });
+    for (const b of blobs) {
+      if (!b.key.startsWith(prefix)) continue;
+      const day = b.key.slice(prefix.length).split("/")[0];
+      peopleByDay[day] = (peopleByDay[day] || 0) + 1;
+    }
+  } catch (err) {
+    console.error("vitae-download: people list unavailable", err?.message);
+    peopleByDay = null;
   }
   return json(200, { downloads, byDay, updates, updatesByDay, peopleByDay });
 }
 
-async function handleRequest(request) {
+/** Every record of one new-user download. Each write is caught on its own, so this never rejects. */
+async function recordDownload({ day, name, ip, ua, mac, counted, own }) {
+  const attempt = async (what, write) => {
+    try { await write(); } catch (err) { console.error(`vitae-download: ${what} not stored`, err?.message); }
+  };
+  const stats = getStore(STATS_STORE);
+  const ts = Date.now();
+  await Promise.all([
+    counted && attempt("file count", () => bump(stats, `downloads:${name}`)),
+    counted && attempt("day count", () => bump(stats, `day:${day}`)),
+    counted && mac && ip !== "unknown" && attempt("people marker", () => writePeopleMarker(stats, STATS_STORE, day, ip)),
+    attempt("event", () => stats.setJSON(`ev:${day}:${ts}-${randomUUID().slice(0, 8)}`, {
+      ts, file: name, vid: ip === "unknown" ? "" : visitorId(day, ip), cls: clientClass(ua), mac, counted, own,
+    })),
+  ]);
+}
+
+async function handleRequest(request, context) {
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method_not_allowed" });
   const url = new URL(request.url);
 
@@ -208,35 +232,19 @@ async function handleRequest(request) {
     } catch (err) { console.error("rate limit store unavailable, serving the download:", err?.message); }
   }
 
-  const stats = getStore(STATS_STORE);
-  if (counted) {
-    try {
-      await bump(stats, `downloads:${name}`);
-      await bump(stats, `day:${day}`);
-    } catch (err) { console.error("download count failed, serving the download:", err?.message); }
-    if (mac && ip !== "unknown") {
-      try { await writePeopleMarker(stats, STATS_STORE, day, ip); }
-      catch (err) { console.error("people marker failed, serving the download:", err?.message); }
-    }
-  }
-  try {
-    const ts = Date.now();
-    await stats.setJSON(`ev:${day}:${ts}-${randomUUID().slice(0, 8)}`, {
-      ts, file: name, vid: ip === "unknown" ? "" : visitorId(day, ip), cls: clientClass(ua), mac, counted, own,
-    });
-  } catch (err) {
-    // The event is for analysis only; never fail a download over it.
-    console.error("vitae-download: event not stored", err?.message);
-  }
+  // Counting runs after the answer is sent where the runtime offers it, so a slow store never delays a download.
+  const work = recordDownload({ day, name, ip, ua, mac, counted, own });
+  if (typeof context?.waitUntil === "function") context.waitUntil(work);
+  else await work;
 
   return streamBlob(store, name);
 }
 
 // The newest-release pick throws when the appcast cannot be read (netlify/lib/release-pick.mjs): without it a beta
 // could go out as the release. Answer "try again" rather than crash or serve the beta.
-export default async function handler(request) {
+export default async function handler(request, context) {
   try {
-    return await handleRequest(request);
+    return await handleRequest(request, context);
   } catch (err) {
     if (err?.message !== "appcast_unreadable") throw err;
     const res = json(503, { error: "temporarily_unavailable", detail: "The download is briefly unavailable. Try again in a minute." });
