@@ -11,9 +11,16 @@ from pathlib import Path
 SITE = Path(__file__).resolve().parent.parent / "site"
 
 
-RATE_PAGES = ("vitae/index.html", "guides/best-academic-record-tracking-software/index.html",
-              "guides/track-academic-cv-tenure-case/index.html", "changelog/index.html")
-SPLIT = re.compile(r"about 200 (?:have a published|of them(?:, an estimate| published))|published for about 200 of them, an estimate", re.I)
+# The whole approved sentence on each page that gives the size of the rates list. Exact text, because a looser pattern let a
+# reversed claim through ("about 200 estimates, the rest published").
+SPLIT = "about 13,700 journals and conferences (published for about 200 of them, an estimate from the venue's ranking for the rest)"
+RATE_CLAIMS = {
+    "vitae/index.html": "Pick target venues from a list of about 13,700 journals and conferences. About 200 have a published acceptance rate; "
+                        "the rest show an estimate from the venue's CORE rank or Scimago quartile, marked as an estimate.",
+    "guides/best-academic-record-tracking-software/index.html": f"it shows an acceptance rate for {SPLIT}",
+    "guides/track-academic-cv-tenure-case/index.html": f"it shows an acceptance rate for {SPLIT}",
+    "changelog/index.html": "search about 13,700 venue acceptance rates, about 200 of them published and the rest estimates, by name or abbreviation.",
+}
 
 
 def plain(fragment: str) -> str:
@@ -44,7 +51,7 @@ def test_both_copies_of_the_data_answer_list_everything_the_app_contacts():
 
 def test_both_copies_of_the_ads_answer_describe_the_counts_and_the_card_link():
     for t in faq_answers()["Does Vitae show ads?"]:
-        for part in ("Only the download from this page sends them, and only until you buy it", "at most one a day each for opening it during the trial",
+        for part in ("Only the copy downloaded from Purplelink sends them, and only until you buy it", "at most one a day each for opening it during the trial",
                      "The link it opens carries a tag"):
             assert part in t, part
         assert "no click reporting" not in t
@@ -61,29 +68,42 @@ def test_privacy_page_does_not_contradict_its_own_trial_count_section():
     assert "The app contacts purplelink.llc for two things" not in t
     assert "Vitae license key from a purchase or an older" not in t   # a one-time key is never checked with the server
     assert "the only thing we keep" not in t.lower()
-    assert "Apart from the trial counts, which only the download from this site sends, the app contacts purplelink.llc" in t
 
 
-def rate_claim_is_right(t: str) -> bool:
-    """Every mention of the 13,700 venues says about 200 are published and the rest estimates, that way round."""
-    found = [t[m.start():m.start() + 220] for m in re.finditer("13,700", t)]
-    return bool(found) and all(SPLIT.search(f) and re.search("estimate", f) and not re.search(r"200 (?:of them )?(?:are |have an )?estimate", f) for f in found)
+def rate_claim_is_right(page: str, t: str) -> bool:
+    """The page holds its approved sentence, and mentions the 13,700 venues nowhere else."""
+    claim = RATE_CLAIMS[page]
+    return claim in t and "13,700" not in t.replace(claim, "")
 
 
 def test_acceptance_rates_are_not_all_called_published():
-    for page in RATE_PAGES:
-        assert rate_claim_is_right(text(page)), page
+    for page in RATE_CLAIMS:
+        assert rate_claim_is_right(page, text(page)), page
     for page in SITE.rglob("*.html"):                  # attributes and structured data included
         assert "published acceptance rates for about 13,700" not in page.read_text(encoding="utf-8"), page
 
 
-def test_the_rate_check_refuses_the_old_claim_and_a_reversed_one():
-    assert not rate_claim_is_right("published acceptance rates for about 13,700 journals and conferences")
-    assert not rate_claim_is_right("a rate for about 13,700 journals (about 200 estimates, and the rest published)")
-    assert not rate_claim_is_right("a rate for about 13,700 journals (about 200 of them estimates, the rest published)")
+def test_the_rate_check_refuses_the_old_claim_and_reversed_ones():
+    for page, claim in RATE_CLAIMS.items():
+        assert rate_claim_is_right(page, claim)
+        for wrong in ("published acceptance rates for about 13,700 journals and conferences",
+                      "a rate for about 13,700 journals (about 200 estimates, and the rest published)",
+                      "About 13,700 venues. About 200 have a published estimate. The rest have published rates.",
+                      "About 13,700 venues (estimates for about 200 of them, an estimate for each of these, the rest published)."):
+            assert not rate_claim_is_right(page, wrong), wrong
+            assert not rate_claim_is_right(page, f"{claim} {wrong}"), wrong
+
+
+def test_privacy_page_says_which_copy_makes_which_request():
+    t = text("privacy/index.html")
+    for part in ("Every copy fetches, at most once a day and unless you hide the card",
+                 "The copy downloaded from this site also checks once a day for a newer version",
+                 "The Mac App Store copy does none of these three; the App Store updates it."):
+        assert part in t, part
 
 
 def test_the_software_guide_describes_the_trial_and_purchase_not_the_retired_tiers():
     t = text("guides/best-academic-record-tracking-software/index.html")
     for old in ("is a Plus feature", "ORCID check are Plus", "the free tier is the whole record", "version 1.14.0"):
         assert old not in t, old
+    assert "If you used Vitae before version 1.16.0 (December 19, 2026), what was free for you stays free." in t
