@@ -209,7 +209,7 @@
   window.plAttribution = function () {
     return { ft: channel(), fc: contentTag(), rdt: rdtClick || "" };
   };
-  var FUNNEL = /^(checkout_click|download|send_to_mac|trial_download|ov_trial_download|lg_trial_download|kf_trial_download|tf_trial_download|pn_trial_download|sm_trial_download|nee_trial_download|lenses_trial_download|lcb_trial_download|mp_trial_download|guide_mtx_trial|ball_lab_play|ball_lab_share|ball_lab_games|ball_lab_follow)$/;
+  var FUNNEL = /^(checkout_click|download|send_to_mac|trial_download|ov_trial_download|lg_trial_download|kf_trial_download|tf_trial_download|pn_trial_download|sm_trial_download|vt_trial_download|nee_trial_download|lenses_trial_download|lcb_trial_download|mp_trial_download|guide_mtx_trial|ball_lab_play|ball_lab_share|ball_lab_games|ball_lab_follow)$/;
 
   // The first beacon of a page is a fetch the page waits on: the server answers whether to show the consent prompt and, when a
   // cookie is allowed, sets it on THAT response, so the first event already carries it. Later beacons wait for that answer
@@ -467,6 +467,13 @@
   // The ModernTex trial is a plain download link, not a fetch, so the wrapper
   // above never sees it. Count the click: trial downloads against later
   // checkout_click/sales is the whole funnel the trial exists to measure.
+  // The path a link leads to on this site, without a trailing slash; "" for another site or an address that cannot be read.
+  function ownPath(a) {
+    try {
+      var u = new URL(a.getAttribute("href"), location.href);
+      return u.origin === location.origin ? u.pathname.replace(/\/$/, "") : "";
+    } catch (e) { return ""; }
+  }
   document.addEventListener("click", function (ev) {
     try {
       var a = ev.target && ev.target.closest && ev.target.closest("a[href]");
@@ -503,6 +510,10 @@
       }
       if (a && /summonly-download\?(download|trial)=1/.test(a.getAttribute("href"))) {
         window.plTrack("sm_trial_download", "summonly" + nm);
+      }
+      // Vitae's link is a path on this site, /vitae/download, not a function address with ?trial=1.
+      if (a && ownPath(a) === "/vitae/download") {
+        window.plTrack("vt_trial_download", "vitae" + nm);
       }
       if (a && a.getAttribute("href").indexOf("nee-download?trial=1") !== -1) {
         window.plTrack("nee_trial_download", "nee" + nm);

@@ -160,3 +160,53 @@ def test_server_download_table_keeps_updates_apart(capsys):
     assert "Keyfeel" in out and "trial   3 last 7 days (3 all time)" in out and "in-app updates 50 all time" in out
     td.print_server_download_counts({})
     assert capsys.readouterr().out == ""
+
+
+def test_vitae_is_compared_with_the_other_apps_by_clicks_not_files_served(capsys, monkeypatch):
+    """Until 2026-12-30 its row held files served, a broader count than the clicks shown for every other app."""
+    assert td.SITE_DOWNLOAD_METRICS["vitae"] == "vtTrialDownloads"
+    assert all(m.endswith("rialDownloads") for m in td.SITE_DOWNLOAD_METRICS.values())
+    def day(vt, **more):
+        return {"vtTrialDownloads": vt, "vitaeDownloads": 50, "smTrialDownloads": 2, **more}
+    by_day = {f"2026-12-{d}": {"smTrialDownloads": 0} for d in range(24, 30)}      # Vitae had no counter yet
+    by_day |= {"2026-12-30": day(9), "2026-12-31": day(0), "2027-01-01": day(1)}   # 12-30 is before the first whole day
+    h = {"sites": {"purplelink": {"byDay": by_day}}}
+
+    def rows(today):
+        return {r["app"]: r for r in td.downloads_all_sources(h, today)}
+    first = rows(dt.date(2026, 12, 31))      # the week before the counter: not measured, which is not zero
+    assert first["Vitae"]["site7"] is None and first["Vitae"]["siteDays"] == 0
+    zero = rows(dt.date(2027, 1, 1))         # one collected day with no click is a real zero
+    assert zero["Vitae"]["site7"] == 0 and zero["Vitae"]["siteDays"] == 1
+    part = rows(dt.date(2027, 1, 2))
+    assert part["Vitae"]["site7"] == 1 and part["Vitae"]["siteDays"] == 2 and part["Vitae"]["siteFrom"] == "2026-12-31"
+    assert part["Summonly"]["site7"] == 6 and not {"siteFrom", "siteDays"} & set(part["Summonly"])
+
+    for d in ("2027-01-02", "2027-01-03", "2027-01-04", "2027-01-06"):
+        by_day[d] = day(0)
+    gap = rows(dt.date(2027, 1, 7))          # 01-05 was never collected: the week is not whole
+    assert gap["Vitae"]["site7"] == 1 and gap["Vitae"]["siteDays"] == gap["Summonly"]["siteDays"] == 6     # an outage shows on every app
+    by_day["2027-01-05"] = {"smTrialDownloads": 2}      # collected without this counter: still not measured
+    only = rows(dt.date(2027, 1, 7))
+    assert only["Vitae"]["siteDays"] == 6 and "siteDays" not in only["Summonly"]
+    by_day["2027-01-05"] = day(0)
+    assert rows(dt.date(2027, 1, 7))["Vitae"]["site7"] == 1 and not {"siteFrom", "siteDays"} & set(rows(dt.date(2027, 1, 7))["Vitae"])
+    by_day["2027-01-01"] = day(0)
+    assert rows(dt.date(2027, 1, 7))["Vitae"]["site7"] == 0 and "siteDays" not in rows(dt.date(2027, 1, 7))["Vitae"]   # seven real zeros
+
+    def printed(r):
+        monkeypatch.setattr(td, "downloads_all_sources", lambda _h: [r["Vitae"], r["Summonly"]])
+        td.print_downloads_all_sources(h)
+        monkeypatch.undo()
+        return [ln.strip() for ln in capsys.readouterr().out.splitlines() if ln.strip().startswith(("Vitae", "Summonly", "Mac apps"))]
+    vitae, summonly, total = printed(part)
+    assert vitae.endswith("our site   1 (2 of 7 days measured; clicks counted from 2026-12-31)") and summonly.endswith("our site   6")
+    assert "7 from our site, 0 from MacUpdate (where readings allow; Vitae measured on 2 of 7 days)" in total
+    vitae, _summonly, total = printed(first)
+    assert vitae.endswith("our site n/a (0 of 7 days measured; clicks counted from 2026-12-31)") and "Vitae measured on 0 of 7 days" in total
+    _v, summonly, total = printed(gap)
+    assert summonly.endswith("(6 of 7 days measured)") and "; every app measured on 6 of 7 days)" in total
+    by_day.clear()
+    vitae, summonly, total = printed(rows(dt.date(2027, 1, 7)))     # no archive at all: nothing is a zero, the total included
+    assert "our site n/a (0 of 7 days measured" in vitae and "our site n/a (0 of 7 days measured)" in summonly
+    assert "Mac apps incl. Vitae: n/a from our site" in total

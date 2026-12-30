@@ -72,6 +72,8 @@ METRIC_START_OVERRIDES = {
     # 2026-10-31 evening build; wallpaper-download.mjs started counting then.
     ("purplelink", "wallpaperDownloads"): "2026-10-31",
     ("purplelink", "wallpaperSignups"): "2026-10-31",
+    # Vitae's download link had no click event until the 2026-12-30 evening build; stats.mjs fills earlier days with zeros.
+    ("purplelink", "vtTrialDownloads"): "2026-12-31",
 }
 
 # The wallpaper test's stop rule (log_change 03653cc186): fewer than WALLPAPER_STOP_MIN downloads in the
@@ -227,7 +229,8 @@ SITES = [
                         ("mpTrialDownloads", "ModernPaper trial downloads"),
                         ("pnTrialDownloads", "Panely trial downloads"),
                         ("smTrialDownloads", "Summonly trial downloads"),
-                        ("vitaeDownloads", "Vitae downloads"),
+                        ("vtTrialDownloads", "Vitae trial downloads"),
+                        ("vitaeDownloads", "Vitae files served"),
                         ("wallpaperDownloads", "wallpaper downloads"),
                         ("wallpaperSignups", "wallpaper-list signups"),
                         ("checkoutClicks", "checkout clicks")],
@@ -1115,7 +1118,10 @@ def buddy_github_summary(entry: dict | None, today: dt.date | None = None) -> di
 # Our own download counters per app (beacon trial clicks per day), for the all-sources view.
 SITE_DOWNLOAD_METRICS = {"moderntex": "trialDownloads", "outbound-veil": "ovTrialDownloads", "legroom": "lgTrialDownloads",
                          "keyfeel": "kfTrialDownloads", "tapefolio": "tfTrialDownloads", "lenscrib": "lcbTrialDownloads", "nee": "neeTrialDownloads", "lenses": "lensesTrialDownloads", "modernpaper": "mpTrialDownloads", "panely": "pnTrialDownloads",
-                         "summonly": "smTrialDownloads", "vitae": "vitaeDownloads"}
+                         "summonly": "smTrialDownloads", "vitae": "vtTrialDownloads"}
+# First whole UTC day a click counter was live, where that is recent enough to matter. Vitae had no click event before, so its
+# row held the server's count of files handed out. That count is broader (scripts, link checkers), so it did not compare.
+SITE_DOWNLOAD_STARTS = {"vtTrialDownloads": METRIC_START_OVERRIDES[("purplelink", "vtTrialDownloads")]}
 APP_LABELS = {"moderntex": "ModernTex", "outbound-veil": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel",
               "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "vitae": "Vitae",
               "modernpaper": "ModernPaper", "barroom": "Barroom"}
@@ -1133,9 +1139,14 @@ def downloads_all_sources(history: dict, today: dt.date | None = None) -> list[d
     mu =history.get("macupdate") or {}
     rows = []
     for key, metric in SITE_DOWNLOAD_METRICS.items():
-        site7 = sum(int((by_day.get(d) or {}).get(metric, 0) or 0) for d in last7)
+        start = SITE_DOWNLOAD_STARTS.get(metric)
+        # A collected day holds an explicit 0 for every metric, so a day without this one was not measured.
+        counted = [d for d in last7 if (not start or d >= start) and (by_day.get(d) or {}).get(metric) is not None]
+        site7 = sum(int(by_day[d][metric]) for d in counted) if counted else None   # None: no day measured
         m = macupdate_summary(mu.get(key), today)
-        rows.append({"app": APP_LABELS[key], "site7": site7, "mu": m})
+        rows.append({"app": APP_LABELS[key], "site7": site7, "mu": m,
+                     **({"siteDays": len(counted)} if len(counted) < len(last7) else {}),
+                     **({"siteFrom": start} if start and start > last7[-1] else {})})
     asd = (history.get("appstore") or {}).get("days") or {}
     if asd:
         rows.append({"app": "GlobePin (App Store)", "site7": None, "mu": None,
@@ -1191,8 +1202,10 @@ def print_downloads_all_sources(history: dict) -> None:
             print(f"   {r['app']:<22} GitHub release downloads {figure} ({r['note']})")
             continue
         m = r["mu"]
-        tot_site += r["site7"]
-        line = f"   {r['app']:<22} our site {r['site7']:>3}"
+        tot_site += r["site7"] or 0
+        line = f"   {r['app']:<22} our site {'n/a' if r['site7'] is None else r['site7']:>3}"
+        if "siteDays" in r:
+            line += f" ({r['siteDays']} of 7 days measured" + (f"; clicks counted from {r['siteFrom']})" if r.get("siteFrom") else ")")
         if m:
             if m["week"] is not None:
                 tot_mu += m["week"]
@@ -1206,7 +1219,15 @@ def print_downloads_all_sources(history: dict) -> None:
             if m.get("version"):
                 line += f", listing shows {m['version']}" + (f" at ${m['price']:.2f}" if m.get("price") is not None else "")
         print(line)
-    print(f"   Mac apps incl. Vitae: {tot_site} from our site, {tot_mu} from MacUpdate (where readings allow)")
+    ours = [r for r in rows if "store7" not in r and "gh" not in r]
+    if all(r["site7"] is None for r in ours):
+        tot_site = "n/a"
+    by_cover: dict[int, list[str]] = {}
+    for r in ours:
+        if "siteDays" in r:
+            by_cover.setdefault(r["siteDays"], []).append(r["app"])
+    part = "".join(f"; {'every app' if len(apps) == len(ours) else ', '.join(apps)} measured on {n} of 7 days" for n, apps in by_cover.items())
+    print(f"   Mac apps incl. Vitae: {tot_site} from our site, {tot_mu} from MacUpdate (where readings allow{part})")
 
 
 def sparkle_observations(hist: dict | None) -> list[str]:
