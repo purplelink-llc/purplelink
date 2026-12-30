@@ -128,7 +128,7 @@ test("a damaged day summary is counted again from the keys and not called compac
   const now = Date.UTC(2027, 0, 5, 12);
   const s = (o) => JSON.stringify({ day: "2027-01-02", public: 5, buyer: 0, people: 2, files: { public: { "X.dmg": 5 }, buyer: {} }, ...o });
   for (const bad of ["{}", "not json", "null", s({ public: -1 }), s({ files: undefined }), s({ public: 0, people: 0 }), s({ day: "2027-01-01" }),
-    s({ files: { public: { "X.dmg": 2.5, "Y.dmg": 2.5 }, buyer: {} } }), s({ people: "2" }),
+    s({ files: { public: { "X.dmg": 2.5, "Y.dmg": 2.5 }, buyer: {} } }), s({ people: "2" }), s({ public: { toString: 1, valueOf: 1 } }), s({ buyer: null }), "[]", "5",
     s({ public: 0, people: 7, files: { public: {}, buyer: {} } }), s({ public: 0, people: 0, files: { public: {}, buyer: {} } })]) {
     stores.clear();
     stores.set("x-stats/dl/x-stats/2027-01-02/public/X.dmg/1-a", "1");
