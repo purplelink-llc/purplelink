@@ -63,8 +63,8 @@ async function bump(stats, key) {
 export function isRangeContinuation(request) {
   const m = /^bytes=(\d+)-(\d*)$/i.exec(request.headers.get("range") || "");
   if (!m) return false;
-  const start = parseInt(m[1], 10);
-  return start > 0 && (m[2] === "" || parseInt(m[2], 10) >= start);
+  const start = BigInt(m[1]);   // BigInt: a Number rounds positions past 2^53
+  return start > 0n && (m[2] === "" || BigInt(m[2]) >= start);
 }
 
 const SAFE_PART = /[^A-Za-z0-9._-]/g;

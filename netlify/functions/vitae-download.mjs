@@ -57,7 +57,6 @@ const FILE_STORE = "vitae-files";
 const STATS_STORE = "vitae-stats";
 const DMG_NAME = /^Vitae-\d+\.\d+(\.\d+)?\.dmg$/;
 const DAILY_LIMIT = 20;
-const RECORD_MS = 1000;        // longest a download waits for its own counters
 const PEOPLE_LIST_MS = 5000;   // longest the stats reply waits for the people list
 
 /** `promise`, or a rejection when it takes longer than `ms`. */
@@ -244,12 +243,10 @@ async function handleRequest(request, context) {
     } catch (err) { console.error("rate limit store unavailable, serving the download:", err?.message); }
   }
 
-  // Recording starts now and, where the runtime offers waitUntil, runs on without holding up the download. Without it the
-  // download waits at most RECORD_MS.
+  // Recording starts now and never holds up or fails the download. waitUntil keeps the function alive until it is done.
   const work = recordDownload({ day, name, ip, ua, mac, counted, own })
     .catch((err) => console.error("vitae-download: nothing recorded", err?.message));
-  if (typeof context?.waitUntil === "function") context.waitUntil(work);
-  else await within(RECORD_MS, work).catch((err) => console.error("vitae-download: recording", err?.message));
+  try { context?.waitUntil?.(work); } catch (err) { console.error("vitae-download: waitUntil", err?.message); }
 
   return streamBlob(store, name);
 }

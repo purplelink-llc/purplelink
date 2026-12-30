@@ -46,8 +46,15 @@ beforeEach(() => {
   stores.set("vitae-files/Vitae-1.8.2.dmg", "dmg");
 });
 
+/** The handler, then everything it handed to waitUntil, so a test can read the counters. */
+const run = async (request) => {
+  const pending = [];
+  const res = await handler(request, { waitUntil: (p) => pending.push(p) });
+  await Promise.all(pending);
+  return res;
+};
 const download = (ip, ua = SAFARI) =>
-  handler(new Request("https://purplelink.llc/.netlify/functions/vitae-download", {
+  run(new Request("https://purplelink.llc/.netlify/functions/vitae-download", {
     headers: { "user-agent": ua, "x-nf-client-connection-ip": ip },
   }));
 
@@ -92,8 +99,8 @@ test("an address outside the own list still counts", async () => {
 });
 
 test("HEAD and update downloads write no event", async () => {
-  await handler(new Request("https://purplelink.llc/.netlify/functions/vitae-download", { method: "HEAD", headers: { "user-agent": SAFARI } }));
-  await handler(new Request("https://purplelink.llc/.netlify/functions/vitae-download?update=Vitae-1.8.2.dmg", { headers: { "user-agent": "Vitae/28 Sparkle/2.6" } }));
+  await run(new Request("https://purplelink.llc/.netlify/functions/vitae-download", { method: "HEAD", headers: { "user-agent": SAFARI } }));
+  await run(new Request("https://purplelink.llc/.netlify/functions/vitae-download?update=Vitae-1.8.2.dmg", { headers: { "user-agent": "Vitae/28 Sparkle/2.6" } }));
   assert.equal(events().length, 0);
 });
 
@@ -129,7 +136,8 @@ test("helpers: class buckets, own-IP edge cases and the hash", () => {
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
 const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
 const URL_ = "https://purplelink.llc/.netlify/functions/vitae-download";
-const get = (headers, query = "", context) => handler(new Request(URL_ + query, { headers }), context);
+const get = (headers, query = "") => run(new Request(URL_ + query, { headers }));
+const turns = async (n = 20) => { for (let i = 0; i < n; i++) await new Promise((done) => setImmediate(done)); };
 const marker = (d, ip) => `vitae-stats/dlp/vitae-stats/${d}/${createHash("sha256").update(`vitae-stats|${d}|${ip}`).digest("hex").slice(0, 16)}`;
 const markers = () => [...stores.keys()].filter((k) => k.startsWith("vitae-stats/dlp/")).sort();
 
@@ -144,7 +152,8 @@ test("looksLikeMacPerson and isRangeContinuation, case by case", () => {
     [chrome.replace("Chrome/", "HeadlessChrome/"), null, false], ["curl/8.7.1", null, false], ["", null, false],
   ]) assert.equal(looksLikeMacPerson(req({ "user-agent": ua, ...(mode ? { "sec-fetch-mode": mode } : {}) })), want, `${ua} ${mode}`);
   for (const [range, want] of [["bytes=1000-", true], ["Bytes=1000-2000", true], ["bytes=0-", false], ["bytes=0-99", false], [null, false],
-    ["bytes=1000-garbage", false], ["bytes=1000-999", false], ["bytes=1000-1999,0-999", false], ["bytes=-500", false]])
+    ["bytes=1000-garbage", false], ["bytes=1000-999", false], ["bytes=1000-1999,0-999", false], ["bytes=-500", false],
+    ["bytes=9007199254740993-9007199254740992", false], ["bytes=9007199254740992-9007199254740993", true]])
     assert.equal(isRangeContinuation(req(range ? { range } : {})), want, String(range));
 });
 
@@ -182,7 +191,7 @@ test("our own Mac, an unknown address, HEAD and an update leave no person", asyn
   await get({ "user-agent": SAFARI });   // no address header
   assert.equal(stores.get(`vitae-stats/day:${day()}`), "1");
   await get({ "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" }, "?update=Vitae-1.8.2.dmg");
-  await handler(new Request(URL_, { method: "HEAD", headers: { "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" } }));
+  await run(new Request(URL_, { method: "HEAD", headers: { "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" } }));
   assert.deepEqual(markers(), []);
 });
 
@@ -206,22 +215,43 @@ test("a continuation from an address not seen before leaves no count and no pers
   assert.deepEqual(events().map((e) => [e.mac, e.counted]), [[true, false]]);
 });
 
-test("without waitUntil, a store that never answers holds the download for about a second at most", async () => {
-  const never = () => new Promise(() => {});
-  stuckStats = { ...store0("vitae-stats"), get: never, set: never, setJSON: never };
-  const t0 = performance.now();
-  try { assert.equal((await download("203.0.113.7")).status, 200); } finally { stuckStats = null; }
-  assert.ok(performance.now() - t0 < 3000);
-});
-
-test("a store that never answers does not hold up the download", async () => {
+test("the download is answered while a write is still pending, and waitUntil holds that write", async () => {
+  const good = store0("vitae-stats");
+  let release;
+  const gate = new Promise((done) => { release = done; });
+  const held = marker(day(), "203.0.113.7").slice("vitae-stats/".length);
+  const hold = (write) => async (k, v) => { if (k === held) await gate; return write(k, v); };
+  stuckStats = { ...good, set: hold(good.set), setJSON: hold(good.setJSON) };
   const pending = [];
-  stuckStats = { ...store0("vitae-stats"), get: () => new Promise(() => {}), set: () => new Promise(() => {}), setJSON: () => new Promise(() => {}) };
+  let done = false;
   try {
-    const res = await get({ "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" }, "", { waitUntil: (p) => pending.push(p) });
+    const res = await handler(new Request(URL_, { headers: { "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" } }),
+      { waitUntil: (p) => pending.push(p) });
     assert.equal(res.status, 200);
     assert.equal(await res.text(), "dmg");
     assert.equal(pending.length, 1);
+    pending[0].then(() => { done = true; });
+    await turns();
+    assert.equal(done, false);
+    assert.deepEqual(markers(), []);
+    release();
+    await pending[0];
+    assert.deepEqual(markers(), [marker(day(), "203.0.113.7")]);
+  } finally { stuckStats = null; }
+});
+
+test("no waitUntil, or one that throws, still serves the download at once from a store that never answers", async () => {
+  const never = () => new Promise(() => {});
+  stuckStats = { ...store0("vitae-stats"), get: never, set: never, setJSON: never };
+  const h = { "user-agent": SAFARI, "x-nf-client-connection-ip": "203.0.113.7" };
+  try {
+    for (const context of [undefined, {}, { waitUntil: () => { throw new Error("too late"); } }]) {
+      let res;
+      handler(new Request(URL_, { headers: h }), context).then((x) => { res = x; });
+      await turns();
+      assert.equal(res?.status, 200);
+      assert.equal(await res.text(), "dmg");
+    }
   } finally { stuckStats = null; }
 });
 
@@ -249,7 +279,17 @@ test("stats: people by day beside the older counts, which survive a failed peopl
     stuckStats = { ...good, list: async (o) => { if (o.prefix.startsWith("dlp/")) throw new Error("down"); return list(o); } };
     assert.deepEqual(await read(), { ...older, peopleByDay: null });
     stuckStats = { ...good, list: (o) => (o.prefix.startsWith("dlp/") ? new Promise(() => {}) : list(o)) };
-    assert.deepEqual(await read(), { ...older, peopleByDay: null });   // waits PEOPLE_LIST_MS, then answers
+    mock.timers.reset();
+    mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.UTC(2027, 0, 5, 12) });
+    let body;
+    read().then((x) => { body = x; });
+    await turns();
+    mock.timers.tick(4999);
+    await turns();
+    assert.equal(body, undefined);
+    mock.timers.tick(1);
+    await turns();
+    assert.deepEqual(body, { ...older, peopleByDay: null });
   } finally { stuckStats = null; }
 });
 
