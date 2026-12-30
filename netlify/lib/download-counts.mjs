@@ -125,6 +125,18 @@ export async function tallyDay(stats, storeName, day) {
   return out;
 }
 
+const isCount = (n) => Number.isSafeInteger(n) && n >= 0;
+/** Is a stored summary whole and about this day? Its per-file counts must add up to its totals. */
+function validSummary(t, day) {
+  if (!t || t.day !== day || !isCount(t.people)) return false;
+  return ["public", "buyer"].every((kind) => {
+    const files = t.files?.[kind];
+    if (!isCount(t[kind]) || !files || typeof files !== "object" || Array.isArray(files)) return false;
+    const counts = Object.values(files);
+    return counts.every(isCount) && counts.reduce((a, b) => a + b, 0) === t[kind];
+  });
+}
+
 const dayBefore = (n, now) => new Date(now - n * 86400000).toISOString().slice(0, 10);
 
 /**
@@ -221,12 +233,10 @@ export async function readStats(storeName, { days = 35, now = Date.now() } = {})
       let t = null;
       const sum = await stats.get(`dlsum/${safePart(storeName)}/${day}`);
       if (sum) { try { t = JSON.parse(sum); } catch { t = null; } }
-      const compacted = [t?.public, t?.buyer, t?.people].every(Number.isInteger);   // a damaged summary is counted again from the keys
+      const compacted = validSummary(t, day);   // a damaged summary is counted again from the keys
       if (!compacted) t = await tallyDay(stats, storeName, day);
-      const empty = !t.public && !t.buyer && !t.people;
-      if (empty && !(day >= EVENT_KEYS_SINCE && byDay[day])) continue;
-      if (!empty) byDayV2[day] = { public: t.public, buyer: t.buyer, people: t.people, files: t.files, ...(compacted ? { compacted: true } : {}) };
-      if (day < today && byDay[day]) {
+      if (t.public || t.buyer || t.people) byDayV2[day] = { public: t.public, buyer: t.buyer, people: t.people, files: t.files, ...(compacted ? { compacted: true } : {}) };
+      if (day >= EVENT_KEYS_SINCE && day < today && byDay[day]) {
         const legacy = { public: byDay[day].public || 0, buyer: byDay[day].buyer || 0 };
         const ok = t.public >= legacy.public && t.buyer >= legacy.buyer;
         dualWrite[day] = { legacy, v2: { public: t.public, buyer: t.buyer }, ok };

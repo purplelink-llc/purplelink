@@ -185,8 +185,8 @@ async function handleRequest(request, context) {
     }
     if (wantsFeed) return serveFeed(store);
     if (wantsStats) {
-      // Same shared secret as the update channel gates this too — it's read-only
-      // and non-sensitive (just counts), but there's no reason to expose it wider
+      // Same shared secret as the update channel gates this too. Reading can also store the
+      // totals of days that have closed. It is non-sensitive (just counts), but there's no reason to expose it wider
       // than the channel that already requires the token, e.g. to curl -H.
       return json(200, await readStats(STATS_STORE));
     }
