@@ -31,21 +31,40 @@
  * served but not counted either.
  *
  * Every new-user GET also writes one event, `ev:<day>:<ts>-<id>` in vitae-stats:
- *   { ts, file, vid, cls, counted, own }
+ *   { ts, file, vid, cls, mac, counted, own }
  * vid is the same daily visitor hash track.mjs puts on beacon events, so a download
  * can be joined to that day's page views; cls is "browser", "crawler" or "other"
- * (the user agent itself is not stored). Update downloads write no event.
+ * (the user agent itself is not stored); mac is whether the request looks like a
+ * person's browser on a Mac, whatever counted and own say.
+ * Update downloads write no event.
+ *
+ * counted says the request was eligible for the counters, not that every write succeeded.
+ *
+ * People (2026-12-30): a counted request with mac true and a known address also marks one
+ * dlp/vitae-stats/<day>/<hash> key per address and UTC day, using the shared test for a Mac browser
+ * (lib/download-counts.mjs). `day:` counts every client except named crawlers, empty user agents, our own addresses
+ * and, since 2026-12-30, continuations (a Range that starts past byte 0). It includes scripts and other systems, so
+ * compare Vitae with another app by people, never by `day:`.
  */
 import { createHash, randomUUID } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { latestReleasedDmg } from "../lib/release-pick.mjs";
 import { clientIp } from "../lib/ratelimit.mjs";
 import { BOT_UA, clientClass, isOwnIp, visitorId } from "../lib/visitor.mjs";
+import { isRangeContinuation, looksLikeMacPerson, writePeopleMarker } from "../lib/download-counts.mjs";
 
 const FILE_STORE = "vitae-files";
 const STATS_STORE = "vitae-stats";
 const DMG_NAME = /^Vitae-\d+\.\d+(\.\d+)?\.dmg$/;
 const DAILY_LIMIT = 20;
+const PEOPLE_LIST_MS = 5000;   // longest the stats reply waits for the people list
+
+/** `promise`, or a rejection when it takes longer than `ms`. */
+function within(ms, promise) {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`not done in ${ms} ms`)), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
@@ -127,10 +146,42 @@ async function serveStats() {
     const { blobs } = await stats.list({ prefix });
     for (const b of blobs) out[b.key.slice(prefix.length)] = parseInt((await stats.get(b.key)) || "0", 10) || 0;
   }
-  return json(200, { downloads, byDay, updates, updatesByDay });
+  // One key per person-looking address and UTC day. Nothing was recorded before 2026-12-30; a later day that is absent has
+  // no recorded marker. null means the list could not be read in time, which must not hide the older counts.
+  let peopleByDay = {};
+  const prefix = `dlp/${STATS_STORE}/`;
+  try {
+    const { blobs } = await within(PEOPLE_LIST_MS, stats.list({ prefix }));
+    for (const b of blobs) {
+      if (!b.key.startsWith(prefix)) continue;
+      const day = b.key.slice(prefix.length).split("/")[0];
+      peopleByDay[day] = (peopleByDay[day] || 0) + 1;
+    }
+  } catch (err) {
+    console.error("vitae-download: people list unavailable", err?.message);
+    peopleByDay = null;
+  }
+  return json(200, { downloads, byDay, updates, updatesByDay, peopleByDay });
 }
 
-async function handleRequest(request) {
+/** Every record of one new-user download. Each write is caught on its own, so one failure does not stop the others. */
+async function recordDownload({ day, name, ip, ua, mac, counted, own }) {
+  const attempt = async (what, write) => {
+    try { await write(); } catch (err) { console.error(`vitae-download: ${what} not stored`, err?.message); }
+  };
+  const stats = getStore(STATS_STORE);
+  const ts = Date.now();
+  await Promise.all([
+    counted && attempt("file count", () => bump(stats, `downloads:${name}`)),
+    counted && attempt("day count", () => bump(stats, `day:${day}`)),
+    counted && mac && ip !== "unknown" && attempt("people marker", () => writePeopleMarker(stats, STATS_STORE, day, ip)),
+    attempt("event", () => stats.setJSON(`ev:${day}:${ts}-${randomUUID().slice(0, 8)}`, {
+      ts, file: name, vid: ip === "unknown" ? "" : visitorId(day, ip), cls: clientClass(ua), mac, counted, own,
+    })),
+  ]);
+}
+
+async function handleRequest(request, context) {
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method_not_allowed" });
   const url = new URL(request.url);
 
@@ -178,7 +229,8 @@ async function handleRequest(request) {
   const ip = clientIp(request);
   const day = new Date().toISOString().slice(0, 10);
   const own = isOwnIp(ip, Netlify.env.get("PURPLELINK_OWN_IPS") || "");
-  const counted = Boolean(ua) && !BOT_UA.test(ua) && !own;
+  const counted = Boolean(ua) && !BOT_UA.test(ua) && !own && !isRangeContinuation(request);
+  const mac = looksLikeMacPerson(request);
   if (ua && !BOT_UA.test(ua)) {
     // Bandwidth guard, same as the ModernTex trial door: a generous per-address cap.
     const rl = getStore("rate-limits");
@@ -191,31 +243,20 @@ async function handleRequest(request) {
     } catch (err) { console.error("rate limit store unavailable, serving the download:", err?.message); }
   }
 
-  const stats = getStore(STATS_STORE);
-  if (counted) {
-    try {
-      await bump(stats, `downloads:${name}`);
-      await bump(stats, `day:${day}`);
-    } catch (err) { console.error("download count failed, serving the download:", err?.message); }
-  }
-  try {
-    const ts = Date.now();
-    await stats.setJSON(`ev:${day}:${ts}-${randomUUID().slice(0, 8)}`, {
-      ts, file: name, vid: ip === "unknown" ? "" : visitorId(day, ip), cls: clientClass(ua), counted, own,
-    });
-  } catch (err) {
-    // The event is for analysis only; never fail a download over it.
-    console.error("vitae-download: event not stored", err?.message);
-  }
+  // Recording starts immediately without awaiting completion. Where available, waitUntil lets recording continue after the
+  // response, subject to the function's execution limit.
+  const work = recordDownload({ day, name, ip, ua, mac, counted, own })
+    .catch((err) => console.error("vitae-download: nothing recorded", err?.message));
+  try { context?.waitUntil?.(work); } catch (err) { console.error("vitae-download: waitUntil", err?.message); }
 
   return streamBlob(store, name);
 }
 
 // The newest-release pick throws when the appcast cannot be read (netlify/lib/release-pick.mjs): without it a beta
 // could go out as the release. Answer "try again" rather than crash or serve the beta.
-export default async function handler(request) {
+export default async function handler(request, context) {
   try {
-    return await handleRequest(request);
+    return await handleRequest(request, context);
   } catch (err) {
     if (err?.message !== "appcast_unreadable") throw err;
     const res = json(503, { error: "temporarily_unavailable", detail: "The download is briefly unavailable. Try again in a minute." });
