@@ -45,21 +45,21 @@ function clickEvents(attrs) {
   };
   sb.window = sb;
   vm.runInNewContext(readFileSync(new URL("../../site/analytics.js", import.meta.url), "utf8"), sb);
-  const a = { href: `https://purplelink.llc${attrs.href}`, getAttribute: (k) => attrs[k] ?? null, setAttribute() {}, closest: () => a, hasAttribute: (k) => k in attrs };
+  const a = { href: attrs.href.startsWith("http://[") ? attrs.href : new URL(attrs.href, sb.location.href).href, getAttribute: (k) => attrs[k] ?? null, setAttribute() {}, closest: () => a, hasAttribute: (k) => k in attrs };
   beacons.length = 0;
   for (const [t, f] of listeners) if (t === "click") f({ target: a });
   return beacons.filter((b) => /trial_download$/.test(b.t));
 }
 
 test("a click on Vitae's download link sends one vt_trial_download with the arrival channel, and other Vitae links send none", () => {
-  for (const href of ["/vitae/download", "https://purplelink.llc/vitae/download", "/vitae/download?x=1"]) {
+  for (const href of ["/vitae/download", "https://purplelink.llc/vitae/download", "/vitae/download?x=1", "/vitae/download/", "/vitae/download#x", "download", "/vitae/./download"]) {
     const sent = clickEvents({ href });
     assert.equal(sent.length, 1, href);
     assert.equal(sent[0].t, "vt_trial_download");
     assert.equal(sent[0].m, "vitae");
     assert.ok(sent[0].ft, "the event is in FUNNEL, so it carries how the visitor arrived");
   }
-  for (const href of ["/vitae/", "/vitae/plus/", "/vitae/downloads-guide/"]) assert.equal(clickEvents({ href }).length, 0, href);
+  for (const href of ["/vitae/", "/vitae/plus/", "/vitae/downloads-guide/", "https://example.org/vitae/download", "/go?next=/vitae/download", "/other/vitae/download", "http://[bad/vitae/download"]) assert.equal(clickEvents({ href }).length, 0, href);
 });
 
 test("every Vitae page that offers the download uses a link the click code knows", () => {
@@ -78,4 +78,17 @@ test("stats.mjs counts vt_trial_download in totals and byDay, apart from the oth
   assert.equal(out.totals.vtTrialDownloads, 1);
   assert.equal(out.totals.smTrialDownloads, 1);
   assert.equal(Object.values(out.byDay).reduce((s, d) => s + d.vtTrialDownloads, 0), 1);
+});
+
+test("a click with no pause and one from Windows are kept apart from real ones, the way another app's are, and touch no other app's count", async () => {
+  const send = (extra) => post({ t: "vt_trial_download", p: "/vitae/", h: "purplelink.llc", m: "vitae", ft: "youtube", dwell_ms: 5000, interacted: true, ...extra });
+  await send({});
+  await send({ dwell_ms: 200, interacted: false });
+  await send({ m: "vitae-not-mac" });
+  const out = await read();
+  assert.equal(out.totals.vtTrialDownloads, 3);
+  assert.equal(out.totals.trialSuspect, 1);
+  assert.equal(out.totals.trialNotMac, 1);
+  assert.deepEqual(out.funnelByChannel.youtube.trialSuspect, { vitae: 1 });
+  for (const [k, v] of Object.entries(out.totals)) if (/rialDownloads$/.test(k) && k !== "vtTrialDownloads") assert.equal(v, 0, k);
 });

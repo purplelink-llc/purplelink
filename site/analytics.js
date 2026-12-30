@@ -467,6 +467,13 @@
   // The ModernTex trial is a plain download link, not a fetch, so the wrapper
   // above never sees it. Count the click: trial downloads against later
   // checkout_click/sales is the whole funnel the trial exists to measure.
+  // The path a link leads to on this site, without a trailing slash; "" for another site or an address that cannot be read.
+  function ownPath(a) {
+    try {
+      var u = new URL(a.getAttribute("href"), location.href);
+      return u.origin === location.origin ? u.pathname.replace(/\/$/, "") : "";
+    } catch (e) { return ""; }
+  }
   document.addEventListener("click", function (ev) {
     try {
       var a = ev.target && ev.target.closest && ev.target.closest("a[href]");
@@ -504,8 +511,8 @@
       if (a && /summonly-download\?(download|trial)=1/.test(a.getAttribute("href"))) {
         window.plTrack("sm_trial_download", "summonly" + nm);
       }
-      // Vitae's link is a path, /vitae/download, not a function address with ?trial=1.
-      if (a && /\/vitae\/download(?:[?#]|$)/.test(a.getAttribute("href"))) {
+      // Vitae's link is a path on this site, /vitae/download, not a function address with ?trial=1.
+      if (a && ownPath(a) === "/vitae/download") {
         window.plTrack("vt_trial_download", "vitae" + nm);
       }
       if (a && a.getAttribute("href").indexOf("nee-download?trial=1") !== -1) {

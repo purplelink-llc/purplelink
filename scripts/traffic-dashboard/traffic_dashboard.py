@@ -1140,10 +1140,11 @@ def downloads_all_sources(history: dict, today: dt.date | None = None) -> list[d
     rows = []
     for key, metric in SITE_DOWNLOAD_METRICS.items():
         start = SITE_DOWNLOAD_STARTS.get(metric)
-        site7 = sum(int((by_day.get(d) or {}).get(metric, 0) or 0) for d in last7 if not start or d >= start)
+        counted = [d for d in last7 if not start or d >= start]
+        site7 = sum(int((by_day.get(d) or {}).get(metric, 0) or 0) for d in counted) if counted else None   # None: no day counted yet
         m = macupdate_summary(mu.get(key), today)
         rows.append({"app": APP_LABELS[key], "site7": site7, "mu": m,
-                     **({"siteFrom": start} if start and start > last7[-1] else {})})
+                     **({"siteFrom": start, "siteDays": len(counted)} if len(counted) < len(last7) else {})})
     asd = (history.get("appstore") or {}).get("days") or {}
     if asd:
         rows.append({"app": "GlobePin (App Store)", "site7": None, "mu": None,
@@ -1199,10 +1200,10 @@ def print_downloads_all_sources(history: dict) -> None:
             print(f"   {r['app']:<22} GitHub release downloads {figure} ({r['note']})")
             continue
         m = r["mu"]
-        tot_site += r["site7"]
-        line = f"   {r['app']:<22} our site {r['site7']:>3}"
+        tot_site += r["site7"] or 0
+        line = f"   {r['app']:<22} our site {'n/a' if r['site7'] is None else r['site7']:>3}"
         if r.get("siteFrom"):
-            line += f" (clicks counted from {r['siteFrom']} only)"
+            line += f" ({r['siteDays']} of 7 days: clicks counted from {r['siteFrom']})"
         if m:
             if m["week"] is not None:
                 tot_mu += m["week"]
@@ -1216,7 +1217,8 @@ def print_downloads_all_sources(history: dict) -> None:
             if m.get("version"):
                 line += f", listing shows {m['version']}" + (f" at ${m['price']:.2f}" if m.get("price") is not None else "")
         print(line)
-    print(f"   Mac apps incl. Vitae: {tot_site} from our site, {tot_mu} from MacUpdate (where readings allow)")
+    part = "".join(f"; {r['app']} counted on {r['siteDays']} of 7 days" for r in rows if r.get("siteFrom"))
+    print(f"   Mac apps incl. Vitae: {tot_site} from our site, {tot_mu} from MacUpdate (where readings allow{part})")
 
 
 def sparkle_observations(hist: dict | None) -> list[str]:

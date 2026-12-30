@@ -169,12 +169,24 @@ def test_vitae_is_compared_with_the_other_apps_by_clicks_not_files_served(capsys
     h = {"sites": {"purplelink": {"byDay": {
         "2026-12-30": {"vtTrialDownloads": 9, "vitaeDownloads": 50, "smTrialDownloads": 2},   # before the first whole day
         "2027-01-01": {"vtTrialDownloads": 1, "vitaeDownloads": 50, "smTrialDownloads": 2}}}}}
-    rows = {r["app"]: r for r in td.downloads_all_sources(h, dt.date(2027, 1, 2))}
-    assert rows["Vitae"]["site7"] == 1 and rows["Vitae"]["siteFrom"] == "2026-12-31"
-    assert rows["Summonly"]["site7"] == 4 and "siteFrom" not in rows["Summonly"]
-    later = {r["app"]: r for r in td.downloads_all_sources(h, dt.date(2027, 1, 7))}
-    assert later["Vitae"]["site7"] == 1 and "siteFrom" not in later["Vitae"]   # a full week of clicks: no note needed
-    monkeypatch.setattr(td, "downloads_all_sources", lambda _h: [rows["Vitae"], rows["Summonly"]])
-    td.print_downloads_all_sources(h)
-    vitae, summonly = [ln for ln in capsys.readouterr().out.splitlines() if ln.strip().startswith(("Vitae", "Summonly"))]
-    assert vitae.endswith("our site   1 (clicks counted from 2026-12-31 only)") and summonly.endswith("our site   4")
+    def rows(day):
+        return {r["app"]: r for r in td.downloads_all_sources(h, day)}
+    first = rows(dt.date(2026, 12, 31))      # the week before the counter: not measured, which is not zero
+    assert first["Vitae"]["site7"] is None and first["Vitae"]["siteDays"] == 0
+    assert rows(dt.date(2027, 1, 1))["Vitae"]["site7"] == 0 and rows(dt.date(2027, 1, 1))["Vitae"]["siteDays"] == 1
+    part = rows(dt.date(2027, 1, 2))
+    assert part["Vitae"]["site7"] == 1 and part["Vitae"]["siteDays"] == 2 and part["Vitae"]["siteFrom"] == "2026-12-31"
+    assert part["Summonly"]["site7"] == 4 and "siteFrom" not in part["Summonly"]
+    assert rows(dt.date(2027, 1, 6))["Vitae"]["siteDays"] == 6
+    assert rows(dt.date(2027, 1, 7))["Vitae"]["site7"] == 1 and "siteFrom" not in rows(dt.date(2027, 1, 7))["Vitae"]   # a whole week
+
+    def printed(r):
+        monkeypatch.setattr(td, "downloads_all_sources", lambda _h: [r["Vitae"], r["Summonly"]])
+        td.print_downloads_all_sources(h)
+        monkeypatch.undo()
+        return [ln.strip() for ln in capsys.readouterr().out.splitlines() if ln.strip().startswith(("Vitae", "Summonly", "Mac apps"))]
+    vitae, summonly, total = printed(part)
+    assert vitae.endswith("our site   1 (2 of 7 days: clicks counted from 2026-12-31)") and summonly.endswith("our site   4")
+    assert "5 from our site, 0 from MacUpdate (where readings allow; Vitae counted on 2 of 7 days)" in total
+    vitae, _summonly, total = printed(first)
+    assert vitae.endswith("our site n/a (0 of 7 days: clicks counted from 2026-12-31)") and "Vitae counted on 0 of 7 days" in total
