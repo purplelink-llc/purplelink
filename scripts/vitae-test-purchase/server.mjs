@@ -6,7 +6,7 @@
 // Run with: node --experimental-test-module-mocks server.mjs   (prints one JSON line with its port and the public key)
 
 import { execFileSync } from "node:child_process";
-import { createHmac, generateKeyPairSync, randomBytes } from "node:crypto";
+import { createHmac, generateKeyPairSync, randomBytes, verify } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
@@ -55,11 +55,15 @@ const env = {
 };
 globalThis.Netlify = { env: { get: (k) => env[k] } };
 
-const mails = [], refused = [];
+const mails = [], refused = [], failed = [], started = Math.floor(Date.now() / 1000) - 5;
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, opts = {}) => {
   const u = new URL(typeof url === "string" ? url : url.url || String(url));
-  if (u.protocol === "https:" && u.hostname === "api.stripe.com") return realFetch(url, opts);
+  if (u.origin === "https://api.stripe.com") {
+    // Only this run's test key may travel, whichever key a function thinks it is using.
+    if (new Headers(opts.headers).get("authorization") !== `Bearer ${key}`) { failed.push("a Stripe call without this run's test key"); throw new Error("refused: not this run's Stripe test key"); }
+    return realFetch(url, { ...opts, redirect: "error" });
+  }
   if (u.hostname === "api.resend.com") { mails.push(JSON.parse(opts.body)); return Response.json({ id: `mail_${mails.length}` }); }
   refused.push(`${opts.method || "GET"} ${u.origin}${u.pathname}`);
   return Response.json({}, { status: 503 });
@@ -73,7 +77,7 @@ const functions = {
 async function call(name, request) {
   const pending = [];
   const res = await functions[name](request, { waitUntil: (p) => pending.push(p) });
-  await Promise.allSettled(pending);
+  for (const r of await Promise.allSettled(pending)) if (r.status === "rejected") failed.push(`${name}: ${r.reason?.message || r.reason}`);
   return res;
 }
 const stripe = async (path, params) => {
@@ -88,7 +92,7 @@ const stripe = async (path, params) => {
 /** Finds Stripe's own event for an object and posts it, signed, to the real webhook function. */
 async function deliver(type, match) {
   for (let i = 0; i < 20; i++) {
-    const { data } = await stripe(`events?limit=20&type=${encodeURIComponent(type)}`);
+    const { data } = await stripe(`events?limit=100&created[gte]=${started}&type=${encodeURIComponent(type)}`);
     const event = data.find((e) => match(e.data.object));
     if (event) {
       const body = JSON.stringify(event), t = Math.floor(Date.now() / 1000);
@@ -103,11 +107,18 @@ async function deliver(type, match) {
 }
 
 const control = {
-  session: async ({ id }) => { const s = await stripe(`checkout/sessions/${id}`); return { status: s.status, payment_status: s.payment_status, amount_total: s.amount_total, currency: s.currency, livemode: s.livemode, payment_intent: s.payment_intent, product: s.metadata?.product }; },
+  session: async ({ id }) => { const s = await stripe(`checkout/sessions/${id}`); return { status: s.status, payment_status: s.payment_status, amount_total: s.amount_total, amount_subtotal: s.amount_subtotal, amount_tax: s.total_details?.amount_tax ?? 0, currency: s.currency, livemode: s.livemode, payment_intent: s.payment_intent, product: s.metadata?.product }; },
   completed: ({ id }) => deliver("checkout.session.completed", (o) => o.id === id),
   refund: async ({ payment_intent }) => { const r = await stripe("refunds", { payment_intent }); return { status: r.status, amount: r.amount }; },
   refunded: ({ payment_intent }) => deliver("charge.refunded", (o) => o.payment_intent === payment_intent),
-  state: async () => ({ mails, refused, blobs: [...blobs.keys()] }),
+  // The app's own rules (PlusStore.verify): signature, product, version, expiry.
+  check: async ({ key: k }) => {
+    const m = /^VP2-([\w-]+)\.([\w-]+)$/.exec(k || "");
+    if (!m || !verify(null, Buffer.from(m[1], "base64url"), publicKey, Buffer.from(m[2], "base64url"))) return { ok: false };
+    const p = JSON.parse(Buffer.from(m[1], "base64url"));
+    return { ok: p.p === "vitae-plus" && p.v === 2 && p.exp > Date.now() / 1000 + 50 * 365 * 86400, id: p.id, plan: p.plan };
+  },
+  state: async () => ({ mails, refused, failed }),
 };
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".avif": "image/avif", ".jpg": "image/jpeg" };

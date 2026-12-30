@@ -13,13 +13,16 @@ Every purplelink.llc address is answered by that server, so no live counter, ord
 Needs Google Chrome, Python playwright 1.64 and the Stripe TEST key in the keychain (service stripe-test-secret).
 --keep-key writes the issued key and the public key that checks it (JSON), for testing the app's own check.
 """
-import json, os, re, subprocess, sys, time, urllib.request
+import hashlib, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 SITE = "https://purplelink.llc"
 EMAIL = "vitae-test-{}@example.com"
+# What a sale also tells the backend; refused here, and the function carries on without it.
+EXPECTED_REFUSALS = {"POST https://ben-ampel--purplelink-latextools-web.modal.run/referral/register"}
 SHOTS = Path(os.environ.get("VITAE_TEST_SHOTS", "")) if os.environ.get("VITAE_TEST_SHOTS") else None
 
 
@@ -45,16 +48,18 @@ class Shopper:
     def __init__(self, p, port, name):
         self.port, self.name = port, name
         self.browser = p.chromium.launch(channel="chrome", headless=True)
-        self.page = self.browser.new_page(viewport={"width": 1200, "height": 1100}, locale="en-US")
-        self.page.route(re.compile(r"^https?://"), self.route)
+        # Routed on the whole context, with service workers off, so a popup or a worker cannot reach the live site either.
+        self.context = self.browser.new_context(viewport={"width": 1200, "height": 1100}, locale="en-US", service_workers="block")
+        self.context.route(re.compile(r"^https?://"), self.route)
+        self.page = self.context.new_page()
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)) if self.page.url.startswith(SITE) else None)
 
     def route(self, route):
-        url = route.request.url
-        host = url.split("/")[2]
+        url = urlsplit(route.request.url)
+        host = url.hostname or ""
         if host in ("purplelink.llc", "www.purplelink.llc"):
-            r = route.fetch(url=f"http://127.0.0.1:{self.port}/" + url.split("/", 3)[3], max_redirects=0)
+            r = route.fetch(url=f"http://127.0.0.1:{self.port}{url.path or '/'}" + (f"?{url.query}" if url.query else ""), max_redirects=0)
             return route.fulfill(response=r)
         if re.search(r"(^|\.)(stripe\.com|stripe\.network|stripecdn\.com|link\.com|hcaptcha\.com)$", host):
             return route.continue_()
@@ -119,7 +124,7 @@ def scenario(name, port, run):
     with sync_playwright() as p:
         s = Shopper(p, port, f"{name}-{run}")
         try:
-            {"paid": paid, "declined": declined, "canceled": canceled}[name](s, port, check, extra)
+            {"paid": paid, "declined": declined, "canceled": canceled, "popup": popup}[name](s, port, check, extra)
             check("no script error on our pages", not s.errors, s.errors)
         except Exception as e:
             s.shot("failed")
@@ -133,6 +138,11 @@ def mails_to(port, address):
     return [m for m in ask(port, "state")["mails"] if address in m["to"]]
 
 
+def recover(port, email):
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/.netlify/functions/vitae-license", json.dumps({"recover": email}).encode(), {"content-type": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=60))
+
+
 def paid(s, port, check, extra):
     sid = s.open_checkout()
     check("checkout shows $24.99", s.page.get_by_text("$24.99").first.is_visible())
@@ -143,10 +153,13 @@ def paid(s, port, check, extra):
     s.page.wait_for_selector("#license-key", timeout=30000)
     key = s.page.inner_text("#license-key")
     s.shot("success")
-    check("success page shows a VP2 key", key.startswith("VP2-"), key[:20])
+    issued = ask(port, "check", key=key)
+    order_id = hashlib.sha256(sid.encode()).hexdigest()[:16]
+    check("success page shows a lifetime key for this order that passes the app's rules", issued == {"ok": True, "id": order_id, "plan": "lifetime"}, issued)
     check("success page names the buyer's address", s.page.get_by_text(EMAIL.format(s.name)).count() == 1)
     order = ask(port, "session", id=sid)
     check("Stripe has the order paid, in test mode, for this product", order.get("payment_status") == "paid" and order.get("livemode") is False and order.get("product") == "vitae", order)
+    check("charged 2499 US cents before tax, and the total is that plus tax", order.get("currency") == "usd" and order.get("amount_subtotal") == 2499 and order.get("amount_total") == 2499 + order.get("amount_tax", -1), order)
     extra.update(key=key, amount=order.get("amount_total"))
     hook = ask(port, "completed", id=sid)
     check("webhook accepts Stripe's own event", hook.get("http") == 200 and hook.get("status") == "delivered_by_blobs", hook)
@@ -155,10 +168,11 @@ def paid(s, port, check, extra):
     again = ask(port, "completed", id=sid)
     check("the same event twice sends nothing more", again.get("status") == "duplicate_event_ignored" and len(mails_to(port, EMAIL.format(s.name))) == 1, again)
 
-    req = urllib.request.Request(f"http://127.0.0.1:{port}/.netlify/functions/vitae-license", json.dumps({"recover": EMAIL.format(s.name)}).encode(), {"content-type": "application/json"})
-    answer = json.load(urllib.request.urlopen(req, timeout=60))
+    answer = recover(port, EMAIL.format(s.name))
     mail = mails_to(port, EMAIL.format(s.name))
-    check("lost key: recovery emails a key", answer.get("status") == "sent_if_found" and len(mail) == 2 and "VP2-" in mail[-1]["text"], (answer, [m.get("subject") for m in mail]))
+    sent = re.findall(r"VP2-[\w.-]+", mail[-1]["text"])
+    again = ask(port, "check", key=sent[0] if sent else "")
+    check("lost key: recovery emails one working key for the same order", answer.get("status") == "sent_if_found" and len(mail) == 2 and len(sent) == 1 and again == issued, (answer, again))
 
     refund = ask(port, "refund", payment_intent=order["payment_intent"])
     check("test refund goes through in full", refund.get("status") == "succeeded" and refund.get("amount") == order["amount_total"], refund)
@@ -166,6 +180,8 @@ def paid(s, port, check, extra):
     check("webhook records the refund", hook.get("http") == 200, hook)
     code, body = license_for(port, sid)
     check("no key after a refund (403)", code == 403, (code, body))
+    answer = recover(port, EMAIL.format(s.name))
+    check("recovery sends no key after a refund, and does not say so", answer.get("status") == "sent_if_found" and len(mails_to(port, EMAIL.format(s.name))) == 2, answer)
     s.page.goto(f"{SITE}/vitae/plus/success/?session_id={sid}")
     s.page.get_by_text("it was refunded").wait_for(timeout=10000)
     check("success page says it was refunded and shows no key", s.page.locator("#license-key").count() == 0)
@@ -183,6 +199,15 @@ def declined(s, port, check, extra):
     check("Stripe has no payment", order.get("payment_status") == "unpaid" and order.get("status") == "open", order)
     code, body = license_for(port, sid)
     check("no key (402)", code == 402, (code, body))
+
+
+def popup(s, port, check, extra):
+    """The intercept itself: a window our page opens must be answered here, not by the live site."""
+    s.page.goto(f"{SITE}/vitae/plus/")
+    with s.context.expect_page() as opened:
+        s.page.evaluate("window.open('https://purplelink.llc/__control/state')")
+    opened.value.wait_for_load_state()
+    check("a popup to purplelink.llc is answered by this run's server", '"refused"' in opened.value.content())
 
 
 def canceled(s, port, check, extra):
@@ -207,8 +232,8 @@ def main():
         info = json.loads(line)
         port, run = info["port"], str(int(time.time()))
         bad = 0
-        with ProcessPoolExecutor(3) as pool:
-            for name, checks, extra in pool.map(scenario, ["paid", "declined", "canceled"], [port] * 3, [run] * 3):
+        with ProcessPoolExecutor(4) as pool:
+            for name, checks, extra in pool.map(scenario, ["paid", "declined", "canceled", "popup"], [port] * 4, [run] * 4):
                 print(f"\n{name}")
                 for ok, what, seen in checks:
                     bad += not ok
@@ -217,8 +242,11 @@ def main():
                     print(f"  paid in total: ${extra['amount'] / 100:.2f}")
                 if keep and extra.get("key"):
                     Path(keep).write_text(json.dumps({"key": extra["key"], "publicKey": info["publicKey"]}))
-        refused = ask(port, "state")["refused"]
-        print("\nother outside calls, refused:", sorted(set(refused)) or "none")
+        state = ask(port, "state")
+        surprises = sorted(set(state["refused"]) - EXPECTED_REFUSALS) + state["failed"]
+        bad += len(surprises)
+        print("\nrefused as expected:", sorted(set(state["refused"]) & EXPECTED_REFUSALS) or "none")
+        print("unexpected outside calls or failed background work:", surprises or "none")
         print("FAILED" if bad else "All passed.", f"({bad} failed)" if bad else "")
         return 1 if bad else 0
     finally:
