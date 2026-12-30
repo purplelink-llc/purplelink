@@ -2528,5 +2528,37 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-excel-to-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-30",
+  "title": "Excel to PDF on Mac splits columns onto a second page? Fit to 1 wide",
+  "long_id": "POIo_ISKe9Y",
+  "short_id": "9ge_9kroUqU",
+  "link_arm": "A",
+  "link_utm_content": "howto-excel-to-pdf-mac",
+  "short_utm_content": "howto-excel-to-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://learn.microsoft.com/en-za/answers/questions/5152292/problem-converting-excel-documents-to-pdf",
+   "https://techcommunity.microsoft.com/discussions/excelgeneral/scaling-spreadsheet-in-excel-for-mac/2121896"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "POIo_ISKe9Y",
+    "caption_id": "AUieDabZ6tOIuHdeU_t0cV5zL8eMEyQ6t42TTUy7SlEmy8QrhnDi5EQ2"
+   },
+   "short": {
+    "video_id": "9ge_9kroUqU",
+    "caption_id": "AUieDaZC7R7xyVvvaFG_6Qgbt5PzxG0mcQaVAuri3PGZGn1fP0H7LML7"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-excel-to-pdf-mac-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]

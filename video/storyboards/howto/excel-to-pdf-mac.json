@@ -1,0 +1,131 @@
+{
+ "id": "howto-excel-to-pdf-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Excel to PDF on Mac splits columns onto a second page? Fit to 1 wide",
+ "short_title": "Excel to PDF on Mac: keep every column on one page",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://learn.microsoft.com/en-za/answers/questions/5152292/problem-converting-excel-documents-to-pdf",
+  "https://techcommunity.microsoft.com/discussions/excelgeneral/scaling-spreadsheet-in-excel-for-mac/2121896"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$HOWTO_REPO/video/howto/fixtures/modernpaper/excel-to-pdf-mac\" && unzip -p budget.xlsx | grep -o '<pageSetup [^>]*>'",
+    "output": "<pageSetup orientation=\"portrait\" paperSize=\"1\"/>"
+   },
+   {
+    "cmd": "cd \"$HOWTO_REPO/video/howto/fixtures/modernpaper/excel-to-pdf-mac\" && unzip -p budget.xlsx | grep -c fitToPage",
+    "output": "0"
+   },
+   {
+    "cmd": "cd \"$HOWTO_REPO/video/howto/fixtures/modernpaper/excel-to-pdf-mac\" && unzip -p budget.xlsx | grep -o '<dimension [^>]*>'",
+    "output": "<dimension ref=\"A1:N12\"/>"
+   },
+   {
+    "cmd": "cd \"$HOWTO_REPO/video/howto/fixtures/modernpaper/excel-to-pdf-mac\" && mdimport -t -d3 budget.pdf 2>&1 | grep -o 'kMDItemNumberOfPages = [0-9]*'",
+    "output": "kMDItemNumberOfPages = 1"
+   },
+   {
+    "cmd": "cd \"$HOWTO_REPO/video/howto/fixtures/modernpaper/excel-to-pdf-mac\" && mdimport -t -d3 budget.pdf 2>&1 | grep -o 'Nov Dec Total'",
+    "output": "Nov Dec Total"
+   }
+  ],
+  "docs": [
+   "https://support.microsoft.com/en-us/excel/print-a-sheet-on-just-one-page-in-excel-for-mac",
+   "https://support.apple.com/guide/mac-help/mchlp1531/mac",
+   "https://support.apple.com/guide/numbers/tan0f8a5f969/mac"
+  ],
+  "notes": "Run 2026-12-30 on macOS 27.3.1; scripts/howto_gate.py re-runs every command. budget.xlsx is an invented library budget (14 columns, A to N) made with openpyxl, with an empty creator. Runs 1 to 3 read the workbook itself: portrait Letter, no fit-to-page setting, 14 columns. The split onto a second page was not reproduced, because Excel is not installed on this Mac; it is what the first source describes, and the video shows only what the file asks for. The Excel fix is Microsoft's own (Page Layout > Page Setup, Scaling > Fit to, 1 page wide and 9999 tall, then File > Print), and saving the PDF from the print dialog is Apple's; neither was clicked for this video. The Numbers line is from Apple's Numbers guide: File > Print, Content Scale, Fit, which fits content to the width of a page. Runs 4 and 5 read budget.pdf, which ModernPaper 1.4.0 (build 353, the binary in the release DMG) wrote by opening budget.xlsx and saving it through the document's own Save, run by its --convert-check launch option on a throwaway llc.purplelink.modernpaper.howtocap.handtest copy in the background. Its report: 'budget.xlsx opened untitled true pages>0 true subtitle true notice true', 'budget.xlsx free save true', 'budget.xlsx original same true', 'budget.xlsx copy removed true' (its other lines failed only because the folder held no other corpus files). The converter turns a wide sheet to landscape; the live page does not promise that every sheet fits, so the check scene speaks only of this file. Picture: opened.jpg is a real background window capture of that copy with budget.xlsx open, cropped to 1800x1012 from the top. scripts/howto_mp_capture.sh shot picked a blank helper window that the converter keeps, so the window was captured by its own number with the same screencapture call and the same front-app check. App claims are from the live page (Version 1.4.0, read 2026-12-30): it opens Excel files, files that are not PDFs are converted on your Mac, and a seven-day trial. Sources, both read 2026-12-30: a Mac user whose Excel PDF spreads one page of data across two, with others in the thread seeing the same; and an Excel for Mac user trying to print 40 columns one page wide. Topic 5 (preview-annotations-disappear) was passed over again for the reason in its skip_note."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Excel to PDF",
+   "title": "Columns on page two",
+   "sub": "The last columns land on a second page.",
+   "narration": "You save an Excel sheet as a PDF on your Mac, and the last columns land on a second page. The totals are cut off from the rows they belong to."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ unzip -p budget.xlsx | grep -o '<pageSetup [^>]*>'",
+    "<pageSetup orientation=\"portrait\" paperSize=\"1\"/>",
+    "$ unzip -p budget.xlsx | grep -c fitToPage",
+    "0"
+   ],
+   "narration": "An Excel file stores its own page setup, so you can look. This budget is fourteen columns wide. It asks for a portrait page, and it has no fit to page setting."
+  },
+  {
+   "type": "cause",
+   "text": "Without a fit setting, columns that are too wide for the paper go onto another page.",
+   "narration": "Without a fit setting, the sheet prints at its normal size. Columns that are too wide for the paper go onto another page, and the PDF copies that."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Excel for Mac",
+   "lines": [
+    "Page Layout > Page Setup",
+    "Scaling: Fit to",
+    "1 page wide, 9999 tall",
+    "File > Print",
+    "PDF > Save as PDF"
+   ],
+   "ui": "No Excel? In Numbers: File > Print, then Content Scale > Fit.",
+   "narration": "In Excel, open the Page Layout tab and choose Page Setup. Under Scaling, select Fit to. Type one for the width, and nine thousand nine hundred and ninety nine for tall, so long sheets can still run down the pages. Then choose File, Print, and save as PDF. No Excel? Numbers has a Fit button in its print settings."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Opens an Excel file as a PDF, converted on your Mac.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/excel-to-pdf-mac/opened.jpg",
+   "narration": "ModernPaper is a PDF reader for the Mac that also opens Excel files as PDFs. The conversion happens on your Mac. This is the same budget, opened in it. Try it free for seven days."
+  },
+  {
+   "type": "check",
+   "label": "Terminal: the PDF ModernPaper saved",
+   "ok": "One page, with the totals",
+   "lines": [
+    "$ mdimport -t -d3 budget.pdf | grep -o 'kMDItemNumberOfPages = [0-9]*'",
+    "kMDItemNumberOfPages = 1",
+    "$ mdimport -t -d3 budget.pdf | grep -o 'Nov Dec Total'",
+    "Nov Dec Total"
+   ],
+   "narration": "Here is the PDF it saved from this sheet. It is one page, and the last columns, November, December and the total, are on it."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Excel to PDF",
+   "before": "<pageSetup orientation=\"portrait\" paperSize=\"1\"/>",
+   "after": "1 page wide, 9999 tall"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Excel to PDF:\nlost columns?",
+   "lines": [
+    "<pageSetup orientation=\"portrait\" paperSize=\"1\"/>"
+   ],
+   "hl": "orientation"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Open an Excel file as a PDF",
+   "img": "video/assets/howto/modernpaper/excel-to-pdf-mac/opened.jpg",
+   "zoom": 1.3,
+   "pos": "0% 30%"
+  }
+ }
+}
