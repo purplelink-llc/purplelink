@@ -43,10 +43,12 @@ const DAY_KEY = /^day:(\d{4}-\d{2}-\d{2}):(public|buyer|people)$/;
 const AUTOMATED_UA = /bot|crawl|spider|slurp|preview|monitor|curl|wget|python|go-http|java\/|okhttp|headless|axios|node-fetch|undici|libwww|httpclient|scan|probe|lighthouse|https?:\/\//i;
 
 /** True when a served trial download looks like a person on a Mac: a browser user agent on macOS that names no
- *  automation, and, when the browser sends Fetch Metadata, a top-level navigation rather than a script's fetch. */
+ *  automation, and, when the browser sends Fetch Metadata, a navigation rather than a script's fetch.
+ *  "Mac OS X" alone is not enough: iPhones say "like Mac OS X", and the rule before 2026-12-30 admitted them. Some iPads
+ *  asking for desktop pages send a Mac's user agent and pass. */
 export function looksLikeMacPerson(request) {
   const ua = request.headers.get("user-agent") || "";
-  if (!ua.startsWith("Mozilla/5.0") || !/Macintosh|Mac OS X/.test(ua) || AUTOMATED_UA.test(ua)) return false;
+  if (!ua.startsWith("Mozilla/5.0") || !ua.includes("(Macintosh;") || AUTOMATED_UA.test(ua)) return false;
   const mode = request.headers.get("sec-fetch-mode");
   return !mode || mode === "navigate";
 }
@@ -56,10 +58,13 @@ async function bump(stats, key) {
   await stats.set(key, String(n + 1));
 }
 
-/** True for a continuation of a download already counted: a Range request that does not start at byte 0. */
+/** True for one byte range that starts past byte 0 (bytes=1000- or bytes=1000-1999), which is treated as the continuation
+ *  of an earlier download and not counted. Malformed, suffix and multi-part ranges are not continuations. */
 export function isRangeContinuation(request) {
-  const m = /^bytes=(\d+)-/.exec(request.headers.get("range") || "");
-  return !!m && parseInt(m[1], 10) > 0;
+  const m = /^bytes=(\d+)-(\d*)$/i.exec(request.headers.get("range") || "");
+  if (!m) return false;
+  const start = BigInt(m[1]);   // BigInt: a Number rounds positions past 2^53
+  return start > 0n && (m[2] === "" || BigInt(m[2]) >= start);
 }
 
 const SAFE_PART = /[^A-Za-z0-9._-]/g;
