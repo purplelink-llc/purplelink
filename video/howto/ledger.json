@@ -2495,5 +2495,38 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-audio-file-too-large-whisper-25-mb",
+  "app": "tapefolio",
+  "date": "2026-12-30",
+  "title": "Audio file too large for Whisper's 25 MB limit on Mac (shrink it)",
+  "long_id": "6VVzqembK7A",
+  "short_id": "CgoUR8K40Nc",
+  "link_arm": "A",
+  "link_utm_content": "howto-audio-file-too-large-whisper-25-mb",
+  "short_utm_content": "howto-audio-file-too-large-whisper-25-mb-short",
+  "affiliate": null,
+  "sources": [
+   "https://community.openai.com/t/whisper-api-increase-file-limit-25-mb/566754",
+   "https://community.openai.com/t/whisper-maximum-content-size-limit-exceeded/83925",
+   "https://community.make.com/t/how-to-chunk-down-audio-to-25mb-max-size-for-openai-whisper-transcription-with-make-templates/30363"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "6VVzqembK7A",
+    "caption_id": "AUieDaYfcui_6JRwSZx3bk9lf6a5Nuog2rKYGyUWGUH1W_4YAU-2HXgO"
+   },
+   "short": {
+    "video_id": "CgoUR8K40Nc",
+    "caption_id": "AUieDabmNSiRINJJJKNeLbOUhO8CcvWgOhtBo5wT-DAvL2ktFt0eHMge"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-audio-file-too-large-whisper-25-mb-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
