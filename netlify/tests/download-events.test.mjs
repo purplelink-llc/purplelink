@@ -69,7 +69,7 @@ test("a failing event key is logged apart from the legacy counter, and the legac
 });
 
 test("closed days are compacted once and readers use the summary; today is not", async () => {
-  const now = Date.parse("2026-12-21T12:00:00Z");
+  const now = Date.parse("2027-01-05T12:00:00Z");
   const day = (n) => new Date(now - n * 86400000).toISOString().slice(0, 10);
   for (const [n, count] of [[0, 2], [1, 1], [3, 4]]) {
     for (let i = 0; i < count; i++) stores.set(`x-stats/dl/x-stats/${day(n)}/public/X.dmg/${i}-aaaaaaaa`, "1");
@@ -98,4 +98,43 @@ test("readStats keeps the legacy fields exactly", async () => {
   assert.equal(out.public["X-1.dmg"], 1);
   assert.equal(out.byDay[today()].public, 1);
   assert.equal(out.byDayV2[today()].public, 1);
+});
+
+test("people: no address counts nobody; a proxy chain counts its first hop once; the downloads still count", async () => {
+  const from = (h) => { const r = req(); r.headers.delete("x-nf-client-connection-ip"); r.headers.delete("x-forwarded-for"); for (const [k, v] of Object.entries(h)) r.headers.set(k, v); return r; };
+  for (const h of [{}, { "x-forwarded-for": "198.51.100.9, 10.0.0.1" }, { "x-forwarded-for": "198.51.100.9,10.0.0.2" }]) await lib.countServed("x-stats", from(h), "public", "X.dmg");
+  const out = await lib.readStats("x-stats");
+  const today = new Date().toISOString().slice(0, 10);
+  assert.deepEqual(out.byDay[today], { public: 3, buyer: 0, people: 1 });
+  assert.equal(out.byDayV2[today].people, 1);
+});
+
+test("a closed day whose event keys all failed is reported, and one from before event keys is not", async () => {
+  const now = Date.UTC(2027, 0, 5, 12);
+  stores.set("x-stats/day:2027-01-03:public", "5");
+  stores.set("x-stats/day:2026-12-20:public", "5");
+  stores.set("x-stats/day:2026-12-21:public", "10");   // the day event keys began: only some downloads have one
+  for (let i = 0; i < 4; i++) stores.set(`x-stats/dl/x-stats/2026-12-21/public/X.dmg/${i}-a`, "1");
+  const out = await lib.readStats("x-stats", { now });
+  assert.equal(out.dualWrite["2027-01-03"]?.ok, false);
+  assert.equal(out.byDayV2["2027-01-03"], undefined);
+  assert.equal(out.dualWrite["2026-12-20"], undefined);
+  assert.equal(out.dualWrite["2026-12-21"], undefined);
+  assert.equal(out.byDayV2["2026-12-21"].public, 4);
+  assert.equal(errors.filter((e) => /legacy download count is above/.test(e)).length, 1);
+});
+
+test("a damaged day summary is counted again from the keys and not called compacted", async () => {
+  const now = Date.UTC(2027, 0, 5, 12);
+  const s = (o) => JSON.stringify({ day: "2027-01-02", public: 5, buyer: 0, people: 2, files: { public: { "X.dmg": 5 }, buyer: {} }, ...o });
+  for (const bad of ["{}", "not json", "null", s({ public: -1 }), s({ files: undefined }), s({ public: 0, people: 0 }), s({ day: "2027-01-01" }),
+    s({ files: { public: { "X.dmg": 2.5, "Y.dmg": 2.5 }, buyer: {} } }), s({ people: "2" }), s({ public: { toString: 1, valueOf: 1 } }), s({ buyer: null }), "[]", "5",
+    s({ public: 0, people: 7, files: { public: {}, buyer: {} } }), s({ public: 0, people: 0, files: { public: {}, buyer: {} } })]) {
+    stores.clear();
+    stores.set("x-stats/dl/x-stats/2027-01-02/public/X.dmg/1-a", "1");
+    stores.set("x-stats/dlsum/x-stats/2027-01-02", bad);
+    const d = (await lib.readStats("x-stats", { now })).byDayV2["2027-01-02"];
+    assert.equal(d?.public, 1, bad);
+    assert.equal(d.compacted, undefined, bad);
+  }
 });

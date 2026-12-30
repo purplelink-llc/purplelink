@@ -10,10 +10,12 @@
  *   day:<date>:buyer       purchase downloads that UTC day
  *   day:<date>:people      trial downloads that UTC day that look like a person (2026-12-18): a GET from a browser on a
  *                          Mac, a real navigation when the browser says so (Sec-Fetch-Mode), counted once per address a
- *                          day. public: keeps every served file (crawlers that read the page's downloadUrl, link
- *                          checkers and repeats included), so the two together say how much of it is people.
- *   seen:<date>:<hash>     the once-per-address marker for the people count (a salted hash, never the address)
- *   downloads:<file>       Sparkle in-app updates of that file (the ?update= door; existing key, unchanged)
+ *                          day. public: keeps repeats, scripts and crawlers that do not name themselves (named ones are
+ *                          left out of both), so the two together say how much of it is people.
+ *   seen:<date>:<hash>     the once-per-address marker for the people count (a hash of store, day and address; there is no
+ *                          secret in it, so it is a short pseudonym that changes daily, not anonymous)
+ *   downloads:<file>       Sparkle in-app updates of that file (the ?update= door; existing key, unchanged). Every GET that was
+ *                          served, resumed ones included
  *
  * Race-free counts (2026-12-21, docs/funnel-definition.md): the counters above are read-increment-write, so two downloads
  * in the same instant lose one. Every served file therefore also writes ONE KEY OF ITS OWN, and a count is the number of
@@ -53,6 +55,16 @@ export function looksLikeMacPerson(request) {
   return !mode || mode === "navigate";
 }
 
+/** The address to count a person by: Netlify's own header, else the first hop of x-forwarded-for, else "". */
+function clientAddress(request) {
+  return (request.headers.get("x-nf-client-connection-ip") || (request.headers.get("x-forwarded-for") || "").split(",")[0]).trim();
+}
+
+/** Lets a count finish after the response is sent. Never awaited: a slow or stuck store must not hold up a download. */
+export function inBackground(context, work, label) {
+  try { context?.waitUntil?.(work); } catch (err) { console.error(`${label}: waitUntil`, err?.message); }
+}
+
 async function bump(stats, key) {
   const n = parseInt((await stats.get(key)) || "0", 10) || 0;
   await stats.set(key, String(n + 1));
@@ -67,6 +79,8 @@ export function isRangeContinuation(request) {
   return start > 0n && (m[2] === "" || BigInt(m[2]) >= start);
 }
 
+/** First full UTC day with one key per download; an earlier day without keys is not a fault. */
+const EVENT_KEYS_SINCE = "2026-12-22";
 const SAFE_PART = /[^A-Za-z0-9._-]/g;
 const safePart = (v) => String(v).replace(SAFE_PART, "_").slice(0, 120);
 
@@ -111,6 +125,20 @@ export async function tallyDay(stats, storeName, day) {
   return out;
 }
 
+const isCount = (n) => Number.isSafeInteger(n) && n >= 0;
+/** Is a stored summary whole and about this day? Its per-file counts must add up to its totals. When in doubt, no: the
+ *  day is then counted again from its keys, which is always right. */
+function validSummary(t, day) {
+  if (!t || t.day !== day || ![t.public, t.buyer, t.people].every(isCount)) return false;
+  if (t.people > t.public || (t.public === 0 && t.buyer === 0)) return false;
+  return ["public", "buyer"].every((kind) => {
+    const files = t.files?.[kind];
+    if (!files || typeof files !== "object" || Array.isArray(files)) return false;
+    const counts = Object.values(files);
+    return counts.every(isCount) && counts.reduce((a, b) => a + b, 0) === t[kind];
+  });
+}
+
 const dayBefore = (n, now) => new Date(now - n * 86400000).toISOString().slice(0, 10);
 
 /**
@@ -137,8 +165,8 @@ export async function countServed(storeName, request, kind, fileName, label = st
     if (request.method !== "GET" || CRAWLER_UA.test(request.headers.get("user-agent") || "") || isRangeContinuation(request)) return;
     const stats = getStore(storeName);
     const day = new Date().toISOString().slice(0, 10);
-    const person = kind === "public" && looksLikeMacPerson(request);
-    const ip = request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-forwarded-for") || "";
+    const ip = clientAddress(request);
+    const person = kind === "public" && ip !== "" && looksLikeMacPerson(request);   // no address: a download, but nobody to count
     // Race-free record first, legacy counters second; each failure is logged on its own, neither blocks the download.
     try {
       await writeServedEvent(stats, storeName, kind, fileName, day, Date.now(), cookieIdOf(request));
@@ -207,10 +235,10 @@ export async function readStats(storeName, { days = 35, now = Date.now() } = {})
       let t = null;
       const sum = await stats.get(`dlsum/${safePart(storeName)}/${day}`);
       if (sum) { try { t = JSON.parse(sum); } catch { t = null; } }
-      if (!t) t = await tallyDay(stats, storeName, day);
-      if (!t.public && !t.buyer && !t.people) continue;
-      byDayV2[day] = { public: t.public, buyer: t.buyer, people: t.people, files: t.files, ...(sum ? { compacted: true } : {}) };
-      if (day < today && byDay[day]) {
+      const compacted = validSummary(t, day);   // a damaged summary is counted again from the keys
+      if (!compacted) t = await tallyDay(stats, storeName, day);
+      if (t.public || t.buyer || t.people) byDayV2[day] = { public: t.public, buyer: t.buyer, people: t.people, files: t.files, ...(compacted ? { compacted: true } : {}) };
+      if (day >= EVENT_KEYS_SINCE && day < today && byDay[day]) {
         const legacy = { public: byDay[day].public || 0, buyer: byDay[day].buyer || 0 };
         const ok = t.public >= legacy.public && t.buyer >= legacy.buyer;
         dualWrite[day] = { legacy, v2: { public: t.public, buyer: t.buyer }, ok };
