@@ -160,3 +160,21 @@ def test_server_download_table_keeps_updates_apart(capsys):
     assert "Keyfeel" in out and "trial   3 last 7 days (3 all time)" in out and "in-app updates 50 all time" in out
     td.print_server_download_counts({})
     assert capsys.readouterr().out == ""
+
+
+def test_vitae_is_compared_with_the_other_apps_by_clicks_not_files_served(capsys, monkeypatch):
+    """Until 2026-12-30 its row held files served, a broader count than the clicks shown for every other app."""
+    assert td.SITE_DOWNLOAD_METRICS["vitae"] == "vtTrialDownloads"
+    assert all(m.endswith("rialDownloads") for m in td.SITE_DOWNLOAD_METRICS.values())
+    h = {"sites": {"purplelink": {"byDay": {
+        "2026-12-30": {"vtTrialDownloads": 9, "vitaeDownloads": 50, "smTrialDownloads": 2},   # before the first whole day
+        "2027-01-01": {"vtTrialDownloads": 1, "vitaeDownloads": 50, "smTrialDownloads": 2}}}}}
+    rows = {r["app"]: r for r in td.downloads_all_sources(h, dt.date(2027, 1, 2))}
+    assert rows["Vitae"]["site7"] == 1 and rows["Vitae"]["siteFrom"] == "2026-12-31"
+    assert rows["Summonly"]["site7"] == 4 and "siteFrom" not in rows["Summonly"]
+    later = {r["app"]: r for r in td.downloads_all_sources(h, dt.date(2027, 1, 7))}
+    assert later["Vitae"]["site7"] == 1 and "siteFrom" not in later["Vitae"]   # a full week of clicks: no note needed
+    monkeypatch.setattr(td, "downloads_all_sources", lambda _h: [rows["Vitae"], rows["Summonly"]])
+    td.print_downloads_all_sources(h)
+    vitae, summonly = [ln for ln in capsys.readouterr().out.splitlines() if ln.strip().startswith(("Vitae", "Summonly"))]
+    assert vitae.endswith("our site   1 (clicks counted from 2026-12-31 only)") and summonly.endswith("our site   4")

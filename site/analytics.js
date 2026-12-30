@@ -209,7 +209,7 @@
   window.plAttribution = function () {
     return { ft: channel(), fc: contentTag(), rdt: rdtClick || "" };
   };
-  var FUNNEL = /^(checkout_click|download|send_to_mac|trial_download|ov_trial_download|lg_trial_download|kf_trial_download|tf_trial_download|pn_trial_download|sm_trial_download|nee_trial_download|lenses_trial_download|lcb_trial_download|mp_trial_download|guide_mtx_trial|ball_lab_play|ball_lab_share|ball_lab_games|ball_lab_follow)$/;
+  var FUNNEL = /^(checkout_click|download|send_to_mac|trial_download|ov_trial_download|lg_trial_download|kf_trial_download|tf_trial_download|pn_trial_download|sm_trial_download|vt_trial_download|nee_trial_download|lenses_trial_download|lcb_trial_download|mp_trial_download|guide_mtx_trial|ball_lab_play|ball_lab_share|ball_lab_games|ball_lab_follow)$/;
 
   // The first beacon of a page is a fetch the page waits on: the server answers whether to show the consent prompt and, when a
   // cookie is allowed, sets it on THAT response, so the first event already carries it. Later beacons wait for that answer
@@ -503,6 +503,10 @@
       }
       if (a && /summonly-download\?(download|trial)=1/.test(a.getAttribute("href"))) {
         window.plTrack("sm_trial_download", "summonly" + nm);
+      }
+      // Vitae's link is a path, /vitae/download, not a function address with ?trial=1.
+      if (a && /\/vitae\/download(?:[?#]|$)/.test(a.getAttribute("href"))) {
+        window.plTrack("vt_trial_download", "vitae" + nm);
       }
       if (a && a.getAttribute("href").indexOf("nee-download?trial=1") !== -1) {
         window.plTrack("nee_trial_download", "nee" + nm);
