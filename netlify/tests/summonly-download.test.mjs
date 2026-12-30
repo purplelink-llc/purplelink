@@ -7,10 +7,11 @@ import { test, mock, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
 const stores = new Map();
+let stuck = false;   // the stats store never answers
 const blobsModule = {
   getStore: (name) => ({
     get: async (k) => stores.get(`${name}/${k}`) ?? null,
-    set: async (k, v) => { stores.set(`${name}/${k}`, v); },
+    set: async (k, v) => { if (stuck && name.endsWith("-stats")) await new Promise(() => {}); stores.set(`${name}/${k}`, v); },
     list: async (o = {}) => ({ blobs: [...stores.keys()].filter((k) => k.startsWith(`${name}/${o.prefix || ""}`)).map((k) => ({ key: k.slice(name.length + 1) })) }),
     getWithMetadata: async (k) => (stores.has(`${name}/${k}`) ? { data: new Response(`bytes:${k}`).body, metadata: { size: 9 } } : null),
   }),
@@ -47,10 +48,15 @@ beforeEach(() => {
   };
 });
 
-const call = (query, headers = {}, method = "GET") =>
-  handler(new Request(`https://purplelink.llc/.netlify/functions/summonly-download?${query}`, {
+// The handler, then the counting it left to waitUntil, so a test can read the counters.
+const call = async (query, headers = {}, method = "GET") => {
+  const pending = [];
+  const res = await handler(new Request(`https://purplelink.llc/.netlify/functions/summonly-download?${query}`, {
     method, headers: { "x-nf-client-connection-ip": "198.51.100.5", ...headers },
-  }), {});
+  }), { waitUntil: (p) => pending.push(p) });
+  await Promise.all(pending);
+  return res;
+};
 
 // --- buyer door ---------------------------------------------------------------------
 
@@ -341,6 +347,19 @@ test("the people count: one per address a day, browsers on a Mac only, trial dow
   assert.deepEqual(body.byDay[today()], { public: 4, buyer: 1, people: 2 });
   assert.equal(body.byDayV2[today()].people, 2);
   assert.equal(body.byDayV2[today()].public, 4);
+});
+
+test("a stats store that never answers does not hold up any download", { timeout: 5000 }, async () => {
+  stuck = true;
+  try {
+    for (const q of ["download=1", `session_id=${SESSION}&file=Summonly-1.1.0.dmg`, "update=Summonly-1.1.0.dmg"]) {
+      const handed = [];
+      const res = await handler(new Request(`https://purplelink.llc/.netlify/functions/summonly-download?${q}`, {
+        headers: { "x-nf-client-connection-ip": "198.51.100.5", "x-summonly-channel": TOKEN } }), { waitUntil: (p) => handed.push(p) });
+      assert.equal(res.status, 200, q);
+      assert.equal(handed.length, 1, `${q}: the count is handed to waitUntil`);
+    }
+  } finally { stuck = false; }
 });
 
 test("a file that could not be served is not counted, for the update door too", async () => {

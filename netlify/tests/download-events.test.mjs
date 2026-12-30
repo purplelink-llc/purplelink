@@ -99,3 +99,34 @@ test("readStats keeps the legacy fields exactly", async () => {
   assert.equal(out.byDay[today()].public, 1);
   assert.equal(out.byDayV2[today()].public, 1);
 });
+
+test("people: no address counts nobody; a proxy chain counts its first hop once; the downloads still count", async () => {
+  const from = (h) => { const r = req(); r.headers.delete("x-nf-client-connection-ip"); r.headers.delete("x-forwarded-for"); for (const [k, v] of Object.entries(h)) r.headers.set(k, v); return r; };
+  for (const h of [{}, { "x-forwarded-for": "198.51.100.9, 10.0.0.1" }, { "x-forwarded-for": "198.51.100.9,10.0.0.2" }]) await lib.countServed("x-stats", from(h), "public", "X.dmg");
+  const out = await lib.readStats("x-stats");
+  const today = new Date().toISOString().slice(0, 10);
+  assert.deepEqual(out.byDay[today], { public: 3, buyer: 0, people: 1 });
+  assert.equal(out.byDayV2[today].people, 1);
+});
+
+test("a closed day whose event keys all failed is reported, and one from before event keys is not", async () => {
+  const now = Date.UTC(2027, 0, 5, 12);
+  stores.set("x-stats/day:2027-01-03:public", "5");
+  stores.set("x-stats/day:2026-12-20:public", "5");
+  const out = await lib.readStats("x-stats", { now });
+  assert.equal(out.dualWrite["2027-01-03"]?.ok, false);
+  assert.equal(out.byDayV2["2027-01-03"], undefined);
+  assert.equal(out.dualWrite["2026-12-20"], undefined);
+});
+
+test("a damaged day summary is counted again from the keys and not called compacted", async () => {
+  const now = Date.UTC(2027, 0, 5, 12);
+  for (const bad of ["{}", "not json"]) {
+    stores.clear();
+    stores.set("x-stats/dl/x-stats/2027-01-02/public/X.dmg/1-a", "1");
+    stores.set("x-stats/dlsum/x-stats/2027-01-02", bad);
+    const d = (await lib.readStats("x-stats", { now })).byDayV2["2027-01-02"];
+    assert.equal(d?.public, 1, bad);
+    assert.equal(d.compacted, undefined, bad);
+  }
+});

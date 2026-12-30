@@ -27,7 +27,7 @@
  */
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
-import { countServed, countUpdate, readStats } from "../lib/download-counts.mjs";
+import { countServed, countUpdate, inBackground, readStats } from "../lib/download-counts.mjs";
 import { latestReleasedDmg } from "../lib/release-pick.mjs";
 import { bundleHasPart } from "../lib/bundles.mjs";
 import { SESSION_EXPAND, withAddons } from "../lib/addons.mjs";
@@ -147,7 +147,7 @@ async function serveFeed(store) {
   });
 }
 
-async function handleRequest(request) {
+async function handleRequest(request, context) {
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method_not_allowed" });
   const url = new URL(request.url);
   const store = getStore(FILE_STORE);
@@ -169,7 +169,7 @@ async function handleRequest(request) {
     const name = await latestDmgName(store);
     if (!name) return json(404, { error: "no_release", detail: "No download is available right now." });
     const res = await streamBlob(store, name, "application/x-apple-diskimage", `attachment; filename="${name}"`);
-    if (res.ok) await countServed(STATS_STORE, request, "public", name, "summonly-download");
+    if (res.ok) inBackground(context, countServed(STATS_STORE, request, "public", name, "summonly-download"), "summonly-download");
     return res;
   }
 
@@ -192,7 +192,7 @@ async function handleRequest(request) {
     }
     if (!DMG_NAME.test(updateFile)) return json(400, { error: "bad_file" });
     const res = await streamBlob(store, updateFile, "application/x-apple-diskimage", `attachment; filename="${updateFile}"`);
-    if (res.ok) await countUpdate(STATS_STORE, request, updateFile, "summonly-download");
+    if (res.ok) inBackground(context, countUpdate(STATS_STORE, request, updateFile, "summonly-download"), "summonly-download");
     return res;
   }
 
@@ -224,15 +224,15 @@ async function handleRequest(request) {
   // A buyer may fetch any released version, not only the newest — an older Mac may need it.
   if (!DMG_NAME.test(fileKey)) return json(404, { error: "unknown_file" });
   const res = await streamBlob(store, fileKey, "application/x-apple-diskimage", `attachment; filename="${fileKey}"`);
-  if (res.ok) await countServed(STATS_STORE, request, "buyer", fileKey, "summonly-download");
+  if (res.ok) inBackground(context, countServed(STATS_STORE, request, "buyer", fileKey, "summonly-download"), "summonly-download");
   return res;
 }
 
 // The newest-release pick throws when the appcast cannot be read (netlify/lib/release-pick.mjs): without it a beta
 // could go out as the release. Answer "try again" rather than crash or serve the beta.
-export default async function handler(request) {
+export default async function handler(request, context) {
   try {
-    return await handleRequest(request);
+    return await handleRequest(request, context);
   } catch (err) {
     if (err?.message !== "appcast_unreadable") throw err;
     const res = json(503, { error: "temporarily_unavailable", detail: "The download is briefly unavailable. Try again in a minute." });
