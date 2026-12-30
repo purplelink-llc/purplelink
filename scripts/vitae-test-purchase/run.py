@@ -36,11 +36,12 @@ def ours(url):
 def write_whole(path, text):
     """Replaces a file in one step, through a temporary file nobody else can be using."""
     path = Path(path).resolve()
-    with tempfile.NamedTemporaryFile("w", dir=path.parent, prefix=f".{path.name}.", delete=False) as part:
-        part.write(text)
+    part = tempfile.NamedTemporaryFile("w", dir=path.parent, prefix=f".{path.name}.", delete=False)
     try:
+        with part:
+            part.write(text)
         os.replace(part.name, path)
-    except OSError:
+    except BaseException:
         os.unlink(part.name)
         raise
 
