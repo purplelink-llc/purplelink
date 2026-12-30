@@ -1,0 +1,115 @@
+{
+ "id": "howto-audio-file-too-large-whisper-25-mb",
+ "app": "tapefolio",
+ "title": "Audio file too large for Whisper's 25 MB limit on Mac (shrink it)",
+ "short_title": "Audio over Whisper's 25 MB limit? Shrink it on your Mac",
+ "url": "purplelink.llc/tapefolio",
+ "page": "https://purplelink.llc/tapefolio/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://community.openai.com/t/whisper-api-increase-file-limit-25-mb/566754",
+  "https://community.openai.com/t/whisper-maximum-content-size-limit-exceeded/83925",
+  "https://community.make.com/t/how-to-chunk-down-audio-to-25mb-max-size-for-openai-whisper-transcription-with-make-templates/30363"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && perl -e 'print \"Thanks for talking with me today. How long have you worked at the clinic? About eleven years, mostly on the night shift. What changed after the new schedule started?\\n\" x 60' > t.txt && say -v Samantha -o interview.wav --data-format=LEI16@44100 -f t.txt && du -Ah interview.wav && afinfo interview.wav | grep duration",
+    "output": "47M\tinterview.wav\nestimated duration: 557.223039 sec"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && perl -e 'print \"Thanks for talking with me today. How long have you worked at the clinic? About eleven years, mostly on the night shift. What changed after the new schedule started?\\n\" x 60' > t.txt && say -v Samantha -o interview.wav --data-format=LEI16@44100 -f t.txt && afconvert -f m4af -d aac@16000 -b 32000 -c 1 interview.wav small.m4a && du -Ah small.m4a && afinfo small.m4a | grep duration",
+    "output": "2.2M\tsmall.m4a\nestimated duration: 557.223000 sec"
+   }
+  ],
+  "docs": [
+   "https://developers.openai.com/api/docs/guides/speech-to-text",
+   "https://ss64.com/mac/afconvert.html"
+  ],
+  "notes": "Built 2026-12-30 on macOS in mktemp folders. The recording is about nine minutes of speech made with the built-in say command (four sentences repeated), 44.1 kHz 16-bit mono WAV. No file was sent to OpenAI, so the video shows sizes against the documented 25 MB limit and never shows the API error or claims an upload succeeded. OpenAI's guide says to use a compressed audio format or split the file into chunks of 25 MB or less. The converted file reports 32516 bits per second in afinfo, so 26214400 bytes hold about 107 minutes; the narration says about an hour and a half. Accuracy spot check, not a claim in the video: a separate 112-word passage of synthetic speech gave the same words from whisper.cpp large-v3-turbo before and after compression, with different punctuation. Real recordings were not tested, so the video says to check the transcript. Tapefolio claims are from its live page."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Transcribing on a Mac",
+   "title": "Audio file over the 25 MB limit",
+   "sub": "Whisper's API will not take the recording.",
+   "narration": "Your interview is over the twenty five megabyte limit for OpenAI's Whisper A P I. You can shrink it with a tool that is already on your Mac."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ du -Ah interview.wav",
+    "47M\tinterview.wav",
+    "$ afinfo interview.wav | grep duration",
+    "estimated duration: 557.223039 sec"
+   ],
+   "narration": "This test recording is about nine minutes long, and it is already forty seven megabytes. That is nearly twice the limit."
+  },
+  {
+   "type": "cause",
+   "text": "WAV stores sound uncompressed. The limit is on file size, not on minutes.",
+   "narration": "A WAV file stores sound uncompressed, so it grows fast. The limit counts megabytes, not minutes. OpenAI's own guide says to use a compressed format, or split the file."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ afconvert -f m4af -d aac@16000 -b 32000 -c 1 interview.wav small.m4a"
+   ],
+   "ui": "16 kHz, one channel, 32 kilobits per second.",
+   "narration": "In Terminal, run A F convert. This writes a new M 4 A file with one channel, at sixteen kilohertz and thirty two kilobits per second. Your original stays as it was."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Under 25 MB",
+   "lines": [
+    "$ du -Ah small.m4a",
+    "2.2M\tsmall.m4a",
+    "$ afinfo small.m4a | grep duration",
+    "estimated duration: 557.223000 sec"
+   ],
+   "narration": "The same nine minutes now take about two megabytes. At this setting, about an hour and a half fits under the limit. Split anything longer, and check the transcript, because compression can cost some accuracy."
+  },
+  {
+   "type": "app",
+   "name": "Tapefolio",
+   "line": "Transcribes audio and video files on your Mac. Your files are not uploaded.",
+   "url": "purplelink.llc/tapefolio",
+   "img": "site/assets/tapefolio-screens/review-main.webp",
+   "icon": "site/assets/tapefolio-icon.webp",
+   "narration": "Tapefolio transcribes audio and video files on your Mac, so there is no upload to shrink them for. It labels the speakers, and you correct the draft against the recording. There is a seven day free trial."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Over 25 MB?",
+   "before": "47M interview.wav",
+   "after": "2.2M small.m4a"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Audio too big\nfor Whisper?",
+   "lines": [
+    "$ du -Ah interview.wav",
+    "47M interview.wav"
+   ],
+   "hl": "47M interview.wav"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Tapefolio",
+   "line": "Transcribe on your Mac, no upload",
+   "img": "site/assets/tapefolio-screens/review-main.webp",
+   "icon": "site/assets/tapefolio-icon.webp"
+  }
+ }
+}
