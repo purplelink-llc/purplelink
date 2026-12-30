@@ -70,15 +70,14 @@ def test_privacy_page_does_not_contradict_its_own_trial_count_section():
     assert "the only thing we keep" not in t.lower()
 
 
-def rate_claim_is_right(page: str, t: str) -> bool:
-    """The page holds its approved sentence, and mentions the 13,700 venues nowhere else."""
-    claim = RATE_CLAIMS[page]
-    return claim in t and "13,700" not in t.replace(claim, "")
+def rate_claim_is_right(page: str, raw: str) -> bool:
+    """The page shows its approved sentence, and its HTML (metadata and structured data included) mentions 13,700 nowhere else."""
+    return RATE_CLAIMS[page] in plain(raw) and html.unescape(raw).count("13,700") == 1
 
 
 def test_acceptance_rates_are_not_all_called_published():
     for page in RATE_CLAIMS:
-        assert rate_claim_is_right(page, text(page)), page
+        assert rate_claim_is_right(page, (SITE / page).read_text(encoding="utf-8")), page
     for page in SITE.rglob("*.html"):                  # attributes and structured data included
         assert "published acceptance rates for about 13,700" not in page.read_text(encoding="utf-8"), page
 
@@ -89,7 +88,9 @@ def test_the_rate_check_refuses_the_old_claim_and_reversed_ones():
         for wrong in ("published acceptance rates for about 13,700 journals and conferences",
                       "a rate for about 13,700 journals (about 200 estimates, and the rest published)",
                       "About 13,700 venues. About 200 have a published estimate. The rest have published rates.",
-                      "About 13,700 venues (estimates for about 200 of them, an estimate for each of these, the rest published)."):
+                      "About 13,700 venues (estimates for about 200 of them, an estimate for each of these, the rest published).",
+                      '<meta name="description" content="About 13,700 venues, about 200 estimates and the rest published.">',
+                      '<meta name="description" content="About 13&#44;700 venues, about 200 estimates and the rest published.">'):
             assert not rate_claim_is_right(page, wrong), wrong
             assert not rate_claim_is_right(page, f"{claim} {wrong}"), wrong
 
@@ -98,7 +99,9 @@ def test_privacy_page_says_which_copy_makes_which_request():
     t = text("privacy/index.html")
     for part in ("Every copy fetches, at most once a day and unless you hide the card",
                  "The copy downloaded from this site also checks once a day for a newer version",
-                 "The Mac App Store copy does none of these three; the App Store updates it."):
+                 "Until you buy it, that copy sends the trial counts, and it renews a key from an older Vitae Plus subscription if you use one",
+                 "The Mac App Store copy does none of these three; the App Store updates it.",
+                 "We keep the trial counts and a running count of update downloads per file and per day."):
         assert part in t, part
 
 
