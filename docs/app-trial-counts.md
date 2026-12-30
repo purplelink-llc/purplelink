@@ -22,6 +22,8 @@ name (for example `ModernPaper`), body exactly:
 | `app_locked` | a feature that needs a key is tried, after the trial, without a key | at most once per UTC day |
 | `app_buy_click` | Buy (or a link to the buy page) is pressed in the app | at most once per UTC day |
 | `app_active_day` | builds with ids only: the trial copy is opened | at most once per LOCAL calendar day |
+| `app_first_compile` | ModernTex only, from the first build after 3.6.0 beta 5: a document of the person's own compiles for the first time during the trial | once per install |
+| `app_sample_compile` | ModernTex only, same builds: the bundled sample compiles for the first time during the trial | once per install |
 | `app_trial_screen` | ModernTex only: the expired-trial screen is open | at most once per UTC day |
 
 ### Trial id and active days (schema version 2, with `tid`)
