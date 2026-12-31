@@ -85,12 +85,16 @@ def check_identity(c: dict, platform: str) -> str | None:
 
 
 def _wait_ig(c: dict, cid: str, tries: int = 60, pause: float = 5) -> str | None:
+    drops = 0
     for _ in range(tries):
         s = _call("GET", f"{GRAPH}/{cid}?fields=status_code,status", c["token"])
         code = s.get("status_code")
         if code == "FINISHED":
             return None
-        if code == "ERROR" or "error" in s:
+        # A dropped status request says nothing about the video: ask again, up to 5 in all (one cost the 2026-12-30 post).
+        if str(s.get("error", "")).startswith("network:") and drops < 5:
+            drops += 1
+        elif code == "ERROR" or "error" in s:
             return str(s)
         time.sleep(pause)
     return "container not FINISHED in time"
