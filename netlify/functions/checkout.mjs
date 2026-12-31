@@ -42,6 +42,7 @@
  *   STRIPE_SECRET_KEY (shared, sk_test_… or sk_live_…)
  */
 
+import { PORCHLIGHT_CENTS, PORCHLIGHT_NAME } from "../lib/porchlight-product.mjs";
 import { readAttrCookie, touchFromCookie } from "../lib/attr-cookie.mjs";
 import { readCookie, VID_COOKIE, CONSENT_COOKIE, VID_RE, gpcRequested, countryCode, mayKeepLabel } from "../lib/visitor-cookie.mjs";
 import { UUID_V4_RE } from "../lib/app-events.mjs";
@@ -117,6 +118,7 @@ const REFUND_TEXT = {
   // The annual Paper Review plan. Mirrors the "Refunds." sentence of its /terms/ auto-renewal section.
   "paper-review-annual": "Renews at $79 a year on the same date until you cancel. Cancel in one click from any plan email. We email you 30 and 7 days before each renewal. Unused reviews end with the year; cancelling stops the next charge and is not a refund for the current year.",
   "vitae": `${REFUND_EMAIL} the full $24.99 to the original payment method. You don't need to give a reason. A refunded purchase's license key is no longer licensed for use.`,
+  "porchlight": `${REFUND_EMAIL} the full $49 to the original payment method. You don't need to give a reason. A refunded purchase does not add a year.`,
   "app-suite": `${REFUND_EMAIL} the full amount you paid to the original payment method. You don't need to give a reason. A refunded Suite's download links stop working, and its ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper license keys and its Vitae license key are no longer licensed for use.`,
 };
 
@@ -248,6 +250,9 @@ export const PRODUCT_CATALOG = {
   // Delivery is the session-gated DMG from the panely-files / summonly-files Blobs stores. Pages: /panely/ and /summonly/.
   "panely":                { amount: 999, name: "Panely for macOS", successPath: "/panely/success/" },
   "summonly":                { amount: 999, name: "Summonly for macOS", successPath: "/summonly/success/" },
+  // One year for one household (netlify/lib/porchlight-license.mjs). HELD BACK until PORCHLIGHT_OPEN is "true".
+  // One payment that does not renew. Not in the Suite, bundles, add-ons or codes. Pages: /porchlight/.
+  "porchlight":              { amount: PORCHLIGHT_CENTS, name: `${PORCHLIGHT_NAME}: one year for your household`, openEnv: "PORCHLIGHT_OPEN", openValue: "true", successPath: "/porchlight/success/", cancelPath: "/porchlight/buy/" },
   // Purplelink Mac Suite: ModernTex + Penpause + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae for life,
   // $99.99 one-time since 2026-11-27, when ModernPaper joined (was $59.99 until then, $54.99 until 2026-10-12 and $54 until 2026-10-07; $49 with four apps, $39 before Legroom; Tapefolio
   // joined 2026-10-09 at the same price, Panely and Summonly joined 2026-10-12 and Née at launch, Lenses joined 2026-11-06, all at $59.99). Priced inline (no Stripe
@@ -403,7 +408,7 @@ export default async function handler(request, context) {
     return jsonResponse(400, { error: "unknown_product", detail: product });
   }
   // A product that is not on sale yet: its page has no working Buy button, so only a hand-made request reaches here.
-  if (entry.openEnv && Netlify.env.get(entry.openEnv) !== "1") {
+  if (entry.openEnv && Netlify.env.get(entry.openEnv) !== (entry.openValue || "1")) {
     return jsonResponse(400, { error: "not_for_sale", detail: "This product is not on sale yet." });
   }
   // Referral code from a shared report's footer link (?ref=...), passed

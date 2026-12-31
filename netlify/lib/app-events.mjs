@@ -17,7 +17,7 @@ import { getStore } from "@netlify/blobs";
 export const SCHEMA_VERSION = 2;
 // Every app that may send counts. netlify/functions/track.mjs builds its meta pattern from this list; a new app adds its slug here.
 export const APP_SLUGS_ALL = ["moderntex", "modernpaper", "tapefolio", "keyfeel", "legroom", "outbound-veil", "lenscrib", "lenses",
-  "nee", "panely", "summonly", "vitae", "batterymeter", "globepin"];
+  "nee", "panely", "summonly", "vitae", "batterymeter", "globepin", "porchlight"];
 // ModernTex (from the first build after 3.6.0 beta 5): the first time a document of the person's own, or the bundled sample,
 // compiles during the trial. Each once per install, with the trial id; no other app may send them.
 export const MODERNTEX_EVENTS = ["app_first_compile", "app_sample_compile"];

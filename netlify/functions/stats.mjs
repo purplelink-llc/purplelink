@@ -124,7 +124,7 @@ const zeroed = (keys) => Object.fromEntries(keys.map((k) => [k, 0]));
 // Journeys (analytics backlog AB-20261020-3): of the visitors whose first page of the day was a guide, a tool or
 // anything else, how many viewed a product page later that day, and which one. Built from the daily-salted visitor
 // hash already on every record, so a journey never spans two days and nothing new is stored.
-export const PRODUCT_PAGES = ["moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "lenscrib", "lenses", "nee", "modernpaper", "panely", "summonly", "suite", "vitae", "batterymeter"];
+export const PRODUCT_PAGES = ["moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "lenscrib", "lenses", "nee", "modernpaper", "panely", "summonly", "suite", "vitae", "batterymeter", "porchlight"];
 // Penpause was Outbound Veil until its rename. Its page moved to /penpause/; its count keeps the old key.
 const PAGE_KEYS = { penpause: "outbound-veil" };
 const PRODUCT_RE = new RegExp(`^/(${[...PRODUCT_PAGES, ...Object.keys(PAGE_KEYS)].join("|")})/`);
@@ -288,12 +288,12 @@ async function toolsSection(weeks) {
 
 // Totals and the per-day row start from these shapes, in this key order (the response keeps it).
 function newTotals(hostFilter) {
-  const t = { pageviews: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, vtTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, appFirstLaunches: 0, appTrialScreen: 0, events: 0 };
+  const t = { pageviews: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, vtTrialDownloads: 0, porchTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, appFirstLaunches: 0, appTrialScreen: 0, events: 0 };
   if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) t[f] = 0;
   return t;
 }
 function newDayRow(hostFilter) {
-  const r = { pageviews: 0, uniques: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, vtTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, appFirstLaunches: 0, appTrialScreen: 0, appPageviews: 0, appConversions: 0 };
+  const r = { pageviews: 0, uniques: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, vtTrialDownloads: 0, porchTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, appFirstLaunches: 0, appTrialScreen: 0, appPageviews: 0, appConversions: 0 };
   if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) r[f] = 0;
   return r;
 }
@@ -583,6 +583,9 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
       // Clicks on Vitae's download link, counted since 2026-12-30. Its own event type, for the same reason. The
       // download function's own count (vitaeDownloads on the dashboard) is a different, broader figure: files served.
       p.totals.vtTrialDownloads++; p.row.vtTrialDownloads++;
+    } else if (rec.type === "porch_trial_download") {
+      // Porchlight Security trial DMG clicks. Its own event type, for the same reason.
+      p.totals.porchTrialDownloads++; p.row.porchTrialDownloads++;
     } else if ((rec.type === "guide_mtx_trial" || rec.type === "guide_mtx_click") && !String(rec.meta || "").startsWith("__")) {
       // ModernTex cards in the guides (2026-10-15): "guide_mtx_trial" is the card's trial button, which downloads the
       // DMG directly and so is not a trial_download (that keeps the /moderntex/ hero test clean); "guide_mtx_click"

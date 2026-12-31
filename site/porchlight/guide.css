@@ -1,0 +1,44 @@
+/* The Porchlight Security guides: larger text, and each step beside its picture. */
+.post-body.porch-guide p, .post-body.porch-guide ul, .post-body.porch-guide ol { font-size: 1.1875rem; line-height: 1.7; }
+.post-body.porch-guide h2 { margin-top: 2em; scroll-margin-top: 90px; }
+.porch-guide .porch-now { padding: 24px 28px; border-radius: 16px; background: color-mix(in oklch, var(--purple) 14%, var(--bg)); margin: 0 0 32px; }
+.post-body .porch-now p:last-child, .post-body .porch-now ul:last-child { margin-bottom: 0; }
+.porch-guide .porch-source { font-size: 1rem !important; }
+.porch-choose { list-style: none; padding: 0 !important; }
+.porch-choose a { display: inline-block; padding-block: 8px; font-weight: 600; }
+/* No scroll fade-in here: a worried reader, a saved copy or a printout must always show every heading. */
+.porch-guide [data-motion-armed], .porch-guide [data-motion-in] { opacity: 1; animation: none; }
+.porch-guide a[href^="tel:"] { white-space: nowrap; }
+.porch-steps { list-style: none; counter-reset: s; padding: 0 !important; max-width: none !important; }
+.porch-steps > li { counter-increment: s; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 40px; align-items: center; margin: 0 0 56px; }
+.porch-steps > li:not(:has(img)) { grid-template-columns: minmax(0, 1fr); margin-bottom: 40px; }
+.porch-steps h3 { margin: 0 0 8px; font-size: 1.4rem; }
+.porch-steps h3::before { content: counter(s) ". "; }
+.porch-steps p { margin-bottom: 0.8em; }
+.porch-steps img, .porch-shot img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+.porch-shot { margin: 32px 0; }
+.porch-shot figcaption { margin-top: 10px; font-size: 1rem; color: var(--muted); }
+@media (max-width: 700px) { .porch-steps > li { grid-template-columns: minmax(0, 1fr); } }
+/* On paper: black on white in either theme, only the guide itself, and the web address after the links a step depends on. */
+@media print {
+  @page { margin: 16mm; }
+  :root, :root:not([data-theme="light"]) { --bg: white; --ink: black; --muted: oklch(35% 0 0); --purple: black; --line: oklch(70% 0 0); color-scheme: light; }
+  html, body { background: white !important; color: black; }
+  .topbar, .back-link, .footer, .post-signature, .house-promo, .list-signup, .skip-link, .porch-choose { display: none !important; }
+  main, .post-hero, .post-body.porch-guide { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .post-hero { border: 0 !important; margin-bottom: 14pt !important; }
+  .post-hero .post-title { font-size: 22pt; color: black; }
+  .post-hero .post-lede, .post-body.porch-guide p, .post-body.porch-guide ul, .post-body.porch-guide ol { font-size: 11.5pt; line-height: 1.45; color: black; }
+  .post-body.porch-guide h2 { font-size: 15pt; margin: 16pt 0 5pt; color: black; }
+  .post-body.porch-guide p, .post-body.porch-guide ul, .post-body.porch-guide ol { margin-block: 0 7pt; }
+  .post-body.porch-guide li { margin-block: 0 3pt; }
+  .porch-guide .porch-now { background: none; border: 1px solid; padding: 10pt 12pt; margin-bottom: 12pt; }
+  .post-body.porch-guide ul, .post-body.porch-guide ol:not(.porch-steps) { padding-left: 18pt !important; }
+  .post-body.porch-guide p, .post-body.porch-guide li { max-width: none; }
+  .porch-guide .porch-source { font-size: 9pt !important; }
+  .post-hero a, .porch-guide a { color: black; }
+  .porch-guide a[data-print]::after { content: " (" attr(data-print) ")"; overflow-wrap: anywhere; }
+  .porch-guide h2, .porch-guide h3 { break-after: avoid; }
+  .porch-guide li, .porch-guide figure { break-inside: avoid; }
+  .post-body.porch-guide .porch-steps > li { margin-bottom: 12pt; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}

@@ -52,7 +52,7 @@ SKIP_PATHS = {
 # footer ("Daily games" under Free tools, "Blog" and "Changelog" under Learn),
 # so pages in those sections simply have no highlighted header item.
 NAV = [
-    ("Products", "/products/", ("products/", "moderntex/", "penpause/", "suite/", "pricing/", "legroom/", "keyfeel/", "tapefolio/", "lenscrib/", "nee/", "lenses/", "rubblefront/", "modernpaper/", "panely/", "summonly/", "batterymeter/", "buddy/", "vitae/", "globepin/", "circled-hoops/",
+    ("Products", "/products/", ("products/", "moderntex/", "penpause/", "suite/", "pricing/", "legroom/", "keyfeel/", "tapefolio/", "lenscrib/", "nee/", "lenses/", "rubblefront/", "modernpaper/", "panely/", "summonly/", "porchlight/", "batterymeter/", "buddy/", "vitae/", "globepin/", "circled-hoops/",
                                 "haea/", "binnacle/", "kits/", "sheets/", "scholar-utility-belt/", "labs/", "recover/")),
     ("Publication suite", "/publication-suite/", ("publication-suite/",)),
     ("Tools", "/tools/", ("tools/", "format/")),
@@ -374,6 +374,10 @@ def with_analytics(rel: str, html: str) -> str:
 # Buddy, the site chat (docs/designs/buddy-chat.md, Boundaries): every page this script stamps except the account and
 # payment flows (Ben, 2026-11-03: "Everywhere except checkout"). A page in any folder named here goes without it.
 CHAT_EXCLUDED_DIRS = {"checkout", "success", "upload", "manage", "recover", "account", "stats", "digest"}
+# People may paste a doubtful message on these pages, and an AI must not judge it (docs/products/porchlight.md).
+CHAT_EXCLUDED_PAGES = {"porchlight/index.html", "porchlight/buy/index.html", "guides/i-think-i-was-scammed/index.html",
+                       "guides/porchlight-getting-started/index.html", "guides/porchlight-allow-the-warning/index.html",
+                       "guides/porchlight-advanced-tools/index.html"}
 CHAT_TAG = '    <script src="/buddy-chat/loader.js" defer></script>\n'
 # Pages built before 2026-11-03 also carried chat.css in <head>. loader.js now adds it itself, so it never holds up
 # rendering; with_chat takes the old tag off.
@@ -382,7 +386,7 @@ CHAT_JS_RE = re.compile(r'[ \t]*<script src="/buddy-chat/loader\.js[^"]*" defer>
 
 
 def chat_page(rel: str) -> bool:
-    return not set(rel.split("/")[:-1]) & CHAT_EXCLUDED_DIRS
+    return rel not in CHAT_EXCLUDED_PAGES and not set(rel.split("/")[:-1]) & CHAT_EXCLUDED_DIRS
 
 
 def with_chat(rel: str, html: str) -> str:

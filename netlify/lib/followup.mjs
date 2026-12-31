@@ -6,6 +6,7 @@
  * The question ("what do you use it for?") gives a testimonial the buyer chooses to write, and a reply is the
  * cheapest way to learn what the app is for. No link, no tracking, no pitch.
  */
+import { PORCHLIGHT_NAME } from "./porchlight-product.mjs";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const SITE_ORIGIN = "https://purplelink.llc";
@@ -38,6 +39,7 @@ export const FOLLOWUP_PRODUCTS = {
   modernpaper: "ModernPaper",
   panely: "Panely",
   summonly: "Summonly",
+  porchlight: PORCHLIGHT_NAME,
   "app-suite": "the Mac Suite",
   "bundle-2": "your Mac Suite bundle",
   "bundle-3": "your Mac Suite bundle",

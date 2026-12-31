@@ -3715,8 +3715,10 @@ def site_card(s: dict) -> str:
     </div>"""
 
 
+PORCHLIGHT_LABEL = "Porchlight Security"  # same as netlify/lib/porchlight-product.mjs
+
 PRODUCT_LABELS = {
-    "scholar-belt": "Scholar Utility Belt Pro", "moderntex": "ModernTex", "outbound-veil": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel", "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "rubblefront": "RubbleFront", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "freeboard": "Legroom", "app-suite": "Mac Suite", "bundle-2": "Mac Suite bundle (any 2)", "bundle-3": "Mac Suite bundle (any 3)", "cover-letter": "Cover letter", "anonymity-check": "Anonymity check",
+    "scholar-belt": "Scholar Utility Belt Pro", "moderntex": "ModernTex", "outbound-veil": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel", "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "rubblefront": "RubbleFront", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "porchlight": PORCHLIGHT_LABEL, "freeboard": "Legroom", "app-suite": "Mac Suite", "bundle-2": "Mac Suite bundle (any 2)", "bundle-3": "Mac Suite bundle (any 3)", "cover-letter": "Cover letter", "anonymity-check": "Anonymity check",
     "citation-gap": "Citation gap", "revision-review": "Revision review",
     "response-review": "Response review", "resume-review": "Resume review",
     "kit-bundle": "Kit bundle", "kit-clip": "Clip pipeline kit",
@@ -4377,6 +4379,7 @@ PRODUCT_GROUPS = [
     ("Née", "oklch(72% 0.14 340)"),
     ("Panely", "oklch(72% 0.13 165)"),
     ("Summonly", "oklch(70% 0.15 25)"),
+    (PORCHLIGHT_LABEL, "oklch(70% 0.15 160)"),
     ("Vitae", "oklch(72% 0.14 305)"),
     ("Mac Suite", "oklch(70% 0.18 330)"),
     ("Paper Review & tools", "oklch(75% 0.14 230)"),
@@ -4433,6 +4436,8 @@ def product_group(row: dict) -> str:
         return "Panely"
     if product == "summonly":
         return "Summonly"
+    if product == "porchlight":
+        return PORCHLIGHT_LABEL
     if product == "vitae":  # one-time $24.99 since 2026-12-19; the retired vitae-plus-* subscriptions stay under Subscriptions
         return "Vitae"
     if product in ("app-suite", "bundle-2", "bundle-3", "bundle-4"):  # the Suite and its pick-2 / pick-3 bundles; revenue is not split per app
@@ -5725,7 +5730,7 @@ def print_metrics(m: dict | None) -> None:
 
 PROFIT_DAYS = 7
 COSTS_PATH = Path.home() / ".config" / "purplelink" / "costs.json"
-PROFIT_LINES = ["ModernTex", "ModernPaper", "Penpause", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Photo licenses & calendars", "Shower head holder (Etsy)", "Photo licensing", "Subscriptions", "MuscleOnGLP",
+PROFIT_LINES = ["ModernTex", "ModernPaper", "Penpause", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", PORCHLIGHT_LABEL, "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Photo licenses & calendars", "Shower head holder (Etsy)", "Photo licensing", "Subscriptions", "MuscleOnGLP",
                 "GlobePin", "RubbleFront", "Other App Store apps", "Company"]
 
 
