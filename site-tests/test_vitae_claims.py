@@ -76,16 +76,17 @@ def faq_answers() -> dict[str, tuple[str, str]]:
 
 def test_both_copies_of_the_data_answer_list_everything_the_app_contacts():
     for t in faq_answers()["Where is my data stored?"]:
-        for part in ("daily update check", "sidebar card's text", "anonymous trial counts", "older Vitae Plus subscription is also renewed",
-                     "one-time key is checked on your Mac", "with your IP address", "The Mac App Store copy fetches the card's text but makes none"):
+        for part in ("daily update check", "anonymous trial counts", "older Vitae Plus subscription is also renewed",
+                     "one-time key is checked on your Mac", "with your IP address", "The Mac App Store copy makes none"):
             assert part in t, part
+        assert "card" not in t   # 1.18.0 removed the sidebar card and its daily request
         assert "two small requests" not in t
 
 
-def test_both_copies_of_the_ads_answer_describe_the_counts_and_the_card_link():
+def test_both_copies_of_the_ads_answer_describe_the_counts_and_the_removed_card():
     for t in faq_answers()["Does Vitae show ads?"]:
         for part in ("Only the copy downloaded from Purplelink sends them, and only until you buy it", "at most one a day each for opening it during the trial",
-                     "The link it opens carries a tag"):
+                     "Version 1.18.0 removed the sidebar card", "In version 1.17.0 and earlier you can hide that card"):
             assert part in t, part
         assert "no click reporting" not in t
 
@@ -135,10 +136,10 @@ def test_the_rate_check_refuses_the_old_claim_and_reversed_ones():
 
 def test_privacy_page_says_which_copy_makes_which_request():
     t = text("privacy/index.html")
-    for part in ("Every copy fetches, at most once a day and unless you hide the card",
-                 "The copy downloaded from this site also checks once a day for a newer version",
+    for part in ("Version 1.17.0 and earlier fetch, at most once a day and unless you hide the card", "Version 1.18.0 has no card and does not fetch it.",
+                 "The copy downloaded from this site checks once a day for a newer version",
                  "Until you buy it, that copy sends the trial counts, and it renews a key from an older Vitae Plus subscription if you use one",
-                 "The Mac App Store copy does none of these three; the App Store updates it.",
+                 "The Mac App Store copy does none of these last three; the App Store updates it.",
                  "We keep the trial counts and a running count of update downloads per file and per day."):
         assert part in t, part
 
