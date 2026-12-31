@@ -30,7 +30,7 @@
       "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-11-04",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-30",
       "image": "https://purplelink.llc/assets/og/cards/guides-is-it-safe-to-email-social-security-number.jpg",
       "mainEntityOfPage": "https://purplelink.llc/guides/is-it-safe-to-email-social-security-number/"
     },
@@ -87,6 +87,14 @@
     },
     {
       "@type": "Question",
+      "name": "Is it safe to email a W-9?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not as a plain attachment if it has your full Social Security number on it. Ask for an upload page, or send a PDF that needs a password to open and share the password by phone or text. Before you send it, check that you know who is asking and why they need it."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Does Penpause check attachments?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -132,7 +140,7 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">Is it safe to email a Social Security number? What to do from a Mac</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-04">November 4, 2026</time>, updated <time datetime="2026-12-19">December 19, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-04">November 4, 2026</time>, updated <time datetime="2026-12-30">December 30, 2026</time></p>
         <p class="post-lede">Someone asks for your Social Security number, or a client's, and the easy answer is to type it into a reply. This guide says why that is a poor idea, what to do instead with what a Mac already has, and what to do if the email has already gone. The Preview steps come from Apple's guide and were checked against Preview on macOS 27 on November 4, 2026.</p>
       </div>
 
@@ -140,7 +148,7 @@
         <p><strong>Disclosure up front:</strong> I make Penpause, the Mac app in the last section. It is a paid app, so weigh that. Everything before that section is free and uses nothing you need to buy. No link on this page is an affiliate link. This is not legal or tax advice.</p>
 
         <h2>The short answer</h2>
-        <p>Plain email is not a safe place for a Social Security number. Once it is sent, a copy sits in your Sent folder, in the other person's inbox, and in each side's mail backups, often for years, and you cannot pull it back. One wrong pick from address autocomplete sends it to a stranger. Before you send it at all, ask whether the full number is needed. Many offices can work with the last four digits.</p>
+        <p>Plain email is not a safe place for a Social Security number. Once it is sent, a copy sits in your Sent folder, in the other person's inbox, and in each side's mail backups, often for years. Undo Send can stop it for a few seconds. After that, assume you cannot pull it back. One wrong pick from address autocomplete sends it to a stranger. Before you send it at all, ask whether the full number is needed. Many offices can work with the last four digits.</p>
 
         <h2 id="better">Better ways to send it, in order</h2>
         <ol>
@@ -150,8 +158,13 @@
         </ol>
         <p>To change or remove the password later, open the PDF in Preview and choose File, Edit Permissions.</p>
 
+        <h2 id="tax-forms">W-9s, W-2s and 1099s</h2>
+        <p>A W-9, W-2 or 1099 that shows a full Social Security number needs the same care as the number itself. Attaching the form to a plain email puts the number in both mailboxes. Use the portal of whoever asked for it, or a PDF that needs a password to open.</p>
+        <p>If you are the employer, there is one more step for W-2s. You may give an employee an electronic W-2 only if they have agreed to get it that way, after you have told them what that involves, and they can withdraw that agreement (<a href="https://www.irs.gov/publications/p15a" rel="noopener">IRS Publication 15-A</a>). W-2s for 2026 are due to employees by February 1, 2027 (<a href="https://www.irs.gov/instructions/iw2w3" rel="noopener">IRS instructions for Forms W-2 and W-3</a>).</p>
+
         <h2 id="already-sent">If you already sent it</h2>
         <ol>
+          <li><strong>If you only just sent it, try to stop it.</strong> <a href="https://support.apple.com/guide/mail/send-email-messages-mlhlp1098/mac" rel="noopener">In Apple Mail</a>, click Undo Send at the bottom of the sidebar, or choose Edit, Undo. You have 10 seconds unless you changed the delay or turned it off. <a href="https://support.google.com/mail/answer/2819488" rel="noopener">Gmail</a> gives you 5 to 30 seconds, depending on your setting. <a href="https://support.microsoft.com/en-us/outlook/undo-send-in-outlook-for-mac" rel="noopener">Outlook for Mac</a> can hold a message for 5 to 120 seconds if you use a Microsoft 365 subscription or an Outlook.com account and Undo Send is set. Outlook can also <a href="https://support.microsoft.com/en-us/outlook/recall-an-email-message-in-outlook-for-mac" rel="noopener">recall a sent message</a>, but only when you both have Microsoft 365 work or school accounts in the same organization (on a Mac, it needs version 16.94 or later, not legacy Outlook), and it can still fail. These come from each app's help page. I have not tested them.</li>
           <li>Ask the person you sent it to to delete the message, and to empty it from their deleted items.</li>
           <li>Delete it from your own Sent folder and Trash. That does not reach their copy or any backups, but it is one fewer copy.</li>
           <li>If it went to the wrong person, or you are worried, consider a credit freeze with each of the three credit bureaus, Equifax, Experian and TransUnion. The FTC's <a href="https://www.identitytheft.gov/" rel="noopener">IdentityTheft.gov</a> covers what to do if the number is misused.</li>
@@ -170,6 +183,9 @@
 
         <h3>Can I send just the last four digits?</h3>
         <p>Often, yes. Many offices only need the last four digits to match your record, so ask before you send the full number. The last four together with your name and date of birth still say a lot about you, so do not post them anywhere public.</p>
+
+        <h3>Is it safe to email a W-9?</h3>
+        <p>Not as a plain attachment if it has your full Social Security number on it. Ask for an upload page, or send a PDF that needs a password to open and share the password by phone or text. Before you send it, check that you know who is asking and why they need it.</p>
 
         <h3>Does Penpause check attachments?</h3>
         <p>No. Penpause checks text as you type it. It does not open or check attached files, and it does not check who a message is addressed to.</p>
