@@ -46,6 +46,13 @@
 # written, unless every file of tonight's key archive is uploaded there; and prune only counts a full toward the two
 # kept when every file of it is uploaded. On 2026-12-06 a full that was only local counted, and the older fulls went.
 #
+# Retries (2026-12-29): OneDrive now and then refuses a copy ("Operation timed out"), and one refusal used to throw away the
+# whole set, so each copy gets HB_COPY_TRIES tries (default 4, waiting 30, 60, 120 s). OneDrive also reports a file
+# uploaded within seconds while it still refuses to free it (NSFileProviderError -2008) until the upload is really over,
+# so freeing is retried every 10 s for up to HB_EVICT_WAIT_S (default 600), at most HB_EVICT_TOTAL_S (2400) a run.
+# Catch-up: HB_ONLY=OneDrive HB_MODE=full home-backup-cloud.sh SNAPSHOT sends one full to the cloud folders whose path
+# contains that text and leaves the other folders and their state lines alone.
+#
 # Usage: home-backup-cloud.sh /path/to/snapshot-dir
 # Test overrides (nothing else reads them): HB_STAGE, HB_DESTS (colon-separated folders), HB_CLAUDE_ROOT,
 # HB_NO_PRUNE=1 (send, delete nothing older), HB_MODE=full|delta, HB_DISK_FREE_KB, HB_PART_BYTES, HB_SPACE_WAIT_S,
@@ -73,6 +80,11 @@ if [ -n "${HB_DESTS:-}" ]; then
 else
   [ -d "$HOME/Library/Mobile Documents/com~apple~CloudDocs" ] && DESTS+=("$HOME/Library/Mobile Documents/com~apple~CloudDocs/SSD-Backup")
   [ -d "$HOME/Library/CloudStorage/OneDrive-Personal" ] && DESTS+=("$HOME/Library/CloudStorage/OneDrive-Personal/SSD-Backup")
+fi
+if [ -n "${HB_ONLY:-}" ]; then
+  PICKED=()
+  for d in ${DESTS[@]+"${DESTS[@]}"}; do case "$d" in *"$HB_ONLY"*) PICKED+=("$d") ;; esac; done
+  DESTS=(${PICKED[@]+"${PICKED[@]}"})
 fi
 [ ${#DESTS[@]} -gt 0 ] || { echo "$(date): cloud step: no cloud folder available"; exit 1; }
 mkdir -p "$STAGE" || exit 1
@@ -224,11 +236,36 @@ evict_local() {   # $1 = file the cloud has confirmed: drop the Mac's copy, keep
   /usr/bin/swift -e 'import Foundation
 do { try FileManager.default.evictUbiquitousItem(at: URL(fileURLWithPath: CommandLine.arguments[1])) } catch { exit(1) }' "$1" 2>/dev/null
 }
+EVICT_WAIT_S="${HB_EVICT_WAIT_S:-600}"
+[ -n "${HB_DESTS:-}" ] && EVICT_WAIT_S="${HB_EVICT_WAIT_S:-0}"   # tests
+EVICT_LEFT_S="${HB_EVICT_TOTAL_S:-2400}"   # for the whole run, so a night when nothing can be freed still ends
+evict_retry() {   # $1 = file: keep trying to free it; 1 when it still refuses after EVICT_WAIT_S
+  local t=0
+  until evict_local "$1"; do
+    [ "$t" -lt "$EVICT_WAIT_S" ] && [ "$EVICT_LEFT_S" -gt 0 ] || return 1
+    sleep 10; t=$((t + 10)); EVICT_LEFT_S=$((EVICT_LEFT_S - 10))
+  done
+}
+COPY_TRIES="${HB_COPY_TRIES:-4}"
+COPY_WAIT_S="${HB_COPY_WAIT_S:-30}"
+copy_in() {   # $1 = staged file, $2 = destination folder, $3 = bytes: 0 once the whole file is there under its own name
+  local b try=1 wait_s="$COPY_WAIT_S"
+  b=$(basename "$1")
+  while :; do
+    cp "$1" "$2/$b.part" && mv -f "$2/$b.part" "$2/$b"
+    [ "$(stat -f %z "$2/$b" 2>/dev/null)" = "$3" ] && return 0
+    rm -f "${2:?}/${b:?}.part" "${2:?}/${b:?}"
+    [ "$try" -lt "$COPY_TRIES" ] || return 1
+    echo "$(date): cloud step: copy of $b failed (try $try of $COPY_TRIES); trying again in $wait_s s"
+    sleep "$wait_s"; try=$((try + 1)); wait_s=$((wait_s * 2))
+    fits "$3" || { echo "$(date): cloud step: no room left to retry $b"; return 1; }
+  done
+}
 release_copy() {   # $1 = file in a cloud folder: wait for the upload, then free the local copy. 1 = never confirmed.
   local f="$1" waited
   wait_uploaded "$f" || return 1
   waited=$WAITED
-  if evict_local "$f"; then
+  if evict_retry "$f"; then
     echo "$(date): cloud step: $(basename "$f") uploaded after $((waited / 60)) min and evicted"
   else
     echo "$(date): cloud step: $(basename "$f") uploaded but evict failed; its local copy stays on the Mac"   # still a good backup
@@ -315,13 +352,12 @@ for d in "${DESTS[@]}"; do
       failed="$failed$name "; drop_set "$d" "$name"
       continue
     fi
-    cp "$f" "$d/$b.part" && mv -f "$d/$b.part" "$d/$b"
-    if [ "$(stat -f %z "$d/$b" 2>/dev/null)" = "$sz" ]; then
+    if copy_in "$f" "$d" "$sz"; then
       sent+=("$b")
       # left in place when the upload is slow (the client may still finish it), but it does not count tonight
       release_copy "$d/$b" || notup="$notup$name "
     else
-      echo "$(date): cloud step: $b size mismatch in $d"; rm -f "$d/$b.part" "$d/$b"
+      echo "$(date): cloud step: $b could not be copied to $d after $COPY_TRIES tries"
       failed="$failed$name "; drop_set "$d" "$name"
     fi
   done < <(staged)
@@ -350,6 +386,11 @@ done
 rm -f "${STAGE:?}"/home-*.tar.gz "${STAGE:?}"/home-*.tar.gz.p[a-z][a-z][a-z]
 echo "$(date): cloud step: iCloud staging (CloudDocs/session/i) holds $(du -sh "$HOME/Library/Application Support/CloudDocs/session/i" 2>/dev/null | cut -f1)"
 [ "$OK_DESTS" -gt 0 ] || exit 4
-[ "$MODE" = full ] && echo "$DATE" > "$FULL_STATE"
+if [ -n "${HB_ONLY:-}" ]; then   # the folders left out keep their own lines, and the weekly full stays due
+  CHAIN="$CHAIN$(grep -vF "$HB_ONLY" "$CHAIN_STATE" 2>/dev/null)
+"
+elif [ "$MODE" = full ]; then
+  echo "$DATE" > "$FULL_STATE"
+fi
 printf '%s' "$CHAIN" > "$CHAIN_STATE"
 exit 0
