@@ -8,6 +8,14 @@
   <updated>2026-12-30T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
   <entry>
+    <title>Update: Vitae 1.18.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-30-vitae-1-18-0</id>
+    <published>2026-12-30T12:00:00Z</published>
+    <updated>2026-12-30T12:00:00Z</updated>
+    <summary>The Dashboard draws each paper as a line through time, from idea to publication, coloured by stage. Point at a line to see every dated step. Milestones is a new screen with all 25 in one climb, filled as far as your record goes. The knowledge graph has a Landscape layout, where your terms become land that is higher where more of your papers sit. The card in the sidebar that suggested other Purplelink products is gone. Fixed: Edit &gt; Undo after deleting a project, a person or another record could quit Vitae.</summary>
+  </entry>
+  <entry>
     <title>Update: Penpause 1.11.0</title>
     <link href="https://purplelink.llc/changelog/"/>
     <id>https://purplelink.llc/changelog/#2026-12-30-penpause-1-11-0</id>

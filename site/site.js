@@ -751,7 +751,7 @@
 // the cron-written digest issues get it without a commit.
 (() => {
   const PHOTOS = [{"s":"skogafoss","a":"Skógafoss waterfall falling from a green cliff, with a rainbow in the spray at its base","c":"Skógafoss, Iceland","f":[62,40],"w":1400,"h":934}];
-  const SHOTS = {"mt":{"src":"/assets/moderntex-screens/01-editor-clean-1440.webp","w":1440,"h":792},"tikz":{"src":"/assets/moderntex-screens/07-tikz-editor-1440.webp","w":1440,"h":919},"pr":{"src":"/assets/tool-shots/paper-review-sample.webp","w":1440,"h":522},"vit":{"src":"/assets/vitae-screens/dashboard-1440.webp","w":1440,"h":747},"gp":{"src":"/assets/globepin-screens/03-globe-800.webp","w":800,"h":1739},"haea":{"src":"/assets/haea-screens/01-today-800.webp","w":800,"h":1739}};
+  const SHOTS = {"mt":{"src":"/assets/moderntex-screens/01-editor-clean-1440.webp","w":1440,"h":792},"tikz":{"src":"/assets/moderntex-screens/07-tikz-editor-1440.webp","w":1440,"h":919},"pr":{"src":"/assets/tool-shots/paper-review-sample.webp","w":1440,"h":522},"vit":{"src":"/assets/vitae-screens/papers-1440.webp","w":1440,"h":1051},"gp":{"src":"/assets/globepin-screens/03-globe-800.webp","w":800,"h":1739},"haea":{"src":"/assets/haea-screens/01-today-800.webp","w":800,"h":1739}};
   // slug -> screenshot key (product posts) or photo slug (travel posts)
   const BY_SLUG = {
     "the-latex-editor-academics-want": "mt", "best-mac-latex-editors": "mt",
