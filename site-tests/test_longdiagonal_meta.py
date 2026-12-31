@@ -89,6 +89,70 @@ class Day(unittest.TestCase):
         self.assertNotIn("facebook", led.get("2026-12-18", {}))
 
 
+class InstagramUpload(unittest.TestCase):
+    """Instagram fetches the Short from our bucket; the direct upload is only the fallback. Meta and the bucket are faked."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.mp4 = Path(self.tmp.name) / "s.mp4"
+        self.mp4.write_bytes(b"x")
+        self.calls, self.deleted = [], []
+
+    def post(self, status=None, upload=None, hosted=True):
+        def fetch(method, url, token, data=None, body=None, headers=None, timeout=60):
+            self.calls.append((method, url, dict(data or {})))
+            if url.endswith("/17841/media"):
+                return {"id": "C1"}
+            if "ig-api-upload" in url:
+                return upload or {"success": True}
+            if "fields=status_code" in url:
+                return status or {"status_code": "FINISHED"}
+            if url.endswith("/media_publish"):
+                return {"id": "M1"}
+            return {"error": f"unexpected {url}"}
+        host = (lambda v: ("https://pub.example/s.mp4", lambda: self.deleted.append(1) or True)) if hosted else (lambda v: None)
+        return meta.post_instagram(CFG, self.mp4, "cap", False, fetch=fetch, sleep=lambda s: None, host=host)
+
+    def urls(self, part):
+        return [u for _, u, _ in self.calls if part in u]
+
+    def test_instagram_fetches_the_hosted_copy_which_is_then_deleted(self):
+        self.assertEqual(self.post(), (0, "M1"))
+        made = [d for _, u, d in self.calls if u.endswith("/17841/media")][0]
+        self.assertEqual(made["video_url"], "https://pub.example/s.mp4")
+        self.assertEqual(made["is_ai_generated"], "true")
+        self.assertNotIn("upload_type", made)
+        self.assertEqual(self.urls("ig-api-upload"), [])
+        self.assertEqual(self.urls("video_status"), [])  # Meta refuses it for a video_url
+        self.assertEqual(len(self.urls("/media_publish")), 1)
+        self.assertEqual(self.deleted, [1])
+
+    def test_the_hosted_copy_is_deleted_when_instagram_refuses(self):
+        self.assertEqual(self.post(status={"status_code": "ERROR"})[0], meta.FAIL)
+        self.assertEqual(self.urls("/media_publish"), [])
+        self.assertEqual(self.deleted, [1])
+
+    def test_without_a_host_a_finished_container_posts_despite_an_upload_error(self):
+        self.assertEqual(self.post(upload={"error": "HTTP 400 (code 400)"}, hosted=False), (0, "M1"))
+        self.assertEqual(len(self.urls("ig-api-upload")), 1)
+
+    def test_a_cut_off_upload_gives_up_after_a_minute_unpublished(self):
+        cut = {"status_code": "IN_PROGRESS", "video_status": {"uploading_phase": {"status": "error"}}}
+        code, why = self.post(status=cut, upload={"error": "HTTP 400 (code 400)"}, hosted=False)
+        self.assertEqual(code, meta.FAIL)
+        self.assertIn("upload failed", why)
+        self.assertEqual(len(self.urls("fields=status_code")), 12)
+        self.assertEqual(self.urls("/media_publish"), [])
+
+    def test_no_social_config_means_no_host(self):
+        saved, meta.SOCIAL_CONFIG = meta.SOCIAL_CONFIG, Path(self.tmp.name) / "none.json"
+        try:
+            self.assertIsNone(meta.host_video(self.mp4))
+        finally:
+            meta.SOCIAL_CONFIG = saved
+
+
 class Find(unittest.TestCase):
     def test_weekly_ledger_and_the_hand_made_week(self):
         with tempfile.TemporaryDirectory() as t:

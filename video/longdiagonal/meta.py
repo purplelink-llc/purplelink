@@ -10,12 +10,16 @@ Everything goes through The Long Diagonal Facebook Page's own token, stored with
 - no Instagram account linked to the Page                        -> the Instagram leg waits (not an error)
 - every Reel is sent with is_ai_generated=true: Amy (called Ines until 2026-12-13) is an animated host voiced by ElevenLabs
 
-The video goes up as bytes (Instagram resumable upload, Facebook rupload), so no public hosting is needed.
-Standard library only; the token is never printed.
+Facebook takes the video as bytes. Instagram fetches it from the company's own video bucket (backend/socialpost/media.py,
+the host the social poster uses), and the copy is deleted as soon as the container is ready: since 2026-12-27 Meta cuts
+the direct upload of the longer Shorts (about 50 s) off, as it did for LWYL (video/lwyl-daily/post_meta.py), and polling
+those dead containers used up the Meta app's request limit. Without a video host the direct upload is still tried.
+The token is never printed.
 """
 from __future__ import annotations
 
 import json
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -27,6 +31,7 @@ IG_RUPLOAD = "https://rupload.facebook.com/ig-api-upload/v23.0"
 HOME = Path.home() / ".purplelink" / "longdiagonal"
 CONFIG = HOME / "meta-page.json"
 BRAND = "longdiagonal"
+SOCIAL_CONFIG = Path.home() / ".config" / "purplelink" / "social.json"
 
 BLOCK, WAIT, FAIL = 2, 4, 3   # exit codes: blocked by setup, waiting for an account, Meta refused
 
@@ -93,36 +98,66 @@ def check_identity(c: dict, platform: str, fetch=call) -> tuple[int, str] | None
     return None
 
 
-def _wait_ig(c: dict, cid: str, fetch=call, sleep=time.sleep, tries: int = 60, pause: float = 5) -> str | None:
+def host_video(mp4: Path):
+    """(url, delete) for a temporary public copy, or None when no video host is set up or it does not answer."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
+        from socialpost import http, media
+        cfg = json.loads(SOCIAL_CONFIG.read_text())
+        url, key = media.host_video(cfg, mp4, http.Http())
+    except Exception as e:  # any failure here only means the direct upload is used instead
+        log(f"instagram: no video host ({type(e).__name__}); using the direct upload")
+        return None
+    return url, lambda: media.delete_video(cfg, key)
+
+
+def _wait_ig(c: dict, cid: str, direct: bool, fetch=call, sleep=time.sleep, tries: int = 60,
+             pause: float = 5) -> str | None:
+    # Meta answers "Invalid parameter" to video_status on a container made from a video_url.
+    fields = "status_code,status" + (",video_status" if direct else "")
+    broken = 0
     for _ in range(tries):
-        s = fetch("GET", f"{GRAPH}/{cid}?fields=status_code,status", c["token"])
+        s = fetch("GET", f"{GRAPH}/{cid}?fields={fields}", c["token"])
         code = s.get("status_code")
         if code == "FINISHED":
             return None
-        if code == "ERROR" or "error" in s:
+        # A cut-off upload can leave status_code at IN_PROGRESS for good; only video_status says it failed. Some of
+        # these still finish, so give up only after a minute of it.
+        cut = (s.get("video_status") or {}).get("uploading_phase", {}).get("status") == "error"
+        broken = broken + 1 if cut else 0
+        if code == "ERROR" or "error" in s or broken >= 12:
             return str(s)
         sleep(pause)
     return "container not FINISHED in time"
 
 
-def post_instagram(c: dict, video: Path, caption: str, dry: bool, fetch=call, sleep=time.sleep) -> tuple[int, str]:
+def post_instagram(c: dict, video: Path, caption: str, dry: bool, fetch=call, sleep=time.sleep,
+                   host=None) -> tuple[int, str]:
     if dry:
         return 0, f"would post Reel to @{c['ig_username']} with the AI label"
-    data = video.read_bytes()
-    r = fetch("POST", f"{GRAPH}/{c['ig_user_id']}/media", c["token"], data={
-        "media_type": "REELS", "upload_type": "resumable", "caption": caption,
-        "share_to_feed": "true", "is_ai_generated": "true"})
-    if "id" not in r:
-        return FAIL, f"container failed {r}"
-    cid = r["id"]
-    up = fetch("POST", f"{IG_RUPLOAD}/{cid}", c["token"], body=data,
-               headers={"offset": "0", "file_size": str(len(data))}, timeout=300)
-    up_bad = "error" in up or up.get("success") is False
-    # rupload can answer 400 ProcessingFailedError while the container still finishes (a 48 s LWYL Reel,
-    # 2026-12-20): trust the container status below, not the upload reply.
-    err = _wait_ig(c, cid, fetch, sleep)
-    if err:
-        return FAIL, (f"upload failed {up}; " if up_bad else "") + f"processing failed {err}"
+    hosted = (host or host_video)(video)
+    source = {"video_url": hosted[0]} if hosted else {"upload_type": "resumable"}
+    up, up_bad = {}, False
+    try:
+        r = fetch("POST", f"{GRAPH}/{c['ig_user_id']}/media", c["token"], data={
+            "media_type": "REELS", **source, "caption": caption,
+            "share_to_feed": "true", "is_ai_generated": "true"})
+        if "id" not in r:
+            return FAIL, f"container failed {r}"
+        cid = r["id"]
+        if not hosted:
+            data = video.read_bytes()
+            up = fetch("POST", f"{IG_RUPLOAD}/{cid}", c["token"], body=data,
+                       headers={"offset": "0", "file_size": str(len(data))}, timeout=300)
+            up_bad = "error" in up or up.get("success") is False
+        # rupload can answer 400 ProcessingFailedError while the container still finishes (a 48 s LWYL Reel,
+        # 2026-12-20): trust the container status below, not the upload reply.
+        err = _wait_ig(c, cid, not hosted, fetch, sleep)
+        if err:
+            return FAIL, (f"upload failed {up}; " if up_bad else "") + f"processing failed {err}"
+    finally:
+        if hosted and not hosted[1]():
+            log("instagram: the temporary hosted copy was not deleted")
     pub = fetch("POST", f"{GRAPH}/{c['ig_user_id']}/media_publish", c["token"], data={"creation_id": cid})
     if "id" not in pub:
         return FAIL, f"publish failed {pub}"
