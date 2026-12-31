@@ -2592,5 +2592,38 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-markdown-to-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-31",
+  "title": "Convert Markdown to PDF on Mac without Pandoc (free, in Notes)",
+  "long_id": "xAyMwppTNas",
+  "short_id": "4sstBs1WW3Q",
+  "link_arm": "A",
+  "link_utm_content": "howto-markdown-to-pdf-mac",
+  "short_utm_content": "howto-markdown-to-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/terminal-batch-and-apply-to-each-file-in-folder.1910917/",
+   "https://gist.github.com/ilessing/7ff705de0f594510e463146762cef779",
+   "https://gist.github.com/georgiana-gligor/fd247d02f8a44ce745db"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "xAyMwppTNas",
+    "caption_id": "AUieDaaYN2Dt2W9X8xCFr7HDOgXD68YvOQhD1Q4is3LIJlIhw_wiZ-xD"
+   },
+   "short": {
+    "video_id": "4sstBs1WW3Q",
+    "caption_id": "AUieDabl8pZcdlGXRD0Uby0YvJuUd_Sjaybhj87qv4W4__V3tawCSZ-g"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-markdown-to-pdf-mac-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
