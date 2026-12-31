@@ -95,7 +95,8 @@ def post_tiktok(day: Path, meta: dict, dry: bool) -> int:
     q = {"date": datetime.date.today().isoformat(), "posted_ids": [], "candidates": [{
         "id": clip_id, "score": 1, "split_screen": f"{clip_id}.mp4",
         "title": meta["post"]["yt_title"], "description": meta["post"]["tiktok"],
-        "synthetic_media": True}]}
+        "synthetic_media": True,
+        "own_brand": True}]}          # our own game: TikTok's "Your brand" disclosure is required
     (out / "post_queue.json").write_text(json.dumps(q, indent=2))
     env = {**os.environ, "TIKTOK_PIPELINE_ROOT": str(TT_ROOT), "TIKTOK_PROFILE_DIR": str(TT_PROFILE),
            "POST_ONLY_IDS": clip_id}
