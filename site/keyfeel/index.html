@@ -61,7 +61,7 @@
             "Press and release sounds, with their own sounds for the space bar and Return",
             "Mouse click press and release sounds",
             "Scroll ticks that follow how fast you scroll",
-            "Trackpad haptics on scroll and click, felt only while a finger is on the trackpad",
+            "Trackpad haptics on scroll and click with a Force Touch trackpad, felt only while a finger is on it",
             "Click ripple",
             "Per-app silence, quiet hours, and automatic silence while the microphone or a camera is in use, or while another app plays sound",
             "Favorite sounds, with optional rotation each launch, hour or day",
@@ -101,6 +101,11 @@
               "@type": "Question",
               "name": "Is there a delay between pressing a key and hearing it?",
               "acceptedAnswer": { "@type": "Answer", "text": "A small one. Settings, Sound output shows how long Keyfeel took to hand your recent key presses to the audio system, and the delay your output device reports. Bluetooth headphones add their own delay, often 100 milliseconds or more, and an app cannot remove it." }
+            },
+            {
+              "@type": "Question",
+              "name": "Do the trackpad haptics work on a MacBook Neo?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Not on its built-in trackpad. Haptics need a Force Touch trackpad, and Apple lists a Multi-Touch trackpad for the MacBook Neo. The sounds do not depend on the trackpad, and the 7-day trial is free, so you can try them on your Mac first." }
             },
             {
               "@type": "Question",
@@ -271,7 +276,7 @@
       <dl class="kf-facts">
         <div><dt>Mouse clicks</dt><dd>Press and release each have a sound. A ripple can spread on screen from the point you click.</dd></div>
         <div><dt>Scrolling</dt><dd>Ticks follow the speed of your scroll, in nine styles that include a brush, a pencil on paper and salt.</dd></div>
-        <div><dt>Trackpad haptics</dt><dd>You can feel scroll ticks and clicks. macOS allows this only while a finger is on the trackpad.</dd></div>
+        <div><dt>Trackpad haptics</dt><dd>You can feel scroll ticks and clicks. macOS allows this only while a finger is on the trackpad. Haptics need a Force Touch trackpad, and the MacBook Neo's built-in trackpad is not one.</dd></div>
         <div><dt>Headphones</dt><dd>Headphones and speakers each keep their own volume. An optional 3D setting for headphones places the keyboard in front of you.</dd></div>
         <div><dt>Your own sounds</dt><dd>Import a Mechvibes keyboard pack or one short sound file. See <a href="/guides/mechvibes-sound-packs-on-mac/">how packs carry over</a>.</dd></div>
         <div><dt>Shortcuts and Focus</dt><dd>Turn Keyfeel on, mute it for a while or change the sound from the Shortcuts app. A Focus filter can keep it silent.</dd></div>
@@ -286,7 +291,7 @@
           <tr><th scope="row">Mouse</th><td>Press and release sounds for mouse clicks, and a ripple on screen where you click.</td></tr>
           <tr><th scope="row">Scrolling</th><td>Scroll ticks that follow how fast you scroll, in nine styles, including recorded brush, pencil on paper, salt and rice. When a hard flick keeps the page gliding, the ticks keep going and slow down with it. They can stop when the page reaches its end. That one option uses the optional Accessibility permission to read how far the page is scrolled.</td></tr>
           <tr><th scope="row">Shortcuts</th><td>Each of eleven shortcuts, such as copy, paste, undo and save, can have its own sound. So can four trackpad gestures: Mission Control, Application windows, Show Desktop and switching desktops. Copy and cut play a different, softer sound if nothing was copied, so the sound tells you whether the command took. Switching desktops works as soon as it is on. The other three gestures use the optional Accessibility permission.</td></tr>
-          <tr><th scope="row">Trackpad</th><td>Optional haptic feedback on scroll and click. Keyfeel produces it only while a finger is on the trackpad.</td></tr>
+          <tr><th scope="row">Trackpad</th><td>Optional haptic feedback on scroll and click. Keyfeel produces it only while a finger is on the trackpad. Haptics need a Force Touch trackpad, and the MacBook Neo's built-in trackpad is not one.</td></tr>
           <tr><th scope="row">Quiet</th><td>Silence in the apps you choose, automatic silence on the speakers while the microphone or a camera is in use, and an option to stay silent in full-screen apps. Headphones, wired or Bluetooth, play by default, have their own switch and keep their own volume, which Keyfeel switches to when the output changes. You can also keep sounds off the built-in speakers and play them only on headphones or external audio. A separate setting keeps the sounds on the MacBook's own speakers and moves them to AirPods, or any device you tick, only when the Mac sends its sound there. Casting to a TV then leaves your clicks on the laptop, without the delay a cast adds. Quiet hours keep Keyfeel silent at the days and times you set, including overnight. One more option keeps it silent while another app plays sound (macOS 14.2 or later). When Keyfeel is quiet for one of these reasons, its menu says why.</td></tr>
           <tr><th scope="row">Per app</th><td>Pick a different sound for each app. Add the app you are in, choose its sound, and Keyfeel plays that sound whenever the app is in front and your usual one everywhere else. Imported packs can be chosen too.</td></tr>
           <tr><th scope="row">Favorites</th><td>Star the sounds you like. With two or more, Keyfeel can move to the next favorite each time it starts, every hour or every day, and never repeats the one that is playing. A button moves on at once.</td></tr>
@@ -370,6 +375,10 @@
         <details class="faq-item">
           <summary>Is there a delay between pressing a key and hearing it?</summary>
           <div class="faq-body">A small one. Settings, Sound output shows how long Keyfeel took to hand your recent key presses to the audio system, and the delay your output device reports. Bluetooth headphones add their own delay, often 100 milliseconds or more, and an app cannot remove it.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Do the trackpad haptics work on a MacBook Neo?</summary>
+          <div class="faq-body">Not on its built-in trackpad. Haptics need a Force Touch trackpad, and Apple lists a Multi-Touch trackpad for the MacBook Neo. The sounds do not depend on the trackpad, and the 7-day trial is free, so you can try them on your Mac first.</div>
         </details>
         <details class="faq-item">
           <summary>Can I use sound packs from other apps?</summary>
