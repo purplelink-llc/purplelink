@@ -2560,5 +2560,37 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-unknown-float-option-h-float-package",
+  "app": "moderntex",
+  "date": "2026-12-31",
+  "title": "LaTeX Error: Unknown float option H on Mac (load the float package)",
+  "long_id": "pXDP4p9pmSo",
+  "short_id": "152Zb3pew6o",
+  "link_arm": "A",
+  "link_utm_content": "howto-unknown-float-option-h-float-package",
+  "short_utm_content": "howto-unknown-float-option-h-float-package-short",
+  "affiliate": null,
+  "sources": [
+   "https://texwelt.de/fragen/6635/latex-error-unknown-float-option-h",
+   "https://github.com/sphinx-doc/sphinx/issues/2679"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "pXDP4p9pmSo",
+    "caption_id": "AUieDaY6wITbhZW2oV6DaE2uMo_vXIZBZmmbSWtFzyCJ3Ivp5KtOToAU"
+   },
+   "short": {
+    "video_id": "152Zb3pew6o",
+    "caption_id": "AUieDaYviU_Z0JBySzy-PwXrKbAToMzYw03liDgXIX5VYzWiQHBqAKC_"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-unknown-float-option-h-float-package-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]

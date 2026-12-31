@@ -1316,5 +1316,16 @@
   "started": "2026-12-30",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-30"
+ },
+ {
+  "video": "pXDP4p9pmSo",
+  "variants": {
+   "A": "video/out/howto/unknown-float-option-h-float-package/unknown-float-option-h-float-package-thumb-A.jpg",
+   "B": "video/out/howto/unknown-float-option-h-float-package/unknown-float-option-h-float-package-thumb-B.jpg",
+   "C": "video/out/howto/unknown-float-option-h-float-package/unknown-float-option-h-float-package-thumb-C.jpg"
+  },
+  "started": "2026-12-31",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-31"
  }
 ]
