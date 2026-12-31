@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
     <title>Alt Text Generator: Write Alt Text for an Image | Purplelink</title>
-    <meta name="description" content="A guided writer for image alt text. Pick what the image is for, write the description with checks as you go, and copy it as HTML, Markdown or plain text.">
+    <meta name="description" content="A guided writer for image alt text. Pick what the image is for, write the description with checks as you go, and copy it as HTML, Markdown, LaTeX or plain text.">
     <link rel="canonical" href="https://purplelink.llc/tools/alt-text-generator/">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Alt Text Generator">
@@ -25,10 +25,10 @@
   "@graph": [
     {
       "@type": "WebApplication",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-31",
       "name": "Alt Text Generator",
       "url": "https://purplelink.llc/tools/alt-text-generator/",
-      "description": "A guided writer for image alt text. Pick what the image is for, write the description with checks as you go, and copy it as HTML, Markdown or plain text.",
+      "description": "A guided writer for image alt text. Pick what the image is for, write the description with checks as you go, and copy it as HTML, Markdown, LaTeX or plain text.",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Any",
       "offers": {
@@ -55,7 +55,7 @@
         {
           "@type": "HowToStep",
           "name": "Copy it",
-          "text": "Copy the HTML snippet, the Markdown or the plain text. A decorative image gets alt=\"\"."
+          "text": "Copy the HTML snippet, the Markdown, the LaTeX or the plain text. A decorative image gets alt=\"\"."
         }
       ]
     },
@@ -92,6 +92,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "When a reader would miss nothing without the image, such as a divider, a flourish or a picture beside text that already says the same. Write alt=\"\" and keep the attribute. Leaving it out can make a screen reader read the file name aloud. If you are unsure, describe the image instead."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I add alt text to an image in LaTeX?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Copy the LaTeX box and use it in place of your \\includegraphics line, adding your own width. Then put \\DocumentMetadata{lang=en-US,tagging=on} on the first line of the file, before \\documentclass, and change en-US to your document's language. Characters such as % and # are already escaped for you. For a decorative image the box gives you the artifact option, which marks it as decoration."
           }
         },
         {
@@ -309,8 +317,8 @@
       <div class="tools-hero">
         <p class="eyebrow">Free web tool</p>
         <h1>Alt Text Generator</h1>
-        <p>Pick what the image is for, then write its alt text with checks as you go, and copy it as an HTML snippet, Markdown or plain text. <strong>This is a guided writer: you look at the image and write the description. Nothing here looks at your picture or writes it for you.</strong> The image is shown only so you can see it. It stays in your browser.</p>
-        <p class="page-updated">Updated <time datetime="2026-12-09">December 9, 2026</time></p>
+        <p>Pick what the image is for, then write its alt text with checks as you go, and copy it as an HTML snippet, Markdown, LaTeX or plain text. <strong>This is a guided writer: you look at the image and write the description. Nothing here looks at your picture or writes it for you.</strong> The image is shown only so you can see it. It stays in your browser.</p>
+        <p class="page-updated">Updated <time datetime="2026-12-31">December 31, 2026</time></p>
       </div>
 
       <div class="tool-app at-app">
@@ -354,7 +362,7 @@
         <ol>
           <li><strong>Pick what the image is for.</strong> Choose informative, link or button, decorative, chart or diagram, or text in the image. The guidance under the list changes with your choice.</li>
           <li><strong>Write the alt text.</strong> Describe what the image gives the reader on this page. The count and the checks update as you type.</li>
-          <li><strong>Copy it.</strong> Copy the HTML snippet, the Markdown or the plain text. A decorative image gets alt=&quot;&quot;.</li>
+          <li><strong>Copy it.</strong> Copy the HTML snippet, the Markdown, the LaTeX or the plain text. A decorative image gets alt=&quot;&quot;.</li>
         </ol>
       </section>
 
@@ -365,6 +373,7 @@
         <details><summary>Is my image uploaded?</summary><div class="faq-body">No. Your browser reads the file only to show it on this page, and it is not sent anywhere. The page sends an anonymous count that the tool was used.</div></details>
         <details><summary>How long should alt text be?</summary><div class="faq-body">Around 125 characters or fewer suits most images, and many people use that figure for comfortable listening. It is a guideline, not a rule: WCAG 2.1 sets no limit and asks for a text alternative that serves the same purpose as the image. A chart or diagram can need more, and the detail then belongs in text next to the image.</div></details>
         <details><summary>When should the alt be empty?</summary><div class="faq-body">When a reader would miss nothing without the image, such as a divider, a flourish or a picture beside text that already says the same. Write alt=&quot;&quot; and keep the attribute. Leaving it out can make a screen reader read the file name aloud. If you are unsure, describe the image instead.</div></details>
+        <details><summary>How do I add alt text to an image in LaTeX?</summary><div class="faq-body">Copy the LaTeX box and use it in place of your <code>\includegraphics</code> line, adding your own width. Then put <code>\DocumentMetadata{lang=en-US,tagging=on}</code> on the first line of the file, before <code>\documentclass</code>, and change en-US to your document&#x27;s language. Characters such as % and # are already escaped for you. For a decorative image the box gives you the artifact option, which marks it as decoration.</div></details>
         <details><summary>What does it check?</summary><div class="faq-body">Alt text that starts with &quot;image of&quot; or &quot;photo of&quot;, text that looks like a file name, mostly capital letters, keyword lists and repeated words, a link or button described by its looks, text that repeats the caption beside it, missing words from a text image, and length. Each one is a prompt to look again, and none is a pass or fail.</div></details>
         <details><summary>Does passing the checks mean it meets WCAG?</summary><div class="faq-body">No. The checks catch common slips. They cannot tell whether your description serves the image&#x27;s purpose on your page, which is what WCAG 1.1.1 asks. Read the result the way a person who cannot see the image would hear it.</div></details>
       </section>
