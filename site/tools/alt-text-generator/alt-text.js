@@ -73,6 +73,9 @@
     return b;
   }
 
+  var LATEX_NOTE = "Put \\DocumentMetadata{lang=en-US,tagging=on} on the first line of your file, before \\documentclass. Change en-US to your document's language. " +
+    "Without this line the file still compiles, but the alt text is not saved in the PDF. You need the graphicx package and a current LaTeX, such as TeX Live 2026.";
+
   function drawOutputs() {
     var t = currentType(), dec = t.id === "decorative";
     outBox.textContent = "";
@@ -80,12 +83,13 @@
     outBox.hidden = false;
     var o = A.outputs(alt.value, { decorative: dec, src: fileName });
     outBox.appendChild(el("h2", null, "Copy it"));
-    [["HTML", o.html], ["Markdown", o.markdown], ["Plain text", dec ? "(empty: use alt=\"\")" : o.plain]].forEach(function (p) {
+    [["HTML", o.html], ["Markdown", o.markdown], ["LaTeX", o.latex], ["Plain text", dec ? "(empty: use alt=\"\")" : o.plain]].forEach(function (p) {
       var wrap = el("div", "at-out");
       wrap.appendChild(el("h3", null, p[0]));
       var pre = el("pre"), code = el("code", null, p[1]);
       pre.appendChild(code);
       wrap.appendChild(pre);
+      if (p[0] === "LaTeX") wrap.appendChild(el("p", "at-note", LATEX_NOTE));
       wrap.appendChild(copyButton(function () { return p[0] === "Plain text" ? o.plain : p[1]; }));
       outBox.appendChild(wrap);
     });

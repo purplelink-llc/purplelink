@@ -135,6 +135,36 @@ test("outputs: a decorative image is alt=\"\" whatever was typed", () => {
   assert.equal(o.plain, "");
 });
 
+// Every expected line below was compiled in pdfLaTeX, LuaLaTeX and XeLaTeX (TeX Live 2026) on 2026-12-31, and the alt text read
+// back from the PDF matched the input exactly.
+test("outputs: the LaTeX snippet escapes what TeX would act on, and leaves the rest alone", () => {
+  const BS = String.raw`\csname @backslashchar\endcsname`;
+  for (const [alt, want] of [
+    ["Rises to 90% (item #2), R&D cost $5, x_1", String.raw`Rises to 90\% (item \#2), R\&D cost \$5, x\_1`],
+    ["set {a, b} then } and {", String.raw`set \{a, b\} then \} and \{`],
+    ["about ~5 and ~", String.raw`about \string~5 and \string~`],
+    [String.raw`path C:\Users\x`, `path C:${BS} Users${BS} x`],
+    ["ends with \\", `ends with ${BS} `],
+    [String.raw`a \ b`, `a ${BS}\\space b`],
+    [String.raw`a \% b \\ c`, String.raw`a ${BS} \% b ${BS} ${BS}\space c`],
+    [`x^2, [b] = c; "yes" – it’s café ≥ 5`, String.raw`x\string^2, [b] = c; "yes" – it’s café ≥ 5`],
+    [String.raw`\textbf{no} \input{x}`, String.raw`${BS} textbf\{no\} ${BS} input\{x\}`],
+    ["x^^2 and x^2", String.raw`x\string^\string^2 and x\string^2`],
+    ["nice ^^ chart", String.raw`nice \string^\string^ chart`],
+    ["a^^^^b", String.raw`a\string^\string^\string^\string^b`],
+    ["end ^^", String.raw`end \string^\string^`],
+    ["A dog on a beach \u{1F415}.", "A dog on a beach \u{1F415}."],
+    ["北京的地图", "北京的地图"],
+  ]) assert.equal(A.outputs(alt, { src: "fig.png" }).latex, `\\includegraphics[alt={${want}}]{fig.png}`, alt);
+  assert.equal(A.outputs("Ignored.", { decorative: true, src: "rule.png" }).latex, "\\includegraphics[artifact]{rule.png}");
+});
+
+test("outputs: the LaTeX snippet names only files LaTeX can include", () => {
+  const file = (src) => A.outputs("ok", { src }).latex.match(/\{([^{}]*)\}$/)[1];
+  for (const s of ["fig-a.png", "photo.JPG", "photo.jpeg", "plot_2.pdf"]) assert.equal(file(s), s);
+  for (const s of ["my fig.png", "a.webp", "a.gif", "a.svg", "a.heic", "a}b.png", "../a.png"]) assert.equal(file(s), "your-image", s);
+});
+
 // ---------- the page ----------
 
 const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);

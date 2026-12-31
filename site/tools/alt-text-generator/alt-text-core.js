@@ -2,7 +2,8 @@
    node --test.
 
    This is a guided writer. Nothing here looks at an image or generates a description: the person writes the alt text,
-   and these functions count it, check it for common problems and format it as an HTML snippet, Markdown or plain text.
+   and these functions count it, check it for common problems and format it as an HTML snippet, Markdown, LaTeX
+   or plain text.
    Checks follow WCAG 2.1 success criterion 1.1.1 and the W3C alt decision tree. The 125-character figure is a
    convention for screen-reader comfort. WCAG sets no limit, so it is reported as a guideline and never as a failure. */
 (function (root, factory) {
@@ -131,6 +132,20 @@
   function mdAlt(s) { return s.replace(/\\/g, "\\\\").replace(/\[/g, "\\[").replace(/\]/g, "\\]"); }
   function mdSrc(s) { return s.replace(/\s/g, "%20").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/</g, "%3C").replace(/>/g, "%3E"); }
 
+  // LaTeX: the value of alt={...} on \includegraphics. \textbackslash and \textasciitilde would be stored as their names.
+  function latexAlt(s) {
+    return s.replace(/\\( ?)|[~^]|[%#&$_{}]/g, function (m, sp) {
+      if (m === "~" || m === "^") return "\\string" + m;
+      if (m.charAt(0) === "\\") return "\\csname @backslashchar\\endcsname" + (sp ? "\\space " : " ");
+      return "\\" + m;
+    });
+  }
+  // Only names LaTeX can include as they are; anything else (spaces, .webp, .heic) becomes a placeholder.
+  function latexSrc(s) { return /^[A-Za-z0-9][A-Za-z0-9._-]*\.(png|jpe?g|pdf)$/i.test(s) ? s : "your-image"; }
+  function latexSnippet(a, src, decorative) {
+    return "\\includegraphics[" + (decorative ? "artifact" : "alt={" + latexAlt(a) + "}") + "]{" + latexSrc(src) + "}";
+  }
+
   /* opts: { decorative, src }. A decorative image always gets alt="" and never the text. */
   function outputs(alt, opts) {
     opts = opts || {};
@@ -139,6 +154,7 @@
       alt: a,
       html: '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(a) + '">',
       markdown: "![" + mdAlt(a) + "](" + mdSrc(src) + ")",
+      latex: latexSnippet(a, src, opts.decorative),
       plain: a
     };
   }
