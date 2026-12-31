@@ -116,7 +116,7 @@ class ToolOffers(unittest.TestCase):
             "anonymity-check": ("outbound-veil", ["checks what you type for personal information", "Names, street addresses, phone numbers", "Government and tax"]),
             "pii-checker": ("outbound-veil", ["checks what you type for personal information", "It runs in the Mac menu bar", "Names, street addresses", "ChatGPT and claude.ai prompt boxes in Chrome", "It will miss some things"]),
             "academic-email-signature": ("vitae", ["your CV fills itself from your records"]),
-            "resume-review": ("vitae", ["imports it from Word, PDF, RTF, ODT, or a web page", "your CV fills itself from your records", "Export to PDF, Word, rich text, HTML or Markdown"]),
+            "resume-review": ("vitae", ["imports it from Word, PDF, RTF, ODT, or a web page", "your CV fills itself from your records", "Export to PDF, Word, LaTeX, rich text, HTML or Markdown"]),
         }
         self.assertEqual(set(evidence), set(T.OFFERS))
         for slug, (app, phrases) in evidence.items():
