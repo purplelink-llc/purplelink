@@ -1,0 +1,133 @@
+{
+ "id": "howto-markdown-to-pdf-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Convert Markdown to PDF on Mac without Pandoc (free, in Notes)",
+ "short_title": "Markdown to PDF on Mac without Pandoc",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.macrumors.com/threads/terminal-batch-and-apply-to-each-file-in-folder.1910917/",
+  "https://gist.github.com/ilessing/7ff705de0f594510e463146762cef779",
+  "https://gist.github.com/georgiana-gligor/fd247d02f8a44ce745db"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "textutil -info \"$HOWTO_REPO/video/howto/fixtures/modernpaper/markdown-to-pdf-mac/notes.md\"",
+    "output": "Type:  plain text"
+   },
+   {
+    "cmd": "cupsfilter -i text/plain \"$HOWTO_REPO/video/howto/fixtures/modernpaper/markdown-to-pdf-mac/notes.md\" 2>/dev/null > howto-md-plain.pdf; osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$PWD/howto-md-plain.pdf\"'\")).pageAtIndex(0).string.js' | head -3",
+    "output": "# Harbor Garden: Spring Plan\n**Opening day** is Saturday, 6 March. Bring gloves.\n## Jobs for the first week"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO/video/howto/fixtures/modernpaper/markdown-to-pdf-mac/notes.pdf\"'\")).pageAtIndex(0).string.js' | head -3",
+    "output": "Harbor Garden: Spring Plan\nOpening day is Saturday, 6 March. Bring gloves.\nJobs for the first week"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO/video/howto/fixtures/modernpaper/markdown-to-pdf-mac/notes.pdf\"'\")).pageAtIndex(0).string.js' | grep -c -e '#' -e '[*]' -e '|'",
+    "output": "0"
+   },
+   {
+    "cmd": "plutil -convert json -o - /System/Applications/Notes.app/Contents/Resources/Localizable.loctable | grep -o 'This file will be added to an Imported Notes folder. It may look different in Notes.' | sort -u",
+    "output": "This file will be added to an Imported Notes folder. It may look different in Notes."
+   },
+   {
+    "cmd": "strings -a /System/Applications/Notes.app/Contents/Resources/Base.lproj/MainMenu.nib | grep -o -E 'Import Markdown|Export To' | sort -u",
+    "output": "Export To\nImport Markdown"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/notes/import-export-and-print-notes-not201900c07/mac"
+  ],
+  "notes": "Run 2026-12-31 on macOS 27.3.1; scripts/howto_gate.py re-runs every command. notes.md is an invented garden plan. Run 2 is the print route for a plain text file: macOS's cupsfilter turns notes.md into a PDF as text/plain, and PDFKit reads the marks back from it. Run 3 reads notes.pdf, which ModernPaper 1.4.0 (the release DMG) wrote by opening notes.md and saving it through the document's own Save, run by its --convert-check launch option on a throwaway llc.purplelink.modernpaper.howtocap.handtest copy in the background. Its report: 'notes.md opened untitled true pages>0 true subtitle true notice true', 'notes.md free save true', 'notes.md original same true' (its other lines failed only because the folder held no other corpus files). Run 4: none of the marks #, * or | is left in that PDF's text. The free route is from Apple's Notes guide for macOS 27, read 2026-12-31: File > Import Markdown, the Imported Notes folder, File > Export To, with PDF or Markdown as the choices, for upgraded iCloud notes or notes stored on the Mac. An older version of the guide does not list Markdown as an import format, so the video says macOS 27. Notes was not driven for this video; run 5 reads its own warning that an import may look different, and run 6 reads both menu names from its menu file. Picture: page.jpg is the top of notes.pdf itself, drawn on white and cropped to 1800x1012. It is the file the app wrote, not a picture of the app's window: the screen was locked during the run and macOS refuses window captures then. App claims are from the live page (Version 1.4.0, read 2026-12-31): it opens Markdown, files that are not PDFs are converted on your Mac, offline, and a seven-day trial. Demand: a MacRumors poster converts Markdown files to PDF with Pandoc and MacTeX in Terminal and wants a double-click way; Mac users in the comments of the two gists follow the Pandoc route and hit errors. Stack Exchange threads on the same question answer 403 to scripted clients, so they are not cited. Topic 5 (preview-annotations-disappear) was passed over again for the reason in its skip_note."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Markdown to PDF",
+   "title": "Your PDF shows # and ** marks",
+   "sub": "You wanted headings and bold text.",
+   "narration": "You have a Markdown file, and someone wants a PDF. You print it, and the page is full of hash marks and stars."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal: notes.md printed as text",
+   "lines": [
+    "$ cupsfilter -i text/plain notes.md > plain.pdf",
+    "$ osascript -l JavaScript -e '…pageAtIndex(0).string…' plain.pdf",
+    "# Harbor Garden: Spring Plan",
+    "**Opening day** is Saturday, 6 March. Bring gloves."
+   ],
+   "narration": "Here is a Markdown file sent through the Mac's own print converter. The heading still has its hash mark, and the bold words still have their stars."
+  },
+  {
+   "type": "cause",
+   "text": "A Markdown file is plain text. An app has to read the marks before they turn into headings and bold.",
+   "narration": "A Markdown file is plain text. An app has to read the marks before they turn into headings and bold. You do not need Pandoc for that. On macOS 27, Notes can do it."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Notes, on macOS 27",
+   "lines": [
+    "Open Notes",
+    "File > Import Markdown",
+    "Choose the .md file, then Import",
+    "Open the note in Imported Notes",
+    "File > Export To, then PDF"
+   ],
+   "ui": "Works with upgraded iCloud notes, or notes stored on your Mac.",
+   "narration": "Open Notes. Choose File, Import Markdown. Pick your file, and click Import. The new note is in a folder called Imported Notes. Click it, then choose File, Export To, and pick PDF. Notes warns that a file may look different there, so read the PDF before you send it."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "A Markdown file opens as a PDF, converted on your Mac, offline.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/markdown-to-pdf-mac/page.jpg",
+   "narration": "If you would rather skip the import, ModernPaper is a PDF reader that opens a Markdown file as a PDF. The conversion happens on your Mac, offline. This is the page it saved from the same file. Try it free for seven days."
+  },
+  {
+   "type": "check",
+   "label": "Terminal: the PDF ModernPaper saved",
+   "ok": "No marks left in the text",
+   "lines": [
+    "$ osascript -l JavaScript -e '…pageAtIndex(0).string…' notes.pdf",
+    "Harbor Garden: Spring Plan",
+    "Opening day is Saturday, 6 March. Bring gloves."
+   ],
+   "narration": "Read the text in that PDF, and the hash marks and stars are gone. The heading and the first line are real text you can search."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "MD to PDF",
+   "before": "# Harbor Garden: Spring Plan",
+   "after": "File > Export To, then PDF"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Markdown to\nPDF without\nPandoc?",
+   "lines": [
+    "# Harbor Garden"
+   ],
+   "hl": "# Harbor Garden"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Open Markdown as a PDF",
+   "img": "video/assets/howto/modernpaper/markdown-to-pdf-mac/page.jpg",
+   "zoom": 1.2,
+   "pos": "0% 0%"
+  }
+ }
+}
