@@ -35,7 +35,7 @@
       },
       "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-12-18",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-31",
       "image": "https://purplelink.llc/assets/og/cards/guides-3d-printing-and-ai-models.jpg",
       "mainEntityOfPage": "https://purplelink.llc/guides/3d-printing-and-ai-models/"
     },
@@ -79,7 +79,7 @@
       "name": "Which slicer should I use with a Bambu Lab P2S?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Start with Bambu Studio. It ships the P2S profiles, sends prints over the network and reads the AMS. OrcaSlicer is a free fork that also has P2S profiles and more calibration tools. Both are AGPL-3.0. On December 24, 2026 the latest releases were Bambu Studio 2.9.2.65 and OrcaSlicer 2.5.4."
+        "text": "Start with Bambu Studio. It ships the P2S profiles, sends prints over the network and reads the AMS. OrcaSlicer is a free fork that also has P2S profiles and more calibration tools. Both are AGPL-3.0. On December 31, 2026 the latest releases were Bambu Studio 2.9.2.65 and OrcaSlicer 2.5.5."
       }
     },
     {
@@ -146,7 +146,7 @@
       <div class="post-hero">
         <p class="post-date">Living guide</p>
         <h1 class="post-title">3D printing at home and AI-made models: a step-by-step guide</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-24">December 24, 2026</time> · Checked every week</p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-31">December 31, 2026</time> · Checked every week</p>
         <p class="post-lede">If you own a Bambu Lab P2S, start with PLA, Bambu Studio and its default 0.20 mm profile, and print one small part you designed yourself. Then add AI in two ways: a chat model that writes OpenSCAD code for parts that must fit, and an image-to-3D model for figures, whose meshes need repair and scaling before they print. Check every model's licence before you sell a print.</p>
       </div>
 
@@ -156,6 +156,7 @@
         <section class="guide-changelog" id="what-changed" aria-labelledby="what-changed-h">
           <h2 id="what-changed-h">What changed</h2>
           <!-- changelog:start -->
+            <li><strong>December 31, 2026.</strong> Added Kandinsky3D, an image-to-3D model with Apache-2.0 weights, and updated OrcaSlicer to 2.5.5 (December 27). Corrected the Direct3D-V3 note, because version 1.1 gained an optional texture model on December 24.</li>
           <ul>
             <li><strong>December 24, 2026.</strong> Added two image-to-3D models, Direct3D-V3 1.1 (MIT, shape only) and Apple's FLiTo (a Mac demo and a research-only licence), and the January 28, 2027 change of Fusion's personal-use version to Fusion Starter. Corrected the P2S timelapse note, because newer firmware saves timelapses without a USB drive, and updated trimesh to 5.2.6.</li>
             <li><strong>December 18, 2026.</strong> First version. Recent changes it reflects: OrcaSlicer 2.5.4 (December 14), Bambu Studio 2.9.2.65 (December 8), Cura 5.14.1 with a 3MF security fix (December 8), FreeCAD's switch to calendar versions with 26.3 (December 3), and the OpenSCAD 2026.11 release candidate (December 15).</li>
@@ -185,10 +186,10 @@
         </nav>
 
         <h2 id="start">Where to start, by budget and goal</h2>
-        <p>Pick a path, then finish one milestone before you spend more. The first milestone on every path is the same: a part you designed yourself, printed in PLA, that fits the thing it was made for. Prices below are US list prices from each vendor's store, read on December 24, 2026, before tax and shipping. Several stores were running holiday sales that day, and sale prices are marked as such.</p>
+        <p>Pick a path, then finish one milestone before you spend more. The first milestone on every path is the same: a part you designed yourself, printed in PLA, that fits the thing it was made for. Prices below are US list prices from each vendor's store, read on December 31, 2026, before tax and shipping. Several stores were running holiday sales that day, and sale prices are marked as such.</p>
         <div class="u-scroll-x">
           <table class="u-table-wide">
-            <caption>Four starting paths, prices read December 24, 2026</caption>
+            <caption>Four starting paths, prices read December 31, 2026</caption>
             <thead><tr><th class="u-th" scope="col">Path</th><th class="u-th" scope="col">Printer cost</th><th class="u-th" scope="col">What it adds</th><th class="u-th" scope="col">Best for</th></tr></thead>
             <tbody>
               <tr><td class="u-cell"><strong>You own a Bambu Lab P2S</strong></td><td class="u-cell">$549 list ($449 on sale)</td><td class="u-cell">Enclosure, hardened nozzle, 256 mm cube</td><td class="u-cell">Most filaments, including ABS, ASA and fibre blends</td></tr>
@@ -248,11 +249,11 @@
         <p>A slicer turns a 3D model into the toolpath (G-code) the printer follows, layer by layer. With a Bambu printer, use Bambu Studio first: it ships the P2S profiles, sends jobs over the network and reads the AMS. OrcaSlicer, a community fork, also ships P2S profiles and adds calibration tools. All four slicers below are free and open source.</p>
         <div class="u-scroll-x">
           <table class="u-table-wide">
-            <caption>Slicers, versions read December 24, 2026</caption>
+            <caption>Slicers, versions read December 31, 2026</caption>
             <thead><tr><th class="u-th" scope="col">Slicer</th><th class="u-th" scope="col">Latest</th><th class="u-th" scope="col">Licence</th><th class="u-th" scope="col">Mac build</th><th class="u-th" scope="col">P2S profile</th></tr></thead>
             <tbody>
               <tr><td class="u-cell"><strong><a href="https://github.com/bambulab/BambuStudio/releases" rel="noopener">Bambu Studio</a></strong></td><td class="u-cell">2.9.2.65</td><td class="u-cell">AGPL-3.0</td><td class="u-cell">Yes</td><td class="u-cell">Yes, since 2.3.0</td></tr>
-              <tr><td class="u-cell"><strong><a href="https://github.com/OrcaSlicer/OrcaSlicer/releases" rel="noopener">OrcaSlicer</a></strong></td><td class="u-cell">2.5.4</td><td class="u-cell">AGPL-3.0</td><td class="u-cell">Universal (Apple silicon and Intel)</td><td class="u-cell">Yes</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/OrcaSlicer/OrcaSlicer/releases" rel="noopener">OrcaSlicer</a></strong></td><td class="u-cell">2.5.5</td><td class="u-cell">AGPL-3.0</td><td class="u-cell">Universal (Apple silicon and Intel)</td><td class="u-cell">Yes</td></tr>
               <tr><td class="u-cell"><strong><a href="https://github.com/prusa3d/PrusaSlicer/releases" rel="noopener">PrusaSlicer</a></strong></td><td class="u-cell">2.9.8</td><td class="u-cell">AGPL-3.0</td><td class="u-cell">Yes</td><td class="u-cell">No Bambu profile</td></tr>
               <tr><td class="u-cell"><strong><a href="https://github.com/Ultimaker/Cura/releases" rel="noopener">UltiMaker Cura</a></strong></td><td class="u-cell">5.14.1</td><td class="u-cell">LGPL-3.0</td><td class="u-cell">Apple silicon and Intel builds</td><td class="u-cell">No Bambu profile</td></tr>
             </tbody>
@@ -375,7 +376,7 @@ difference() {
         <p>Image-to-3D models take one photo or a picture you generate from a prompt and return a textured mesh, usually as GLB. The open-weight ones run on your own computer, mostly on an NVIDIA GPU. The hosted ones run in a browser and charge in credits. In both cases, the output is not ready to print until you repair and scale it (see <a href="#mesh-to-print">the next section</a>).</p>
         <div class="u-scroll-x">
           <table class="u-table-wide">
-            <caption>Open-weight image-to-3D models, read December 24, 2026</caption>
+            <caption>Open-weight image-to-3D models, read December 31, 2026</caption>
             <thead><tr><th class="u-th" scope="col">Model</th><th class="u-th" scope="col">Weights licence</th><th class="u-th" scope="col">GPU the repo states</th><th class="u-th" scope="col">Mac</th></tr></thead>
             <tbody>
               <tr><td class="u-cell"><strong><a href="https://github.com/microsoft/TRELLIS.2" rel="noopener">TRELLIS.2</a></strong> (Microsoft)</td><td class="u-cell">MIT</td><td class="u-cell">NVIDIA, 24 GB or more</td><td class="u-cell">Community ports only</td></tr>
@@ -384,19 +385,21 @@ difference() {
               <tr><td class="u-cell"><strong><a href="https://github.com/stepfun-ai/Step1X-3D" rel="noopener">Step1X-3D</a></strong> (StepFun)</td><td class="u-cell">Apache-2.0</td><td class="u-cell">27 GB with texture</td><td class="u-cell">Not stated</td></tr>
               <tr><td class="u-cell"><strong><a href="https://github.com/Stability-AI/stable-fast-3d" rel="noopener">Stable Fast 3D</a></strong> (Stability AI)</td><td class="u-cell">Stability community licence</td><td class="u-cell">About 6 GB</td><td class="u-cell">Experimental (MPS)</td></tr>
               <tr><td class="u-cell"><strong><a href="https://github.com/DreamTechAI/Direct3D-V3" rel="noopener">Direct3D-V3 1.1</a></strong> (Nanjing University, DreamTech)</td><td class="u-cell">MIT</td><td class="u-cell">NVIDIA, memory not stated</td><td class="u-cell">Not stated</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/ai-forever/Kandinsky3D" rel="noopener">Kandinsky3D</a></strong> (ai-forever)</td><td class="u-cell">Apache-2.0, needs DINOv3 (own licence)</td><td class="u-cell">NVIDIA, 16 GB for shape, not guaranteed</td><td class="u-cell">Not stated</td></tr>
               <tr><td class="u-cell"><strong><a href="https://huggingface.co/apple/FLiTo" rel="noopener">FLiTo</a></strong> (Apple)</td><td class="u-cell">Apple research licence</td><td class="u-cell">NVIDIA, memory not stated</td><td class="u-cell">Demo only, Apple silicon, macOS 14 or later</td></tr>
               <tr><td class="u-cell"><strong><a href="https://github.com/VAST-AI-Research/TripoSR" rel="noopener">TripoSR</a></strong> (VAST, Stability AI)</td><td class="u-cell">MIT</td><td class="u-cell">About 6 GB</td><td class="u-cell">Not stated</td></tr>
             </tbody>
           </table>
         </div>
         <p>A Mac can run Stable Fast 3D through PyTorch's MPS backend (Apple's GPU interface for PyTorch), which its README calls experimental. The README recommends the CPU version on a Mac with less than 32 GB of unified memory (the RAM a Mac's CPU and GPU share). The larger models assume NVIDIA's CUDA (its GPU programming platform), so on a Mac the practical options are a rented cloud GPU or a hosted service. Hunyuan3D's README lists macOS, but its texture step needs far more memory than its shape step.</p>
-        <p>Direct3D-V3 (version 1.1, December 2026) makes the shape only, with no texture, which is enough for a single-colour print. Its default command also downloads a Qwen image model whose licence covers non-commercial research. The README says the <code>--no-enhance</code> option uses your original image instead. Check the licences of the other weights it downloads before you sell a print.</p>
+        <p>Direct3D-V3 (version 1.1, December 2026) makes the shape by default, and a single-colour print does not need more. An optional model released on December 24 adds a colour texture, and that step uses NVIDIA's nvdiffrast, whose <a href="https://github.com/NVlabs/nvdiffrast/blob/main/LICENSE.txt" rel="noopener">licence</a> limits it to non-commercial research or evaluation. The default shape command also downloads a Qwen image model (Qwen-Image-2.1-Turbo) whose licence covers non-commercial research or evaluation. The README says the <code>--no-enhance</code> option uses your original image instead. Check the licences of the other weights it downloads before you sell a print.</p>
+        <p>Kandinsky3D (December 2026) uses one model for the shape and a second for the texture, and both sets of weights are Apache-2.0. Its <a href="https://huggingface.co/ai-forever/Kandinsky3D-geo" rel="noopener">model card</a> says the shape step runs with 16 GB of GPU memory and 32 GB of system RAM, but its README warns that detailed meshes can need more. The README measured about 23 GB for the texture step on an NVIDIA H100, or about 10 GB in a slower mode. The shape step also needs Meta's DINOv3 image model, which has its own licence and an access request on Hugging Face. Start from a PNG with a transparent background. The model card says such images skip the optional background remover (RMBG-2.0), which it describes as non-commercial.</p>
         <p>Apple's FLiTo (December 2026) has a demo that runs on Apple silicon Macs. Its README reports 3.2 seconds on an M5 Max to turn an image into 3D Gaussians (a cloud of soft coloured points, which a slicer cannot read), and about 6 seconds more for a mesh you can download as GLB. Those times leave out background removal. The README does not say how much memory a Mac needs. Apple licenses the <a href="https://github.com/apple-aiml-research/ml-flito/blob/main/LICENSE_MODEL" rel="noopener">weights</a> only for non-commercial scientific research and academic development, so do not assume that hobby printing qualifies, even if you never sell the print.</p>
-        <p>Two of these models say how their meshes are built. Step1X-3D's README says its geometry model produces watertight output. TRELLIS.2's README says its representation handles open surfaces and non-manifold geometry, and its export has a remesh option. Treat every generated mesh as broken until a check says otherwise.</p>
+        <p>Three of these models say how their meshes are built. Step1X-3D's README says its geometry model produces watertight output. TRELLIS.2's README says its representation handles open surfaces and non-manifold geometry, and its export has a remesh option. Kandinsky3D's README says it fills holes, repairs face orientation and removes small loose fragments before export. Treat every generated mesh as broken until a check says otherwise.</p>
         <h3>Hosted services</h3>
         <div class="u-scroll-x">
           <table class="u-table-wide">
-            <caption>Hosted image-to-3D services, plans read December 24, 2026 (MakerLab December 18)</caption>
+            <caption>Hosted image-to-3D services, plans read December 31, 2026 (MakerLab December 18)</caption>
             <thead><tr><th class="u-th" scope="col">Service</th><th class="u-th" scope="col">Free plan</th><th class="u-th" scope="col">Entry paid plan</th><th class="u-th" scope="col">Who owns the output</th></tr></thead>
             <tbody>
               <tr><td class="u-cell"><strong><a href="https://www.meshy.ai/pricing" rel="noopener">Meshy</a></strong></td><td class="u-cell">100 credits a month</td><td class="u-cell">Pro, $20 a month</td><td class="u-cell">Free: Meshy owns it, you get CC BY 4.0. Paid: you</td></tr>
@@ -499,39 +502,40 @@ difference() {
           <table class="u-table-wide">
             <thead><tr><th class="u-th" scope="col">Item</th><th class="u-th" scope="col">Value</th><th class="u-th" scope="col">Source</th><th class="u-th" scope="col">Checked</th></tr></thead>
             <tbody>
-              <tr><td class="u-cell">Bambu Lab P2S, list</td><td class="u-cell">$549</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/p2s" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">P2S Combo, list</td><td class="u-cell">$749</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/p2s" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">A1 mini, A1, P1S, list</td><td class="u-cell">$219, $299, $399</td><td class="u-cell"><a href="https://us.store.bambulab.com/collections/3d-printer" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Ender-3 V3 SE, list</td><td class="u-cell">$199</td><td class="u-cell"><a href="https://store.creality.com/products/ender-3-v3-se-3d-printer" rel="noopener">Creality store</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Bambu PLA Basic 1 kg</td><td class="u-cell">$17.99</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/pla-basic-filament" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">P2S nozzle and bed maximum</td><td class="u-cell">300 and 110 °C</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/p2s/manual/p2s-faq" rel="noopener">P2S FAQ</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">P2S power, PLA</td><td class="u-cell">200 W</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/p2s/manual/p2s-faq" rel="noopener">P2S FAQ</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">P2S timelapse storage</td><td class="u-cell">No USB drive needed since 01.02.00.00</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/p2s/manual/p2s-firmware-release-history" rel="noopener">P2S firmware history</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">PLA Basic drying, oven</td><td class="u-cell">50 °C, 8 hours</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/filament-acc/filament/dry-filament" rel="noopener">Bambu wiki</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Bambu Studio</td><td class="u-cell">2.9.2.65</td><td class="u-cell"><a href="https://github.com/bambulab/BambuStudio/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">OrcaSlicer</td><td class="u-cell">2.5.4</td><td class="u-cell"><a href="https://github.com/OrcaSlicer/OrcaSlicer/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">PrusaSlicer</td><td class="u-cell">2.9.8</td><td class="u-cell"><a href="https://github.com/prusa3d/PrusaSlicer/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">UltiMaker Cura</td><td class="u-cell">5.14.1</td><td class="u-cell"><a href="https://github.com/Ultimaker/Cura/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">OpenSCAD stable</td><td class="u-cell">2021.01</td><td class="u-cell"><a href="https://github.com/openscad/openscad/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">OpenSCAD next release</td><td class="u-cell">2026.11 RC1</td><td class="u-cell"><a href="https://openscad.org/news.html" rel="noopener">OpenSCAD news</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">FreeCAD</td><td class="u-cell">26.3</td><td class="u-cell"><a href="https://github.com/FreeCAD/FreeCAD/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">CadQuery</td><td class="u-cell">2.8.0</td><td class="u-cell"><a href="https://pypi.org/project/cadquery/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">build123d</td><td class="u-cell">0.15.0</td><td class="u-cell"><a href="https://pypi.org/project/build123d/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Onshape Free</td><td class="u-cell">Non-commercial, public documents</td><td class="u-cell"><a href="https://www.onshape.com/en/pricing" rel="noopener">Onshape pricing</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Fusion personal use</td><td class="u-cell">Non-commercial, under $1,000 a year</td><td class="u-cell"><a href="https://www.autodesk.com/products/fusion-360/personal" rel="noopener">Autodesk</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Fusion Starter replaces personal use</td><td class="u-cell">January 28, 2027</td><td class="u-cell"><a href="https://www.autodesk.com/campaigns/fusion-plans" rel="noopener">Autodesk plans page</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">TRELLIS.2 GPU</td><td class="u-cell">24 GB NVIDIA</td><td class="u-cell"><a href="https://raw.githubusercontent.com/microsoft/TRELLIS.2/main/README.md" rel="noopener">TRELLIS.2 README</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Hunyuan3D 2.1 licence</td><td class="u-cell">Excludes EU, UK, South Korea</td><td class="u-cell"><a href="https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2.1/main/LICENSE" rel="noopener">Hunyuan3D 2.1 licence</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Stable Fast 3D licence</td><td class="u-cell">Free under $1M revenue</td><td class="u-cell"><a href="https://raw.githubusercontent.com/Stability-AI/stable-fast-3d/main/LICENSE.md" rel="noopener">SF3D licence</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Direct3D-V3 weights licence</td><td class="u-cell">MIT</td><td class="u-cell"><a href="https://huggingface.co/wushuang98/Direct3D-V3-1.1/raw/main/README.md" rel="noopener">Direct3D-V3 model card</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">FLiTo weights licence</td><td class="u-cell">Non-commercial research only</td><td class="u-cell"><a href="https://raw.githubusercontent.com/apple-aiml-research/ml-flito/main/LICENSE_MODEL" rel="noopener">FLiTo model licence</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Meshy Pro</td><td class="u-cell">$20 a month</td><td class="u-cell"><a href="https://www.meshy.ai/pricing" rel="noopener">Meshy pricing</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Meshy free output</td><td class="u-cell">CC BY 4.0, owned by Meshy</td><td class="u-cell"><a href="https://www.meshy.ai/terms-of-use" rel="noopener">Meshy terms</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Tripo Pro</td><td class="u-cell">$20 a month</td><td class="u-cell"><a href="https://www.tripo3d.ai/pricing" rel="noopener">Tripo pricing</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">Tripo free output</td><td class="u-cell">Public, rights waived</td><td class="u-cell"><a href="https://www.tripo3d.ai/terms" rel="noopener">Tripo terms</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">trimesh</td><td class="u-cell">5.2.6</td><td class="u-cell"><a href="https://pypi.org/project/trimesh/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">MeshLab</td><td class="u-cell">2025.07</td><td class="u-cell"><a href="https://github.com/cnr-isti-vclab/meshlab/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-24</td></tr>
-              <tr><td class="u-cell">CC BY-NC definition</td><td class="u-cell">Not primarily for commercial advantage</td><td class="u-cell"><a href="https://creativecommons.org/licenses/by-nc/4.0/legalcode.en" rel="noopener">CC legal code</a></td><td class="u-cell">2026-12-24</td></tr>
+              <tr><td class="u-cell">Bambu Lab P2S, list</td><td class="u-cell">$549</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/p2s" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">P2S Combo, list</td><td class="u-cell">$749</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/p2s" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">A1 mini, A1, P1S, list</td><td class="u-cell">$219, $299, $399</td><td class="u-cell"><a href="https://us.store.bambulab.com/collections/3d-printer" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Ender-3 V3 SE, list</td><td class="u-cell">$199</td><td class="u-cell"><a href="https://store.creality.com/products/ender-3-v3-se-3d-printer" rel="noopener">Creality store</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Bambu PLA Basic 1 kg</td><td class="u-cell">$17.99</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/pla-basic-filament" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">P2S nozzle and bed maximum</td><td class="u-cell">300 and 110 °C</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/p2s/manual/p2s-faq" rel="noopener">P2S FAQ</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">P2S power, PLA</td><td class="u-cell">200 W</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/p2s/manual/p2s-faq" rel="noopener">P2S FAQ</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">P2S timelapse storage</td><td class="u-cell">No USB drive needed since 01.02.00.00</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/p2s/manual/p2s-firmware-release-history" rel="noopener">P2S firmware history</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">PLA Basic drying, oven</td><td class="u-cell">50 °C, 8 hours</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/filament-acc/filament/dry-filament" rel="noopener">Bambu wiki</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Bambu Studio</td><td class="u-cell">2.9.2.65</td><td class="u-cell"><a href="https://github.com/bambulab/BambuStudio/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">OrcaSlicer</td><td class="u-cell">2.5.5</td><td class="u-cell"><a href="https://github.com/OrcaSlicer/OrcaSlicer/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">PrusaSlicer</td><td class="u-cell">2.9.8</td><td class="u-cell"><a href="https://github.com/prusa3d/PrusaSlicer/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">UltiMaker Cura</td><td class="u-cell">5.14.1</td><td class="u-cell"><a href="https://github.com/Ultimaker/Cura/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">OpenSCAD stable</td><td class="u-cell">2021.01</td><td class="u-cell"><a href="https://github.com/openscad/openscad/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">OpenSCAD next release</td><td class="u-cell">2026.11 RC1</td><td class="u-cell"><a href="https://openscad.org/news.html" rel="noopener">OpenSCAD news</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">FreeCAD</td><td class="u-cell">26.3</td><td class="u-cell"><a href="https://github.com/FreeCAD/FreeCAD/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">CadQuery</td><td class="u-cell">2.8.0</td><td class="u-cell"><a href="https://pypi.org/project/cadquery/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">build123d</td><td class="u-cell">0.15.0</td><td class="u-cell"><a href="https://pypi.org/project/build123d/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Onshape Free</td><td class="u-cell">Non-commercial, public documents</td><td class="u-cell"><a href="https://www.onshape.com/en/pricing" rel="noopener">Onshape pricing</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Fusion personal use</td><td class="u-cell">Non-commercial, under $1,000 a year</td><td class="u-cell"><a href="https://www.autodesk.com/products/fusion-360/personal" rel="noopener">Autodesk</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Fusion Starter replaces personal use</td><td class="u-cell">January 28, 2027</td><td class="u-cell"><a href="https://www.autodesk.com/campaigns/fusion-plans" rel="noopener">Autodesk plans page</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">TRELLIS.2 GPU</td><td class="u-cell">24 GB NVIDIA</td><td class="u-cell"><a href="https://raw.githubusercontent.com/microsoft/TRELLIS.2/main/README.md" rel="noopener">TRELLIS.2 README</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Hunyuan3D 2.1 licence</td><td class="u-cell">Excludes EU, UK, South Korea</td><td class="u-cell"><a href="https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2.1/main/LICENSE" rel="noopener">Hunyuan3D 2.1 licence</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Stable Fast 3D licence</td><td class="u-cell">Free under $1M revenue</td><td class="u-cell"><a href="https://raw.githubusercontent.com/Stability-AI/stable-fast-3d/main/LICENSE.md" rel="noopener">SF3D licence</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Direct3D-V3 weights licence</td><td class="u-cell">MIT</td><td class="u-cell"><a href="https://huggingface.co/wushuang98/Direct3D-V3-1.1/raw/main/README.md" rel="noopener">Direct3D-V3 model card</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Kandinsky3D weights licence</td><td class="u-cell">Apache-2.0</td><td class="u-cell"><a href="https://huggingface.co/ai-forever/Kandinsky3D-geo/raw/main/README.md" rel="noopener">Kandinsky3D model card</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">FLiTo weights licence</td><td class="u-cell">Non-commercial research only</td><td class="u-cell"><a href="https://raw.githubusercontent.com/apple-aiml-research/ml-flito/main/LICENSE_MODEL" rel="noopener">FLiTo model licence</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Meshy Pro</td><td class="u-cell">$20 a month</td><td class="u-cell"><a href="https://www.meshy.ai/pricing" rel="noopener">Meshy pricing</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Meshy free output</td><td class="u-cell">CC BY 4.0, owned by Meshy</td><td class="u-cell"><a href="https://www.meshy.ai/terms-of-use" rel="noopener">Meshy terms</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Tripo Pro</td><td class="u-cell">$20 a month</td><td class="u-cell"><a href="https://www.tripo3d.ai/pricing" rel="noopener">Tripo pricing</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">Tripo free output</td><td class="u-cell">Public, rights waived</td><td class="u-cell"><a href="https://www.tripo3d.ai/terms" rel="noopener">Tripo terms</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">trimesh</td><td class="u-cell">5.2.6</td><td class="u-cell"><a href="https://pypi.org/project/trimesh/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">MeshLab</td><td class="u-cell">2025.07</td><td class="u-cell"><a href="https://github.com/cnr-isti-vclab/meshlab/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-31</td></tr>
+              <tr><td class="u-cell">CC BY-NC definition</td><td class="u-cell">Not primarily for commercial advantage</td><td class="u-cell"><a href="https://creativecommons.org/licenses/by-nc/4.0/legalcode.en" rel="noopener">CC legal code</a></td><td class="u-cell">2026-12-31</td></tr>
             </tbody>
           </table>
         </div>
@@ -541,7 +545,7 @@ difference() {
 
       <section class="tool-faq">
         <h2>Frequently asked questions</h2>
-        <details><summary>Which slicer should I use with a Bambu Lab P2S?</summary><div class="faq-body">Start with Bambu Studio. It ships the P2S profiles, sends prints over the network and reads the AMS. OrcaSlicer is a free fork that also has P2S profiles and more calibration tools. Both are AGPL-3.0. On December 24, 2026 the latest releases were Bambu Studio 2.9.2.65 and OrcaSlicer 2.5.4.</div></details>
+        <details><summary>Which slicer should I use with a Bambu Lab P2S?</summary><div class="faq-body">Start with Bambu Studio. It ships the P2S profiles, sends prints over the network and reads the AMS. OrcaSlicer is a free fork that also has P2S profiles and more calibration tools. Both are AGPL-3.0. On December 31, 2026 the latest releases were Bambu Studio 2.9.2.65 and OrcaSlicer 2.5.5.</div></details>
         <details><summary>Can AI make a 3D-printable model?</summary><div class="faq-body">Yes, in two ways. A chat model can write OpenSCAD or CadQuery code for exact parts such as brackets and clips, which you render, measure and adjust. An image-to-3D model such as TRELLIS.2, Hunyuan3D or Stable Fast 3D, or a hosted service such as Meshy or Tripo, turns a picture into a mesh for figures and decorations. Generated meshes usually need repair, scaling and thickening before they print.</div></details>
         <details><summary>Can I run image-to-3D models on a Mac?</summary><div class="faq-body">Partly. Stable Fast 3D&#x27;s README lists experimental Apple silicon (MPS) support and suggests its CPU version on Macs with less than 32 GB of memory. TRELLIS and TRELLIS.2 state NVIDIA GPUs with 16 and 24 GB of memory. Apple's FLiTo has a demo for Apple silicon Macs, but its weights are licensed only for non-commercial research. On a Mac, the practical options for the larger models are a rented cloud GPU or a hosted service.</div></details>
         <details><summary>Can I sell prints of a model I downloaded?</summary><div class="faq-body">Only if its licence allows it. CC0, CC BY and CC BY-SA allow selling prints, with credit for BY and BY-SA. NonCommercial (NC) licences forbid uses primarily for money, so ask the designer. MakerWorld&#x27;s Standard Digital File License forbids selling prints unless the designer grants a commercial licence.</div></details>
