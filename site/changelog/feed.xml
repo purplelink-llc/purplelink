@@ -5,8 +5,16 @@
   <link href="https://purplelink.llc/changelog/feed.xml" rel="self"/>
   <link href="https://purplelink.llc/changelog/"/>
   <id>https://purplelink.llc/changelog/</id>
-  <updated>2026-12-30T12:00:00Z</updated>
+  <updated>2026-12-31T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>Update: Vitae 1.19.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-31-vitae-1-19-0</id>
+    <published>2026-12-31T12:00:00Z</published>
+    <updated>2026-12-31T12:00:00Z</updated>
+    <summary>Job applications you are watching or preparing now appear on the Dashboard and in Deadlines, with optional reminders. Job Board Feeds loads Academic Jobs Online and The Chronicle of Higher Education again, with the date of each listing. A new submission asks for the paper's title and finds or creates its project. An empty CV shows what to do first. CV import reads your title, department and university when they share one line with your name or email. Greek letters and common symbols in titles now compile with pdfLaTeX in the LaTeX CV.</summary>
+  </entry>
   <entry>
     <title>Update: Vitae 1.18.0</title>
     <link href="https://purplelink.llc/changelog/"/>
