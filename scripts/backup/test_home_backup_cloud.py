@@ -434,3 +434,61 @@ def test_app_store_and_modal_keys_are_never_uploaded(tmp_path, mode):
         listed += subprocess.run(["tar", "-tzf", "-"], input=data, capture_output=True, check=True).stdout.decode().split()
     assert any(n.endswith(".zshenv") for n in listed) and any(n.endswith("Developer/app/main.swift") for n in listed)
     assert [n for n in listed if n.endswith((".p8", ".modal.toml")) or ".appstoreconnect" in n] == []
+
+
+def fake_bin(tmp_path, **scripts):
+    fake = tmp_path / "fakebin"
+    fake.mkdir(exist_ok=True)
+    for name, body in scripts.items():
+        f = fake / name
+        f.write_text("#!/bin/bash\n" + body)
+        f.chmod(f.stat().st_mode | stat.S_IXUSR)
+    return str(fake)
+
+
+# cp into the cloud folder fails HB_TEST_FAILS times, then works; every other cp is untouched
+FLAKY_CP = ('case "$2" in */cloud/*.part)\n'
+            '  n=$(cat "$HB_TEST_COUNT" 2>/dev/null || echo 0); echo $((n + 1)) > "$HB_TEST_COUNT"\n'
+            '  [ "$n" -lt "$HB_TEST_FAILS" ] && exit 1 ;;\n'
+            'esac\nexec /bin/cp "$@"\n')
+
+
+@pytest.mark.parametrize("fails,ok", [(2, True), (99, False)])
+def test_a_refused_copy_is_retried_before_the_set_is_given_up(tmp_path, fails, ok):
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    r = run(tmp_path, snap, claude, [dest], path_prefix=fake_bin(tmp_path, cp=FLAKY_CP),
+            env_extra={"HB_COPY_WAIT_S": "0", "HB_TEST_FAILS": str(fails), "HB_TEST_COUNT": str(tmp_path / "count")})
+    assert "failed (try 1 of 4)" in r.stdout
+    assert (r.returncode == 0) is ok, r.stdout + r.stderr
+    assert any("essentials" in n for n in names(dest)) is ok
+    assert not [n for n in names(dest) if n.endswith(".part")]
+    assert ("could not be copied" in r.stdout) is not ok
+
+
+@pytest.mark.parametrize("total,expected", [("2400", True), ("0", False)])
+def test_freeing_is_tried_again_until_the_run_budget_is_spent(tmp_path, total, expected):
+    snap, claude = make_snapshot(tmp_path)
+    slept = tmp_path / "slept"
+    log = tmp_path / "evict.log"
+    r = run(tmp_path, snap, claude, [tmp_path / "cloud"],
+            path_prefix=fake_bin(tmp_path, sleep=f'echo "$1" >> "{slept}"\n'),
+            env_extra={"HB_EVICT_RC": "1", "HB_EVICT_LOG": str(log), "HB_EVICT_WAIT_S": "20", "HB_EVICT_TOTAL_S": total})
+    assert r.returncode == 0, r.stdout + r.stderr
+    tried = log.read_text().splitlines()
+    assert (len(tried) == 3 * len(set(tried))) is expected      # first try plus one per 10 s of the 20 s wait
+    assert slept.exists() is expected
+
+
+def test_hb_only_sends_to_one_cloud_and_leaves_the_others_state_alone(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    a, b = tmp_path / "icloud dir", tmp_path / "onedrive"
+    state = snap.parent / ".last-cloud-ok"
+    state.write_text(f"2026-12-16\t{a}\n")
+    (snap.parent / ".last-cloud-full").write_text("2026-12-10\n")
+    r = run(tmp_path, snap, claude, [a, b], env_extra={"HB_ONLY": "onedrive"})
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert not a.exists() or names(a) == []
+    assert any("essentials" in n for n in names(b))
+    assert sorted(state.read_text().splitlines()) == sorted([f"2026-12-16\t{a}", f"2026-12-17\t{b}"])
+    assert (snap.parent / ".last-cloud-full").read_text().strip() == "2026-12-10"     # the weekly full stays due
