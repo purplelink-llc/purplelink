@@ -3169,6 +3169,16 @@ dd {
 .kit-trust-grid h3 { font-size: 1rem; margin: 0 0 4px; color: var(--ink); }
 .kit-trust-grid p { color: var(--muted); font-size: 0.92rem; margin: 0; }
 
+/* Extension welcome page: Vitae, words beside its picture */
+.welcome-app { display: grid; gap: 8px 40px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; }
+.welcome-app .tools-section-heading { text-align: left; font-size: 1.7rem; margin-bottom: 10px; }
+.welcome-app p { color: var(--muted); max-width: 52ch; margin: 0 0 12px; }
+.welcome-app .kit-cta-row { margin: 10px 0 0; }
+.welcome-app-shot { margin: 0; }
+.welcome-app-shot figcaption { margin-top: 8px; color: var(--muted); font-size: 0.88rem; }
+.welcome-app-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+@media (max-width: 860px) { .welcome-app { grid-template-columns: minmax(0, 1fr); } }
+
 /* product page: cover + details */
 .kit-product { max-width: 1000px; margin: 28px auto 0; padding: 0 24px; display: grid; grid-template-columns: 300px 1fr; gap: 40px; align-items: start; }
 .kit-cover-lg { position: sticky; top: 24px; }
