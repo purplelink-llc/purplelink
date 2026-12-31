@@ -1,0 +1,121 @@
+{
+ "id": "howto-unknown-float-option-h-float-package",
+ "app": "moderntex",
+ "title": "LaTeX Error: Unknown float option H on Mac (load the float package)",
+ "short_title": "LaTeX says Unknown float option H? Add one line",
+ "url": "purplelink.llc/moderntex",
+ "page": "https://purplelink.llc/moderntex/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://texwelt.de/fragen/6635/latex-error-unknown-float-option-h",
+  "https://github.com/sphinx-doc/sphinx/issues/2679"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- \"\\\\documentclass{article}\" \"\\\\begin{document}\" \"\\\\begin{figure}[H]\" \"\\\\centering A plot\" \"\\\\caption{Results}\" \"\\\\end{figure}\" \"\\\\end{document}\" > main.tex && pdflatex -interaction=nonstopmode main.tex > out.txt; grep -m1 \"^!\" out.txt; grep -n \"figure}\\[\" main.tex",
+    "output": "! LaTeX Error: Unknown float option `H'.\n3:\\begin{figure}[H]"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- \"\\\\documentclass{article}\" \"\\\\usepackage{float}\" \"\\\\begin{document}\" \"\\\\begin{figure}[H]\" \"\\\\centering A plot\" \"\\\\caption{Results}\" \"\\\\end{figure}\" \"\\\\end{document}\" > main.tex && pdflatex -interaction=nonstopmode main.tex > out.txt; grep -n \"float}\" main.tex; grep -n \"figure}\\[\" main.tex; grep -c \"^!\" out.txt; grep -o \"Output written on main.pdf (1 page\" out.txt",
+    "output": "2:\\usepackage{float}\n4:\\begin{figure}[H]\n0\nOutput written on main.pdf (1 page"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- \"\\\\documentclass{article}\" \"\\\\begin{document}\" \"\\\\begin{figure}[htbp]\" \"\\\\centering A plot\" \"\\\\caption{Results}\" \"\\\\end{figure}\" \"\\\\end{document}\" > main.tex && pdflatex -interaction=nonstopmode main.tex > out.txt; grep -n \"figure}\\[\" main.tex; grep -c \"^!\" out.txt; grep -o \"Output written on main.pdf (1 page\" out.txt",
+    "output": "3:\\begin{figure}[htbp]\n0\nOutput written on main.pdf (1 page"
+   }
+  ],
+  "docs": [
+   "https://texfaq.org/FAQ-figurehere",
+   "https://ctan.org/pkg/float"
+  ],
+  "notes": "Each run writes a small article in a fresh temporary folder and builds it with pdfLaTeX (TinyTeX, TeX Live). A figure with the [H] option and no float package stops with Unknown float option H. The same file with \\usepackage{float} builds with no errors, and so does the file without the package when the option is [htbp]. The byte count in the Output written line can change between runs, so the check records only the start of that line."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "LaTeX on a Mac",
+   "title": "Unknown float option H",
+   "sub": "Add \\usepackage{float} to the preamble.",
+   "narration": "If LaTeX stops with unknown float option H, your document is missing one line in the preamble."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ pdflatex main.tex",
+    "! LaTeX Error: Unknown float option `H'.",
+    "$ grep -n 'figure}\\[' main.tex",
+    "3:\\begin{figure}[H]"
+   ],
+   "narration": "Here is the error. Line three starts a figure with a capital H in square brackets, which asks LaTeX to keep the figure exactly here."
+  },
+  {
+   "type": "cause",
+   "text": "Capital H is not part of standard LaTeX. It comes from the float package.",
+   "narration": "Standard LaTeX knows lowercase h, t, b and p, for here, top, bottom, and a page of floats. Capital H is not one of them. It comes from the float package, and this document never loads it."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "main.tex",
+   "lines": [
+    "Above \\begin{document}, add:",
+    "\\usepackage{float}",
+    "Then build again."
+   ],
+   "ui": "If the figure can move, use [htbp] instead of [H].",
+   "narration": "Above begin document, add use package float. Then build again. If the figure can move a little, you can skip the package and write h t b p in the brackets instead."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Built without errors",
+   "lines": [
+    "2:\\usepackage{float}",
+    "4:\\begin{figure}[H]",
+    "$ grep -c '^!' out.txt",
+    "0",
+    "Output written on main.pdf (1 page"
+   ],
+   "narration": "With the package loaded, the same figure builds. The log has no errors, and the PDF is written."
+  },
+  {
+   "type": "app",
+   "name": "ModernTex",
+   "line": "Marks the line with the error, says what is wrong, and offers the correction when it knows one.",
+   "url": "purplelink.llc/moderntex",
+   "img": "site/assets/moderntex-screens/21-error-fix.webp",
+   "icon": "site/assets/moderntex-icon.png",
+   "narration": "If you write LaTeX on a Mac, ModernTex marks the line with the error, says what is wrong in plain language, and offers the correction when it knows one."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Unknown H?",
+   "before": "Unknown float option `H'.",
+   "after": "\\usepackage{float}"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Float\noption H?",
+   "lines": [
+    "LaTeX Error:",
+    "Unknown float option `H'."
+   ],
+   "hl": "Unknown float option `H'."
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernTex",
+   "line": "Float error? Explained",
+   "img": "site/assets/moderntex-screens/21-error-fix.webp",
+   "icon": "site/assets/moderntex-icon.png"
+  }
+ }
+}
