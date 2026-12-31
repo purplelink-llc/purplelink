@@ -8,12 +8,20 @@
   <updated>2026-12-31T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
   <entry>
+    <title>Update: Penpause 1.11.1</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-31-penpause-1-11-1</id>
+    <published>2026-12-31T12:00:00Z</published>
+    <updated>2026-12-31T12:00:00Z</updated>
+    <summary>Penpause marks links that carry a session ID or token after the # sign. Email addresses with an apostrophe, or with letters such as ø, æ or ü, are marked whole, including ones typed right after Chinese, Japanese or Korean text. An amount such as "National Insurance of 125000 a year" is no longer marked as a National Insurance number.</summary>
+  </entry>
+  <entry>
     <title>Update: Vitae 1.19.0</title>
     <link href="https://purplelink.llc/changelog/"/>
     <id>https://purplelink.llc/changelog/#2026-12-31-vitae-1-19-0</id>
     <published>2026-12-31T12:00:00Z</published>
     <updated>2026-12-31T12:00:00Z</updated>
-    <summary>Job applications you are watching or preparing now appear on the Dashboard and in Deadlines, with optional reminders. Job Board Feeds loads Academic Jobs Online and The Chronicle of Higher Education again, with the date of each listing. A new submission asks for the paper's title and finds or creates its project. An empty CV shows what to do first. CV import reads your title, department and university when they share one line with your name or email. Greek letters and common symbols in titles now compile with pdfLaTeX in the LaTeX CV.</summary>
+    <summary>Job applications you are watching or preparing now appear on the Dashboard and in Deadlines, with optional reminders. Job Board Feeds loads Academic Jobs Online and The Chronicle of Higher Education again, with the date of each listing. A new submission asks for the paper's title and finds or creates its project. An empty CV shows what to do first. CV import reads your title, department and ...</summary>
   </entry>
   <entry>
     <title>Update: Vitae 1.18.0</title>
@@ -21,7 +29,7 @@
     <id>https://purplelink.llc/changelog/#2026-12-30-vitae-1-18-0</id>
     <published>2026-12-30T12:00:00Z</published>
     <updated>2026-12-30T12:00:00Z</updated>
-    <summary>The Dashboard draws each paper as a line through time, from idea to publication, coloured by stage. Point at a line to see every dated step. Milestones is a new screen with all 25 in one climb, filled as far as your record goes. The knowledge graph has a Landscape layout, where your terms become land that is higher where more of your papers sit. The card in the sidebar that suggested other Purplelink products is gone. Fixed: Edit &gt; Undo after deleting a project, a person or another record could quit Vitae.</summary>
+    <summary>The Dashboard draws each paper as a line through time, from idea to publication, coloured by stage. Point at a line to see every dated step. Milestones is a new screen with all 25 in one climb, filled as far as your record goes. The knowledge graph has a Landscape layout, where your terms become land that is higher where more of your papers sit. The card in the sidebar that suggested other ...</summary>
   </entry>
   <entry>
     <title>Update: Penpause 1.11.0</title>
@@ -478,29 +486,5 @@
     <published>2026-11-25T12:00:00Z</published>
     <updated>2026-11-25T12:00:00Z</updated>
     <summary>Settings has a History tab that shows how many details Penpause caught this week and over the last 30 days, by kind and by what you did with each. The menu bar has a This week count. Only the counts are kept, on your Mac, for 90 days, and no text is stored. You can turn the tally off or clear it. Penpause</summary>
-  </entry>
-  <entry>
-    <title>Update: Keyfeel 1.10.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-25-keyfeel-1-10-0</id>
-    <published>2026-11-25T12:00:00Z</published>
-    <updated>2026-11-25T12:00:00Z</updated>
-    <summary>Keyfeel imports sound packs made for older and current versions of Mechvibes, including packs saved from its pack editor. When a pack can't be read, Keyfeel says why: a newer format, a mouse pack, a missing sound file or a broken config.json. A pack with a broken config.json is no longer imported as loose sounds. Keyfeel</summary>
-  </entry>
-  <entry>
-    <title>Update: Buddy 0.13.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-25-buddy-0-13-1</id>
-    <published>2026-11-25T12:00:00Z</published>
-    <updated>2026-11-25T12:00:00Z</updated>
-    <summary>The Accessibility warning checks again each time you open the list. Buddy no longer says chat titles are unavailable for a chat file that has no title near the top. If the chat link can't open the chat, Continue and Auto type nothing and say the chat couldn't be opened. Buddy</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 3.4.2</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-19-moderntex-3-4-2</id>
-    <published>2026-11-19T12:00:00Z</published>
-    <updated>2026-11-19T12:00:00Z</updated>
-    <summary>ModernTex opens again on macOS 14 Sonoma and macOS 15 Sequoia; versions 3.2.0 to 3.3.0 stopped at launch there because a Swift library was missing from the app. Full builds of pdfLaTeX and LuaLaTeX documents now run the engine directly and use less processor time, and a Full build with nothing changed finishes at once. Double-click a word in the source and the PDF lands on that word, and editing ...</summary>
   </entry>
 </feed>
