@@ -74,7 +74,7 @@ failure, which is the one case where retrying is right. `stats` reports `appEven
 against builds without, and the share), so a reader can see how much of a count comes from instrumented builds.
 
 Slugs (`APP_SLUGS_ALL` in `netlify/lib/app-events.mjs`, used by `netlify/functions/track.mjs`): moderntex, modernpaper, tapefolio, keyfeel, legroom,
-outbound-veil, lenscrib, lenses, nee, panely, summonly, vitae, batterymeter. A new app adds its slug there first.
+outbound-veil, lenscrib, lenses, nee, panely, summonly, vitae, batterymeter, porchlight. A new app adds its slug there first.
 Version: letters, digits, dots and hyphens, at most 24, else `unknown`.
 
 Rules for the app side (`TrialPing`, modelled on ModernTex PR 288, `Sources/ModernTexCore/TrialPing.swift`):

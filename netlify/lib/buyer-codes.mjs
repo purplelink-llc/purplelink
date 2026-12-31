@@ -34,6 +34,8 @@ export const CODE_RE = /^PL-[2-9A-HJKMNP-Z]{8}$/;
 
 export const EXCLUDED = new Set([
   "bundle-2", "bundle-3", "bundle-4", "app-suite", "moderntex-seats", "sheet-bundle", "photo-calendar-bundle", "kit-bundle",
+  // Sold on its own, with no discounts offered on it or after it.
+  "porchlight",
 ]);
 
 export function familyOf(product) {

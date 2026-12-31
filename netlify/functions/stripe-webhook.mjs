@@ -64,6 +64,8 @@ import { issueTapefolioLicense } from "../lib/tapefolio-license.mjs";
 import { issueLenscribLicense } from "../lib/lenscrib-license.mjs";
 import { issuePanelyLicense } from "../lib/panely-license.mjs";
 import { issueSummonlyLicense } from "../lib/summonly-license.mjs";
+import { grantYear, paidUntilText, signPorchlightKey } from "../lib/porchlight-license.mjs";
+import { PORCHLIGHT_NAME, PORCHLIGHT_ONE_TIME_LINE } from "../lib/porchlight-product.mjs";
 import { createHmac, timingSafeEqual, randomBytes, sign as edSign } from "node:crypto";
 import { ed25519PrivateKeyFromSeed } from "../lib/ed25519-seed.mjs";
 import { getStore } from "@netlify/blobs";
@@ -251,6 +253,8 @@ export const BLOB_DELIVERED_PRODUCTS = new Map([
   ["vitae",             { name: "Vitae for macOS",                   successPath: "/vitae/plus/success/" }],
   ["panely",          { name: "Panely for macOS",                successPath: "/panely/success/" }],
   ["summonly",          { name: "Summonly for macOS",                successPath: "/summonly/success/" }],
+  // One year for one household; its own email (emailPorchlightPurchase). Held back in checkout.mjs.
+  ["porchlight",        { name: PORCHLIGHT_NAME,                     successPath: "/porchlight/success/" }],
   // Mac Suite: ModernTex + Penpause + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae for life. /suite/success/
   // lists all eleven downloads and asks vitae-license.mjs for the lifetime Vitae key.
   ["app-suite",         { name: "the Purplelink Mac Suite",          successPath: "/suite/success/" }],
@@ -674,13 +678,14 @@ export function calendarOffer(productKey, nowMs = Date.now()) {
  * paid buyer with neither the page nor the email is exactly what the alert
  * exists for.
  */
-async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = "", addons = "", buyerCode = null, referralLink = "", newsletter = "" } = {}) {
+async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = "", addons = "", buyerCode = null, referralLink = "", newsletter = "", porchlight = null } = {}) {
   const apiKey = Netlify.env.get("RESEND_API_KEY");
   const entry = BLOB_DELIVERED_PRODUCTS.get(productKey);
   if (!apiKey || !to || !entry) {
     if (!apiKey && to) console.error(`stripe-webhook: RESEND_API_KEY unset, download email not sent for session ${sessionId}`);
     return false;
   }
+  if (productKey === "porchlight") return emailPorchlightPurchase(to, sessionId, apiKey, porchlight);
   if (productKey === "vitae") return emailVitaePurchase(to, sessionId, apiKey, { buyerCode, referralLink, newsletter });
   const link = `${SITE_ORIGIN}${entry.successPath}?session_id=${encodeURIComponent(sessionId)}`;
   // Every app that needs a key: each runs free for 7 days from first launch, then a license key unlocks it
@@ -933,6 +938,57 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
       `session_id=${sessionId}\nproduct=${productKey}\nemail=${to}\nerror=${String(err)}\n` +
         `Send the buyer this link by hand: ${link}`,
     );
+  }
+  return false;
+}
+
+/**
+ * Email a porchlight buyer the key, a link that fills it into the app, and the download page. No offers of anything
+ * else. Without a key (no signing secret) the email still goes, and the operator is told. Never throws.
+ */
+async function emailPorchlightPurchase(to, sessionId, apiKey, grant) {
+  const link = `${SITE_ORIGIN}/porchlight/success/?session_id=${encodeURIComponent(sessionId)}`;
+  const key = grant?.day != null ? signPorchlightKey(grant.purchase, grant.day) : null;
+  if (!key) {
+    await alertOperator("A paid order was emailed without its key",
+      `session_id=${sessionId}\nproduct=porchlight\nemail=${to}\n\nCheck PORCHLIGHT_LICENSE_PRIVATE_KEY and PORCHLIGHT_PURCHASE_SECRET. ` +
+        `Once it is fixed, the buyer's page records the year and shows the key: ${link}`);
+  }
+  const openLink = key ? `porchlight://key/${key}` : "";
+  const steps = [
+    "Open it. The first time, it asks you four short questions.",
+    key ? "In the app, open Settings and privacy, press Your plan, then press Enter your key. Paste your key and press Use this key." : "Your key is not in this email. We will send it, or you can reply and ask.",
+  ];
+  const facts = key
+    ? `Use the same key on every Mac at home. It is paid until ${paidUntilText(grant.day)}. ${PORCHLIGHT_ONE_TIME_LINE}`
+    : PORCHLIGHT_ONE_TIME_LINE;
+  const refund = "If you want your money back, reply within 14 days of purchase. You do not need to give a reason.";
+  const text =
+    `Thank you for buying ${PORCHLIGHT_NAME}.\n\n` +
+    (key ? `Your key:\n${key}\n\nAfter you install the app, this link fills in the key for you:\n${openLink}\n\n` : "") +
+    `1. Download ${PORCHLIGHT_NAME} from your page: ${link}\n` +
+    steps.map((s, i) => `${i + 2}. ${s}`).join("\n") + `\n\n${facts}\n\n${refund}\nQuestions: reply to this email.\n\n` +
+    `Purplelink LLC, Atlanta, Georgia`;
+  const html =
+    `<p>Thank you for buying ${PORCHLIGHT_NAME}.</p>` +
+    (key ? `<p>Your key:<br><span style="font-family: ui-monospace, monospace; font-size: 16px; letter-spacing: 0.5px;">${key}</span></p>` +
+      `<p>After you install the app, <a href="${openLink}">this link fills in the key for you</a>.</p>` : "") +
+    `<ol><li><a href="${link}">Open your download page</a> and download ${PORCHLIGHT_NAME}.</li>` +
+    steps.map((s) => `<li>${s}</li>`).join("") + `</ol>` +
+    `<p>${facts}</p><p>${refund}</p><p>Questions: reply to this email.</p><p>Purplelink LLC, Atlanta, Georgia</p>`;
+  const failed = (why) => alertOperator("Download email failed for a paid order",
+    `session_id=${sessionId}\nproduct=porchlight\nemail=${to}\n${why}\nSend the buyer this link by hand: ${link}`);
+  try {
+    const resp = await fetch(RESEND_API_URL, {
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ from: ORDER_FROM_ADDRESS, reply_to: ORDER_REPLY_TO, to: [to], subject: `Your ${PORCHLIGHT_NAME} key`, text, html }),
+    });
+    if (resp.ok) return true;
+    await failed(`resend_status=${resp.status}`);
+  } catch (err) {
+    await failed(`error=${String(err)}`);
   }
   return false;
 }
@@ -1516,6 +1572,19 @@ async function handleStripeEvent(request, context, trace = {}) {
     // brand-new, permanently-valid license key with no link back to the
     // first — a confusing, untracked second key for one purchase (found
     // 2026-09-21 backend audit).
+    // porchlight: record the paid year before claiming the delivery, so a storage fault is retried by Stripe
+    // (recording one session twice changes nothing). A refunded order that arrives late records and sends nothing.
+    let porchlight = null;
+    if (rawProduct === "porchlight") {
+      if (await revocationFor(session)) return jsonResponse(200, { status: "refunded_before_delivery", product: rawProduct });
+      try {
+        porchlight = await grantYear({ email, sessionId, paidAt: session.created, paymentIntent: paymentIntentOf(session) });
+      } catch (err) {
+        await alertOperator("A paid year could not be recorded",
+          `session_id=${sessionId}\nproduct=${rawProduct}\nemail=${email}\nerror=${String(err?.name || "")}\n\nStripe will retry this webhook.`);
+        return jsonResponse(502, { error: "license_record_failed" });
+      }
+    }
     const dedupeStore = getStore("webhook-events");
     const dedupeKey = `blob-delivery:${event.id || sessionId}`;
     const claim = await claimDelivery(dedupeStore, dedupeKey);
@@ -1537,9 +1606,10 @@ async function handleStripeEvent(request, context, trace = {}) {
     // A buyer who later lets another checkout expire must not get a "you did not finish" email.
     try { await markBought(getStore(RECOVERY_STORE), rawProduct, email, entitledParts(rawProduct, deliverMeta)); } catch (_) { /* best effort */ }
     const enrolled = await newsletterEnroll(session, rawProduct);
-    const buyerCode = await buyerCodeFor(deliverSession, rawProduct, email);
-    const ref = await referralFor(session, rawProduct, email, backendSecret);
-    const emailed = await emailDownloadLink(email, sessionId, rawProduct, { seats: parseInt(session.metadata?.seats || "0", 10) || 0, apps: session.metadata?.apps || "", addons: deliverMeta.addons || "", buyerCode, referralLink: ref?.link || "", newsletter: enrolled });
+    // No discount code or referral link is offered to porchlight buyers.
+    const buyerCode = rawProduct === "porchlight" ? null : await buyerCodeFor(deliverSession, rawProduct, email);
+    const ref = rawProduct === "porchlight" ? null : await referralFor(session, rawProduct, email, backendSecret);
+    const emailed = await emailDownloadLink(email, sessionId, rawProduct, { seats: parseInt(session.metadata?.seats || "0", 10) || 0, apps: session.metadata?.apps || "", addons: deliverMeta.addons || "", buyerCode, referralLink: ref?.link || "", newsletter: enrolled, porchlight });
     if (!email) {
       const entry = BLOB_DELIVERED_PRODUCTS.get(rawProduct);
       await alertNoBuyerEmail(sessionId, rawProduct, entry ? `${SITE_ORIGIN}${entry.successPath}?session_id=${encodeURIComponent(sessionId)}` : "");

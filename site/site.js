@@ -1066,6 +1066,8 @@
 (() => {
   const path = location.pathname;
   if (/\/(success|recover|manage|upload|packs|setup)\//.test(path) || path.startsWith('/stats/')) return;
+  // Not on the scam-help pages: someone who was just scammed should not meet an unrelated offer.
+  if (/^\/(porchlight|guides\/(porchlight-|i-think-i-was-scammed))/.test(path)) return;
   try { if (sessionStorage.getItem('pl-promo-hidden') === '1') return; } catch (_) { /* storage blocked: show it */ }
 
   const APPS = [

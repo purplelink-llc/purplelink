@@ -17,6 +17,7 @@
  * Not here: subscriptions (Stripe offers no recovery URL for them) and ModernTex seats (the price depends on the
  * seat count, so one stated price would be wrong).
  */
+import { PORCHLIGHT_NAME } from "./porchlight-product.mjs";
 import { ownedProducts } from "./bundles.mjs";
 import { POSTAL_ADDRESS, FROM_ADDRESS, REPLY_TO, emailHash, unsubscribeUrl } from "./followup.mjs";
 
@@ -39,6 +40,7 @@ export const RECOVERY_PRODUCTS = Object.freeze({
   "panely":                     { name: "Panely", price: "$9.99", cents: 999, kind: "app" },
   "summonly":                   { name: "Summonly", price: "$9.99", cents: 999, kind: "app" },
   "vitae":                      { name: "Vitae", price: "$24.99", cents: 2499, kind: "app" },
+  "porchlight":                 { name: PORCHLIGHT_NAME, price: "$49.00", cents: 4900, kind: "once" },
   "app-suite":                  { name: "the Purplelink Mac Suite", price: "$99.99", cents: 9999, kind: "app" },
   // A bundle's price depends on the apps chosen (netlify/lib/bundles.mjs), so it has no fixed price here: the email
   // states the session's own amount when it has one, else the percent off.

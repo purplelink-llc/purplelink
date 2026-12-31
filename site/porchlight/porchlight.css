@@ -1,0 +1,88 @@
+/* /porchlight/ pages: larger text and targets than the rest of the site, for people who find small text hard. */
+.porch { max-width: 720px; margin: 0 auto; padding: 32px 24px 64px; font-size: 1.1875rem; line-height: 1.7; }
+.porch h1 { font-family: var(--font-display); font-size: clamp(2rem, 6vw, 3rem); line-height: 1.12; margin: 8px 0 16px; color: var(--ink); text-wrap: balance; }
+.porch h2 { font-family: var(--font-display); font-size: clamp(1.6rem, 3.4vw, 2.4rem); line-height: 1.15; letter-spacing: -0.015em; margin: 0 0 16px; color: var(--ink); text-wrap: balance; }
+.porch p, .porch li { color: var(--ink); max-width: 36em; }
+.porch p { margin: 0 0 16px; }
+.porch section, .porch-buy { margin-top: 48px; }
+.porch ul, .porch ol { padding-left: 1.4em; }
+.porch li { margin-bottom: 8px; }
+.porch a:not(.btn) { color: var(--purple); text-decoration: underline; text-underline-offset: 4px; }
+.porch .porch-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 12px; }
+.porch .btn { font-size: 1.125rem; min-height: 56px; padding-inline: 28px; display: inline-flex; align-items: center; justify-content: center; white-space: normal; text-align: center; }
+.porch .porch-small { color: var(--muted); font-size: 1rem; }
+.porch-head { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; font-weight: 700; }
+.porch-head img { width: 56px; height: 56px; }
+.porch summary { cursor: pointer; font-weight: 700; padding-block: 14px; color: var(--ink); }
+.porch summary:hover { color: var(--purple); }
+.porch summary:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; border-radius: 3px; }
+.porch figure { margin: 0; min-width: 0; }
+.porch figure img { display: block; width: 100%; height: auto; }
+.porch figcaption { font-size: 1.0625rem; margin-top: 12px; color: var(--ink); }
+.porch .license-key { font-size: 1.0625rem; }
+.porch [hidden] { display: none; }
+
+/* ── Product page ── One pair of margins for every section; the porch wall runs to the edges. */
+.porch-home { --edge: max(clamp(24px, 5vw, 72px), (100vw - 1296px) / 2); max-width: none; padding: 0 0 96px; }
+.porch-home > section { margin: clamp(88px, 11vw, 150px) 0 0; padding-inline: var(--edge); }
+
+/* The wall is night blue in both themes: it is a picture, so its text colours are fixed too. */
+.porch-home > .porch-wall { position: relative; margin-top: 0; padding-block: clamp(72px, 9vw, 128px) clamp(150px, 15vw, 220px); background: oklch(23% 0.09 258); overflow: hidden; }
+.porch-wall-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 0; }
+.porch-wall-copy { position: relative; max-width: 560px; }
+.porch-wall .porch-name { font-weight: 700; font-size: 1.25rem; color: oklch(86% 0.12 78); margin: 0 0 12px; }
+.porch-name span { font-weight: 400; }
+.porch-home .porch-wall h1 { color: oklch(98% 0.01 80); font-size: clamp(2.5rem, 5.2vw, 4.1rem); line-height: 1.04; letter-spacing: -0.025em; margin: 0 0 20px; }
+.porch-wall .porch-lede { color: oklch(95% 0.015 80); font-size: clamp(1.25rem, 1.8vw, 1.45rem); line-height: 1.5; max-width: 23em; }
+.porch .porch-wall .porch-small { color: oklch(89% 0.025 250); }
+.porch .porch-btn { background: oklch(82% 0.15 76); color: oklch(20% 0.05 60); }
+.porch .porch-btn-quiet { background: oklch(23% 0.09 258); border: 2px solid oklch(80% 0.04 250); color: oklch(98% 0.01 80); }
+.porch-wall .btn:focus-visible { outline: 3px solid oklch(98% 0.01 80); outline-offset: 3px; }
+
+/* The live part: one message and the app's real answer to it. The window rises onto the wall. */
+.porch-home > .porch-try { position: relative; margin-top: clamp(56px, 7vw, 96px); }
+.porch-cases { display: grid; gap: 56px; }
+.porch-case { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+.porch-text { margin: 32px 0 0; padding: 22px 26px; border-radius: 24px 24px 24px 6px; background: color-mix(in oklch, var(--purple) 16%, var(--bg)); color: var(--ink); font-size: 1.25rem; line-height: 1.55; }
+.porch-window img { filter: drop-shadow(0 18px 40px oklch(0% 0 0 / 0.28)); }
+.porch-try > .porch-small { margin: 24px 0 0; }
+
+
+.porch-pair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 6vw, 88px); align-items: center; }
+.porch-pair-flip { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+.porch-pair-flip figure { order: 2; }
+.porch-pair figure img, .porch-look img { border-radius: 16px; border: 1px solid var(--line); }
+.porch-look-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin: 32px 0 28px; }
+
+.porch-home > .porch-price { margin-inline: var(--edge); padding: 0; border-radius: 24px; overflow: hidden; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); background: color-mix(in oklch, var(--purple) 12%, var(--bg)); }
+.porch-price-copy { padding: clamp(28px, 5vw, 64px); }
+.porch-price > img { width: 100%; height: 100%; min-height: 220px; object-fit: cover; }
+.porch-private, .porch-help { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 clamp(32px, 6vw, 88px); }
+.porch h3 { font-family: var(--font-body); font-size: 1.25rem; margin: 6px 0 12px; }
+.porch-help h2 { grid-column: 1 / -1; }
+.porch-help ul { list-style: none; padding: 0; margin: 0 0 24px; }
+.porch .porch-help li { margin: 0; }
+.porch-help li a { display: inline-block; padding-block: 11px; font-size: 1.25rem; font-weight: 600; }
+
+/* Widths in em, so larger text in the browser's settings also switches to the one-column layout. */
+@media (max-width: 64em) {
+  .porch-home > .porch-wall { padding-block: 0 40px; }
+  .porch-wall-art img { position: static; width: calc(100% + 2 * var(--edge)); max-width: none; height: min(62vw, 420px, 46vh); margin-inline: calc(-1 * var(--edge)); object-position: 78% 30%; }
+  .porch-wall-copy { padding-top: 24px; max-width: 640px; }
+}
+@media (max-width: 56.25em) {
+  .porch-case, .porch-pair, .porch-pair-flip, .porch-look-shots, .porch-private, .porch-help, .porch-home > .porch-price { grid-template-columns: minmax(0, 1fr); }
+  .porch-price > img { display: none; }
+  .porch-pair-flip figure { order: 0; }
+  .porch-text { margin-top: 0; }
+}
+@media (max-width: 900px) { .porch-wall-art img { object-position: 50% 46%; } } /* the phone picture */
+@media (max-width: 35em) {
+  .porch-home .porch-wall h1 { font-size: 2.15rem; }
+  .porch .porch-actions .btn { width: 100%; }
+  .porch-window { margin-inline: -8px; }
+}
+@media (max-width: 43.75em) { .porch-window img { border-radius: 16px; border: 1px solid var(--line); filter: none; } }
+
+/* Prices, refund terms and help must never wait for a scroll animation (motion.js hides a block until it is reached). */
+.porch [data-motion-armed], .porch [data-motion-in], .porch-home [data-motion-armed], .porch-home [data-motion-in] { opacity: 1; animation: none; }

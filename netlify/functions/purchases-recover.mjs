@@ -15,6 +15,8 @@
  * (the last through issueModernTexLicense in stripe-webhook.mjs).
  */
 
+import { paidThroughDay, paidUntilText, porchlightPurchase, signPorchlightKey } from "../lib/porchlight-license.mjs";
+import { PORCHLIGHT_NAME, PORCHLIGHT_ONE_TIME_LINE } from "../lib/porchlight-product.mjs";
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { issueKeyfeelLicense } from "../lib/keyfeel-license.mjs";
@@ -108,7 +110,7 @@ function escapeHtml(s) {
 }
 
 /** The email body for a set of purchases; exported for tests. */
-export function recoveryEmail(purchases, license, keyfeelLicense = null, keysBySession = new Map(), tapefolioLicense = null, panelyLicense = null, summonlyLicense = null, lenscribLicense = null) {
+export function recoveryEmail(purchases, license, keyfeelLicense = null, keysBySession = new Map(), tapefolioLicense = null, panelyLicense = null, summonlyLicense = null, lenscribLicense = null, porchlightLicense = null) {
   const lines = [];
   const html = [];
   const mtx = purchases.filter((p) => p.product === "moderntex");
@@ -148,6 +150,7 @@ export function recoveryEmail(purchases, license, keyfeelLicense = null, keysByS
     }
     lines.push("");
   }
+  let porchlightShown = false;
   for (const p of purchases.filter((q) => q.product !== "moderntex")) {
     if (p.product === "vitae") {
       // One-time Vitae: the page below signs the lifetime key on request (vitae-license.mjs), so no key is stored or emailed here.
@@ -180,6 +183,15 @@ export function recoveryEmail(purchases, license, keyfeelLicense = null, keysByS
       lines.splice(lines.length - 1, 0, `Lenscrib license key (in Lenscrib, choose Enter License Key and paste it): ${lenscribLicense}`);
       html.push(`<p>Lenscrib license key (in Lenscrib, choose Enter License Key and paste it):</p>` +
         `<p style="font-family: ui-monospace, monospace; font-size: 14px; letter-spacing: 0.5px;">${escapeHtml(lenscribLicense)}</p>`);
+    }
+    if (porchlightLicense && p.product === "porchlight" && !porchlightShown) {
+      porchlightShown = true;
+      // One key for the household, however many years were bought. Read from the record; asking here adds no time.
+      const line = `Your ${PORCHLIGHT_NAME} key, the same on every Mac at home, paid until ${porchlightLicense.paidUntil}. ${PORCHLIGHT_ONE_TIME_LINE}`;
+      const open = `porchlight://key/${porchlightLicense.key}`;
+      lines.splice(lines.length - 1, 0, line, porchlightLicense.key, `Or open this link on your Mac: ${open}`);
+      html.push(`<p>${escapeHtml(line)}</p><p style="font-family: ui-monospace, monospace; font-size: 14px; letter-spacing: 0.5px;">${escapeHtml(porchlightLicense.key)}</p>` +
+        `<p><a href="${escapeHtml(open)}">Open ${escapeHtml(PORCHLIGHT_NAME)} with this key</a></p>`);
     }
     for (const [slug, name, key] of [["panely", "Panely", panelyLicense], ["summonly", "Summonly", summonlyLicense]]) {
       if (key && parts.has(slug)) {
@@ -278,8 +290,18 @@ async function sendRecovery(to, purchases, revoked = 0) {
   const panelyLicense = hasPart("panely") ? issuePanelyLicense(to) : null;
   const summonlyLicense = hasPart("summonly") ? issueSummonlyLicense(to) : null;
   const lenscribLicense = purchases.some((p) => p.product === "lenscrib") ? issueLenscribLicense(to) : null;
+  let porchlightLicense = null;
+  if (purchases.some((p) => p.product === "porchlight")) {
+    // A fault leaves the key out; the page link in the same email still shows it.
+    try {
+      const number = porchlightPurchase(to);
+      const day = number ? await paidThroughDay(number) : null;
+      const key = day !== null ? signPorchlightKey(number, day) : null; // null too when the signing key is missing
+      if (key) porchlightLicense = { key, paidUntil: paidUntilText(day) };
+    } catch (err) { console.error("purchases-recover: porchlight record unreadable:", err?.name); }
+  }
   const keysBySession = new Map(purchases.map((p) => [p.sessionId, licenseKeysForSession(p.product, p.sessionId, { seats: p.seats || 0, apps: p.apps || "", addons: p.addons || "" }).filter((k) => k.slug !== "moderntex")]));
-  const mail = recoveryEmail(purchases, license, keyfeelLicense, keysBySession, tapefolioLicense, panelyLicense, summonlyLicense, lenscribLicense);
+  const mail = recoveryEmail(purchases, license, keyfeelLicense, keysBySession, tapefolioLicense, panelyLicense, summonlyLicense, lenscribLicense, porchlightLicense);
   if (revoked) {
     mail.text = mail.text.replace("If you did not ask for this", `${REVOKED_LINE}\n\nIf you did not ask for this`);
     mail.html = mail.html.replace("<p>If you did not ask for this", `<p>${REVOKED_LINE}</p><p>If you did not ask for this`);

@@ -209,7 +209,7 @@
   window.plAttribution = function () {
     return { ft: channel(), fc: contentTag(), rdt: rdtClick || "" };
   };
-  var FUNNEL = /^(checkout_click|download|send_to_mac|trial_download|ov_trial_download|lg_trial_download|kf_trial_download|tf_trial_download|pn_trial_download|sm_trial_download|vt_trial_download|nee_trial_download|lenses_trial_download|lcb_trial_download|mp_trial_download|guide_mtx_trial|ball_lab_play|ball_lab_share|ball_lab_games|ball_lab_follow)$/;
+  var FUNNEL = /^(checkout_click|download|send_to_mac|trial_download|ov_trial_download|lg_trial_download|kf_trial_download|tf_trial_download|pn_trial_download|sm_trial_download|vt_trial_download|porch_trial_download|nee_trial_download|lenses_trial_download|lcb_trial_download|mp_trial_download|guide_mtx_trial|ball_lab_play|ball_lab_share|ball_lab_games|ball_lab_follow)$/;
 
   // The first beacon of a page is a fetch the page waits on: the server answers whether to show the consent prompt and, when a
   // cookie is allowed, sets it on THAT response, so the first event already carries it. Later beacons wait for that answer
@@ -523,6 +523,9 @@
       }
       if (a && /lenscrib-download\?(download|trial)=1/.test(a.getAttribute("href"))) {
         window.plTrack("lcb_trial_download", "lenscrib" + nm);
+      }
+      if (a && /\/porchlight-download\?download=1(&|#|$)/.test(a.getAttribute("href"))) {
+        window.plTrack("porch_trial_download", "porchlight" + nm);
       }
       if (a && /modernpaper-download\?(download|trial)=1/.test(a.getAttribute("href"))) {
         window.plTrack("mp_trial_download", "modernpaper" + nm);
