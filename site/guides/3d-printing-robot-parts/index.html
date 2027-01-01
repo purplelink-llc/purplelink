@@ -35,7 +35,7 @@
       },
       "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-12-18",
-      "dateModified": "2026-12-25",
+      "dateModified": "2027-01-01",
       "image": "https://purplelink.llc/assets/og/cards/guides-3d-printing-robot-parts.jpg",
       "mainEntityOfPage": "https://purplelink.llc/guides/3d-printing-robot-parts/"
     },
@@ -146,7 +146,7 @@
       <div class="post-hero">
         <p class="post-date">Living guide</p>
         <h1 class="post-title">3D printing parts for home robots</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-25">December 25, 2026</time> · Checked every week</p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2027-01-01">January 1, 2027</time> · Checked every week</p>
         <p class="post-lede">Most open hobby robots are printed plastic around bought motors. Start by reproducing a design whose files and print settings are published, such as the SO-101 arm. Work out the load on each printed part before you pick a material, print one joint and test it before you print a whole robot, and keep PLA away from hot motors.</p>
       </div>
 
@@ -157,6 +157,7 @@
           <h2 id="what-changed-h">What changed</h2>
           <!-- changelog:start -->
           <ul>
+            <li><strong>January 1, 2027.</strong> onshape-to-robot is at 1.11.1 (December 29), which is meant to wait and retry when Onshape limits requests during an export. RobotCAD is at 12.12.0 (December 31), which adds Russian language support. The materials section now notes that Bambu Lab sells its PETG HF as PETG Basic. I found no changes in the prices, licences or datasheet values in the Last checked table.</li>
             <li><strong>December 25, 2026.</strong> Added LeRobot Humanoid (released in May) to the robots table, with a note on which parts are too long for a P2S, and added CRAFT Hand and Amazing Hand to the hands section. The servo advice now includes the rated torque from Feetech's datasheet, and RobotCAD is at 12.11.2.</li>
             <li><strong>December 18, 2026.</strong> First version. As of today, onshape-to-robot is at 1.11.0 (December 16), the FreeCAD RobotCAD workbench at 12.11.1, and OpenArm's v2 docs say head and chest covers released before November 9, 2026 interfere with the camera mount.</li>
           </ul>
@@ -205,7 +206,7 @@
         <p>"Open" covers several things that are licensed separately: the software, the hardware design, the print files and the editable CAD. Read each licence before you build, and especially before you sell anything. Two of the robots below (ToddlerBot and Reachy Mini) use non-commercial licences for their hardware.</p>
         <div class="u-scroll-x">
           <table class="u-table-wide">
-            <caption>Open robots and their printed parts, read December 25, 2026</caption>
+            <caption>Open robots and their printed parts, read January 1, 2027</caption>
             <thead><tr><th class="u-th" scope="col">Robot</th><th class="u-th" scope="col">Hardware licence</th><th class="u-th" scope="col">You print</th><th class="u-th" scope="col">Main bought parts</th><th class="u-th" scope="col">Stated parts cost</th></tr></thead>
             <tbody>
               <tr><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener"><strong>SO-101</strong></a></td><td class="u-cell">Apache-2.0 (repo licence)</td><td class="u-cell">All structural parts, PLA+</td><td class="u-cell">STS3215 servos, boards, supplies</td><td class="u-cell">$229.88 a pair</td></tr>
@@ -239,7 +240,7 @@
         <p>Pick the material from the load and the temperature, then check the repository's recommendation. The table uses Bambu Lab's own datasheets because the reader owns a Bambu printer. Other brands publish different numbers, and "PLA+" has no standard definition, so compare datasheets for the exact spool you buy.</p>
         <div class="u-scroll-x">
           <table class="u-table-wide">
-            <caption>Bambu Lab datasheet values, read December 25, 2026</caption>
+            <caption>Bambu Lab datasheet values, read January 1, 2027</caption>
             <thead><tr><th class="u-th" scope="col">Material</th><th class="u-th" scope="col">HDT, 0.45 MPa</th><th class="u-th" scope="col">Tensile, X-Y / Z</th><th class="u-th" scope="col">Hardened nozzle</th><th class="u-th" scope="col">Use for</th></tr></thead>
             <tbody>
               <tr><td class="u-cell"><a href="https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf" rel="noopener">PLA Basic</a></td><td class="u-cell">57 °C</td><td class="u-cell">35 / 31 MPa</td><td class="u-cell">No</td><td class="u-cell">Arms and brackets at room temperature</td></tr>
@@ -253,7 +254,7 @@
           </table>
         </div>
         <p>Read the table with three cautions. First, HDT (heat deflection temperature, the point at which a standard test bar bends a set amount under a set load) is a test result. It does not give a safe working temperature. A part under steady load creeps (deforms slowly over time) well below its HDT, and a peer-reviewed study measured creep in printed PLA at room temperature (Waseem et al., <a href="https://doi.org/10.3390/polym12122962" rel="noopener">Polymers, 2020</a>). Second, the Z column (pulling across layers) is lower for every material, and much lower for some fibre-filled grades: PAHT-CF drops from 92 to 47 MPa. Fibre usually makes a part stiffer than the same plastic without it, but it does not fix the layer bond. Third, Bambu's datasheets say their values are for design reference and comparison only. They come from standard test pieces, so treat them as a way to rank materials, not as limits for your part.</p>
-        <p>The repositories mostly use PLA. The SO-101 README recommends PLA+, LeKiwi prints in generic PLA, and Berkeley Humanoid Lite prints even its gearboxes in PLA. XLeRobot suggests PETG HF, PLA-CF or a tougher PLA for stronger arms and drying PLA at 45 °C for 8 hours in humid rooms. ToddlerBot's tips suggest PLA-CF with more wall loops for the waist gears, to make them last longer. Berkeley Humanoid Lite's paper lists, as a limitation, that the team had not studied the heat effects on printed parts in long operation.</p>
+        <p>The repositories mostly use PLA. The SO-101 README recommends PLA+, LeKiwi prints in generic PLA, and Berkeley Humanoid Lite prints even its gearboxes in PLA. XLeRobot suggests PETG HF (Bambu Lab now sells its PETG HF as PETG Basic), PLA-CF or a tougher PLA for stronger arms and drying PLA at 45 °C for 8 hours in humid rooms. ToddlerBot's tips suggest PLA-CF with more wall loops for the waist gears, to make them last longer. Berkeley Humanoid Lite's paper lists, as a limitation, that the team had not studied the heat effects on printed parts in long operation.</p>
         <p>Use TPU (thermoplastic polyurethane, a rubbery filament) where a part should flex or grip. The SO-101's optional compliant gripper and XLeRobot's soft fingers both use TPU 95A, and Asimov 1's printed shoes use TPU 95A as well. Dry nylon and TPU before printing. Bambu's datasheets give 80 °C for 8 to 12 hours for PAHT-CF and 70 °C for 8 hours for TPU 95A HF.</p>
 
         <h2 id="printing">Printing functional parts on a P2S</h2>
@@ -289,7 +290,7 @@
         <p>Printed gearboxes are an advanced step. Their teeth wear, some designs call for grease and others run dry, and a lubricant can attack some plastics, so follow each design's own notes. Read its documentation before you print one, and check its licence.</p>
         <div class="u-scroll-x">
           <table class="u-table-wide">
-            <caption>Printed actuators, read December 25, 2026</caption>
+            <caption>Printed actuators, read January 1, 2027</caption>
             <thead><tr><th class="u-th" scope="col">Design</th><th class="u-th" scope="col">Licence</th><th class="u-th" scope="col">Transmission</th><th class="u-th" scope="col">Printed in</th></tr></thead>
             <tbody>
               <tr><td class="u-cell"><a href="https://berkeley-humanoid-lite.gitbook.io/docs" rel="noopener">Berkeley Humanoid Lite actuators</a></td><td class="u-cell">CC BY-SA 4.0 assets</td><td class="u-cell">Cycloidal, brushless motor</td><td class="u-cell">PLA</td></tr>
@@ -323,12 +324,12 @@
         </figure>
         <div class="u-scroll-x">
           <table class="u-table-wide">
-            <caption>CAD exporters, read December 25, 2026</caption>
+            <caption>CAD exporters, read January 1, 2027</caption>
             <thead><tr><th class="u-th" scope="col">Tool</th><th class="u-th" scope="col">CAD</th><th class="u-th" scope="col">Outputs</th><th class="u-th" scope="col">Licence</th></tr></thead>
             <tbody>
-              <tr><td class="u-cell"><a href="https://github.com/Rhoban/onshape-to-robot" rel="noopener">onshape-to-robot</a> 1.11.0</td><td class="u-cell">Onshape</td><td class="u-cell">URDF, SDF, MuJoCo</td><td class="u-cell">MIT</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/Rhoban/onshape-to-robot" rel="noopener">onshape-to-robot</a> 1.11.1</td><td class="u-cell">Onshape</td><td class="u-cell">URDF, SDF, MuJoCo</td><td class="u-cell">MIT</td></tr>
               <tr><td class="u-cell"><a href="https://github.com/galou/freecad.cross" rel="noopener">CROSS</a></td><td class="u-cell">FreeCAD</td><td class="u-cell">URDF, xacro</td><td class="u-cell">LGPL-2.1</td></tr>
-              <tr><td class="u-cell"><a href="https://github.com/drfenixion/freecad.robotcad" rel="noopener">RobotCAD</a> 12.11.2</td><td class="u-cell">FreeCAD</td><td class="u-cell">URDF, xacro, ROS 2 launch</td><td class="u-cell">LGPL-2.1</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/drfenixion/freecad.robotcad" rel="noopener">RobotCAD</a> 12.12.0</td><td class="u-cell">FreeCAD</td><td class="u-cell">URDF, xacro, ROS 2 launch</td><td class="u-cell">LGPL-2.1</td></tr>
               <tr><td class="u-cell"><a href="https://github.com/syuntoku14/fusion2urdf" rel="noopener">fusion2urdf</a></td><td class="u-cell">Fusion</td><td class="u-cell">URDF package</td><td class="u-cell">MIT</td></tr>
               <tr><td class="u-cell"><a href="https://github.com/ros/solidworks_urdf_exporter" rel="noopener">SW2URDF</a> 1.6.1</td><td class="u-cell">SolidWorks</td><td class="u-cell">URDF</td><td class="u-cell">MIT</td></tr>
               <tr><td class="u-cell"><a href="https://github.com/dfki-ric/phobos" rel="noopener">Phobos</a> 2.0.2</td><td class="u-cell">Blender</td><td class="u-cell">URDF, SDF, SMURF</td><td class="u-cell">BSD-3-Clause</td></tr>
@@ -379,49 +380,49 @@
           <table class="u-table-wide">
             <thead><tr><th class="u-th" scope="col">Item</th><th class="u-th" scope="col">Value</th><th class="u-th" scope="col">Source</th><th class="u-th" scope="col">Checked</th></tr></thead>
             <tbody>
-              <tr><td class="u-cell">SO-101 print material</td><td class="u-cell">PLA+, 15% infill</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">SO-ARM100 gauges</td><td class="u-cell">Servo and Lego gauges</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/STL/Gauges" rel="noopener">SO-ARM100 gauges</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">STS3215 7.4 V stall torque</td><td class="u-cell">16.5 kg·cm at 6 V</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">STS3215 operating range</td><td class="u-cell">Up to 60 °C</td><td class="u-cell"><a href="https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf" rel="noopener">Feetech datasheet (translated)</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">STS3215 7.4 V rated torque</td><td class="u-cell">4 kg·cm at 6 V</td><td class="u-cell"><a href="https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf" rel="noopener">Feetech datasheet (translated)</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">SO-101 compliant gripper</td><td class="u-cell">TPU 95A</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/Optional/Compliant_Gripper" rel="noopener">SO-ARM100</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">LeKiwi print time</td><td class="u-cell">About 34 hours</td><td class="u-cell"><a href="https://github.com/SIGRobotics-UIUC/LeKiwi/blob/main/3DPrinting.md" rel="noopener">LeKiwi</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">LeKiwi parts</td><td class="u-cell">$482 and $499</td><td class="u-cell"><a href="https://github.com/SIGRobotics-UIUC/LeKiwi/blob/main/BOM.md" rel="noopener">LeKiwi BOM</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">XLeRobot parts</td><td class="u-cell">About $660</td><td class="u-cell"><a href="https://github.com/Vector-Wangel/XLeRobot" rel="noopener">XLeRobot</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">SO-101 parts, pair</td><td class="u-cell">$229.88</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Berkeley Humanoid Lite</td><td class="u-cell">Under $5,000</td><td class="u-cell"><a href="https://github.com/HybridRobotics/berkeley-humanoid-lite" rel="noopener">berkeley-humanoid-lite</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Berkeley Humanoid Lite assets</td><td class="u-cell">CC BY-SA 4.0</td><td class="u-cell"><a href="https://github.com/HybridRobotics/berkeley-humanoid-lite#license" rel="noopener">berkeley-humanoid-lite</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">ToddlerBot design licence</td><td class="u-cell">CC BY-NC-SA</td><td class="u-cell"><a href="https://github.com/hshi74/toddlerbot#license" rel="noopener">toddlerbot</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">LeRobot Humanoid parts</td><td class="u-cell">$2,635.84</td><td class="u-cell"><a href="https://github.com/huggingface/lerobot-humanoid-hardware" rel="noopener">lerobot-humanoid-hardware</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">LeRobot Humanoid licence</td><td class="u-cell">Apache-2.0</td><td class="u-cell"><a href="https://github.com/huggingface/lerobot-humanoid-hardware" rel="noopener">lerobot-humanoid-hardware</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">OpenArm, bimanual</td><td class="u-cell">$6,500</td><td class="u-cell"><a href="https://github.com/enactic/openarm" rel="noopener">openarm</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">OpenArm hardware licence</td><td class="u-cell">CERN-OHL-S-2.0</td><td class="u-cell"><a href="https://github.com/enactic/openarm_hardware" rel="noopener">openarm_hardware</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Asimov 1 kit</td><td class="u-cell">$20,000</td><td class="u-cell"><a href="https://github.com/asimovinc/asimov-1" rel="noopener">asimov-1</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Reachy Mini kits</td><td class="u-cell">$399 and $499</td><td class="u-cell"><a href="https://www.pollen-robotics.com/reachy-mini/" rel="noopener">Pollen Robotics</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Bambu Lab P2S nozzle</td><td class="u-cell">Hardened steel, 0.4 mm</td><td class="u-cell"><a href="https://store.bblcdn.com/s7/default/2d1a01cd2dca425eb071ccc28c26c9fa/spec.pdf" rel="noopener">P2S spec sheet</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Bambu Lab P2S volume</td><td class="u-cell">256 mm cube</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/p2s" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">PLA Basic HDT</td><td class="u-cell">57 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">PETG Basic HDT</td><td class="u-cell">71 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/s7/default/696ec1d873084d049c735f3defc4610c/Bambu_PETG_Basic_Technical_Data_Sheet.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">PETG-CF HDT</td><td class="u-cell">74 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/626e4f424bf345ae965ad0ddfcaf2459.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">ABS HDT</td><td class="u-cell">87 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/s7/default/23b4cf2b83d5470bb96d19970b5f3ae8/Bambu_ABS_Technical_Data_Sheet_V3.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">ASA HDT</td><td class="u-cell">100 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/ad7b08230c164e72856cffbe06bb7dc9.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">PAHT-CF HDT</td><td class="u-cell">194 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/7166b20bc68f4c87b32c972b856eeb4b.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">TPU 95A HF tensile</td><td class="u-cell">27 / 22 MPa</td><td class="u-cell"><a href="https://store.bblcdn.com/58df32731eab4c90a7dac9b12e13ba88.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Bambu PLA heat note</td><td class="u-cell">Not above about 50 °C</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/general/filament-guide-material-table" rel="noopener">Bambu Lab wiki</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Heat-set insert iron</td><td class="u-cell">10 to 15 °C over print temp</td><td class="u-cell"><a href="https://www.ruthex.de/en/products/ruthex-m2-m3-m4-m5-gewindeeinsatze-sortimentskasten-lotspitzen-set-70-100-50-50-stuck-gewindebuchsen-aus-messing" rel="noopener">ruthex</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">PLA Basic bending modulus</td><td class="u-cell">2,750 MPa</td><td class="u-cell"><a href="https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Prusa insert iron</td><td class="u-cell">10 to 20 °C over print temp</td><td class="u-cell"><a href="https://www.prusa3d.com/en/product/heat-set-inserts-m3-standard-100-pcs/" rel="noopener">Prusa</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">ODRI actuator reduction</td><td class="u-cell">9:1</td><td class="u-cell"><a href="https://github.com/open-dynamic-robot-initiative/open_robot_actuator_hardware" rel="noopener">ODRI</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">LEAP Hand LICENSE file</td><td class="u-cell">CC BY-NC 4.0</td><td class="u-cell"><a href="https://github.com/leap-hand/LEAP_Hand_API" rel="noopener">LEAP_Hand_API</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">CRAFT Hand print files</td><td class="u-cell">MIT</td><td class="u-cell"><a href="https://github.com/craft-hand/CRAFT-hand-3d-print-files" rel="noopener">CRAFT-hand-3d-print-files</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">CRAFT Hand cost</td><td class="u-cell">Under $600</td><td class="u-cell"><a href="https://arxiv.org/abs/2603.12120" rel="noopener">arXiv 2603.12120</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Amazing Hand design licence</td><td class="u-cell">CC BY 4.0</td><td class="u-cell"><a href="https://github.com/pollen-robotics/AmazingHand" rel="noopener">AmazingHand</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Amazing Hand cost</td><td class="u-cell">Under €200</td><td class="u-cell"><a href="https://github.com/pollen-robotics/AmazingHand" rel="noopener">AmazingHand</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">onshape-to-robot</td><td class="u-cell">1.11.0</td><td class="u-cell"><a href="https://pypi.org/project/onshape-to-robot/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">RobotCAD</td><td class="u-cell">12.11.2</td><td class="u-cell"><a href="https://github.com/drfenixion/freecad.robotcad/releases" rel="noopener">Releases</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Phobos</td><td class="u-cell">2.0.2</td><td class="u-cell"><a href="https://github.com/dfki-ric/phobos/releases" rel="noopener">Releases</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">SolidWorks URDF exporter</td><td class="u-cell">1.6.1</td><td class="u-cell"><a href="https://github.com/ros/solidworks_urdf_exporter/releases" rel="noopener">Releases</a></td><td class="u-cell">2026-12-25</td></tr>
-              <tr><td class="u-cell">Onshape free plan</td><td class="u-cell">Public documents only</td><td class="u-cell"><a href="https://www.onshape.com/en/pricing" rel="noopener">Onshape pricing</a></td><td class="u-cell">2026-12-25</td></tr>
+              <tr><td class="u-cell">SO-101 print material</td><td class="u-cell">PLA+, 15% infill</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">SO-ARM100 gauges</td><td class="u-cell">Servo and Lego gauges</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/STL/Gauges" rel="noopener">SO-ARM100 gauges</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">STS3215 7.4 V stall torque</td><td class="u-cell">16.5 kg·cm at 6 V</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">STS3215 operating range</td><td class="u-cell">Up to 60 °C</td><td class="u-cell"><a href="https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf" rel="noopener">Feetech datasheet (translated)</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">STS3215 7.4 V rated torque</td><td class="u-cell">4 kg·cm at 6 V</td><td class="u-cell"><a href="https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf" rel="noopener">Feetech datasheet (translated)</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">SO-101 compliant gripper</td><td class="u-cell">TPU 95A</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/Optional/Compliant_Gripper" rel="noopener">SO-ARM100</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">LeKiwi print time</td><td class="u-cell">About 34 hours</td><td class="u-cell"><a href="https://github.com/SIGRobotics-UIUC/LeKiwi/blob/main/3DPrinting.md" rel="noopener">LeKiwi</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">LeKiwi parts</td><td class="u-cell">$482 and $499</td><td class="u-cell"><a href="https://github.com/SIGRobotics-UIUC/LeKiwi/blob/main/BOM.md" rel="noopener">LeKiwi BOM</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">XLeRobot parts</td><td class="u-cell">About $660</td><td class="u-cell"><a href="https://github.com/Vector-Wangel/XLeRobot" rel="noopener">XLeRobot</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">SO-101 parts, pair</td><td class="u-cell">$229.88</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Berkeley Humanoid Lite</td><td class="u-cell">Under $5,000</td><td class="u-cell"><a href="https://github.com/HybridRobotics/berkeley-humanoid-lite" rel="noopener">berkeley-humanoid-lite</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Berkeley Humanoid Lite assets</td><td class="u-cell">CC BY-SA 4.0</td><td class="u-cell"><a href="https://github.com/HybridRobotics/berkeley-humanoid-lite#license" rel="noopener">berkeley-humanoid-lite</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">ToddlerBot design licence</td><td class="u-cell">CC BY-NC-SA</td><td class="u-cell"><a href="https://github.com/hshi74/toddlerbot#license" rel="noopener">toddlerbot</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">LeRobot Humanoid parts</td><td class="u-cell">$2,635.84</td><td class="u-cell"><a href="https://github.com/huggingface/lerobot-humanoid-hardware" rel="noopener">lerobot-humanoid-hardware</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">LeRobot Humanoid licence</td><td class="u-cell">Apache-2.0</td><td class="u-cell"><a href="https://github.com/huggingface/lerobot-humanoid-hardware" rel="noopener">lerobot-humanoid-hardware</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">OpenArm, bimanual</td><td class="u-cell">$6,500</td><td class="u-cell"><a href="https://github.com/enactic/openarm" rel="noopener">openarm</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">OpenArm hardware licence</td><td class="u-cell">CERN-OHL-S-2.0</td><td class="u-cell"><a href="https://github.com/enactic/openarm_hardware" rel="noopener">openarm_hardware</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Asimov 1 kit</td><td class="u-cell">$20,000</td><td class="u-cell"><a href="https://github.com/asimovinc/asimov-1" rel="noopener">asimov-1</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Reachy Mini kits</td><td class="u-cell">$399 and $499</td><td class="u-cell"><a href="https://www.pollen-robotics.com/reachy-mini/" rel="noopener">Pollen Robotics</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Bambu Lab P2S nozzle</td><td class="u-cell">Hardened steel, 0.4 mm</td><td class="u-cell"><a href="https://store.bblcdn.com/s7/default/2d1a01cd2dca425eb071ccc28c26c9fa/spec.pdf" rel="noopener">P2S spec sheet</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Bambu Lab P2S volume</td><td class="u-cell">256 mm cube</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/p2s" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">PLA Basic HDT</td><td class="u-cell">57 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">PETG Basic HDT</td><td class="u-cell">71 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/s7/default/696ec1d873084d049c735f3defc4610c/Bambu_PETG_Basic_Technical_Data_Sheet.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">PETG-CF HDT</td><td class="u-cell">74 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/626e4f424bf345ae965ad0ddfcaf2459.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">ABS HDT</td><td class="u-cell">87 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/s7/default/23b4cf2b83d5470bb96d19970b5f3ae8/Bambu_ABS_Technical_Data_Sheet_V3.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">ASA HDT</td><td class="u-cell">100 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/ad7b08230c164e72856cffbe06bb7dc9.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">PAHT-CF HDT</td><td class="u-cell">194 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/7166b20bc68f4c87b32c972b856eeb4b.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">TPU 95A HF tensile</td><td class="u-cell">27 / 22 MPa</td><td class="u-cell"><a href="https://store.bblcdn.com/58df32731eab4c90a7dac9b12e13ba88.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Bambu PLA heat note</td><td class="u-cell">Not above about 50 °C</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/general/filament-guide-material-table" rel="noopener">Bambu Lab wiki</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Heat-set insert iron</td><td class="u-cell">10 to 15 °C over print temp</td><td class="u-cell"><a href="https://www.ruthex.de/en/products/ruthex-m2-m3-m4-m5-gewindeeinsatze-sortimentskasten-lotspitzen-set-70-100-50-50-stuck-gewindebuchsen-aus-messing" rel="noopener">ruthex</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">PLA Basic bending modulus</td><td class="u-cell">2,750 MPa</td><td class="u-cell"><a href="https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Prusa insert iron</td><td class="u-cell">10 to 20 °C over print temp</td><td class="u-cell"><a href="https://www.prusa3d.com/en/product/heat-set-inserts-m3-standard-100-pcs/" rel="noopener">Prusa</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">ODRI actuator reduction</td><td class="u-cell">9:1</td><td class="u-cell"><a href="https://github.com/open-dynamic-robot-initiative/open_robot_actuator_hardware" rel="noopener">ODRI</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">LEAP Hand LICENSE file</td><td class="u-cell">CC BY-NC 4.0</td><td class="u-cell"><a href="https://github.com/leap-hand/LEAP_Hand_API" rel="noopener">LEAP_Hand_API</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">CRAFT Hand print files</td><td class="u-cell">MIT</td><td class="u-cell"><a href="https://github.com/craft-hand/CRAFT-hand-3d-print-files" rel="noopener">CRAFT-hand-3d-print-files</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">CRAFT Hand cost</td><td class="u-cell">Under $600</td><td class="u-cell"><a href="https://arxiv.org/abs/2603.12120" rel="noopener">arXiv 2603.12120</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Amazing Hand design licence</td><td class="u-cell">CC BY 4.0</td><td class="u-cell"><a href="https://github.com/pollen-robotics/AmazingHand" rel="noopener">AmazingHand</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Amazing Hand cost</td><td class="u-cell">Under €200</td><td class="u-cell"><a href="https://github.com/pollen-robotics/AmazingHand" rel="noopener">AmazingHand</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">onshape-to-robot</td><td class="u-cell">1.11.1</td><td class="u-cell"><a href="https://pypi.org/project/onshape-to-robot/" rel="noopener">PyPI</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">RobotCAD</td><td class="u-cell">12.12.0</td><td class="u-cell"><a href="https://github.com/drfenixion/freecad.robotcad/releases" rel="noopener">Releases</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Phobos</td><td class="u-cell">2.0.2</td><td class="u-cell"><a href="https://github.com/dfki-ric/phobos/releases" rel="noopener">Releases</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">SolidWorks URDF exporter</td><td class="u-cell">1.6.1</td><td class="u-cell"><a href="https://github.com/ros/solidworks_urdf_exporter/releases" rel="noopener">Releases</a></td><td class="u-cell">2027-01-01</td></tr>
+              <tr><td class="u-cell">Onshape free plan</td><td class="u-cell">Public documents only</td><td class="u-cell"><a href="https://www.onshape.com/en/pricing" rel="noopener">Onshape pricing</a></td><td class="u-cell">2027-01-01</td></tr>
             </tbody>
           </table>
         </div>
