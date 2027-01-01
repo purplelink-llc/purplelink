@@ -1,7 +1,7 @@
 # porchlight: store runbook
 
 "porchlight" is the slug and code name. The product name is **Porchlight Security** ("for macOS" may stand beside it, never inside it: Apple trademark rules).
-The sale is **held back**: pages and guides built, not listed anywhere, checkout closed.
+**On sale** since January 2, 2027: pages and guides listed, checkout open.
 
 A macOS 26+ app that helps people spot scams. Free 7 days with no payment details, then $49 for one year for every Mac in
 a household. One payment; it does not renew by itself. When the year ends, plus 14 days, the warning before you send and
@@ -21,7 +21,7 @@ no other hedging on public pages; the scores stay in the app's own docs.
 | Download, updates, success page data | `netlify/functions/porchlight-download.mjs` |
 | Checkout entry | `netlify/functions/checkout.mjs`, `porchlight` |
 | Delivery email | `netlify/functions/stripe-webhook.mjs`, `emailPorchlightPurchase` |
-| Pages (all noindex) | `site/porchlight/`, `/buy/`, `/success/` |
+| Pages (`/buy/` and `/success/` stay noindex) | `site/porchlight/`, `/buy/`, `/success/` |
 | Every release-day page edit | `scripts/porchlight_launch.py` |
 
 Stays out of the Mac Suite and bundles (Ben, 2026-12-30). Also not in add-ons, buyer codes, friend discount, referral links, student discount or upsells.
@@ -48,7 +48,7 @@ it can be replaced after a leak: records, `/recover/` and stacked years keep wor
 with the new seed (the app must hold the new public key). A buyer who adds a year with a different email address gets a
 separate record; to join them, move the order key by hand.
 
-## Pages and guides (all hidden until the launch script runs)
+## Pages and guides
 
 - `/porchlight/`, `/porchlight/buy/`, `/porchlight/success/`. Help has a stable address: `/porchlight/#help`.
 - `/guides/i-think-i-was-scammed/`, `/guides/porchlight-getting-started/`, `/guides/porchlight-allow-the-warning/`,

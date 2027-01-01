@@ -4,10 +4,8 @@ import xml.etree.ElementTree as ET
 from common import SITE, ORIGIN, read_site, has_noindex, sitemap_locs, sitemap_paths
 
 HIDDEN = ["/binnacle/", "/binnacle/terms/", "/garden/", "/nuzzlewick/", "/nuzzlewick/privacy/",
-          # porchlight: held back until the sale opens (scripts/porchlight_launch.py takes the public ones off this list)
-          "/porchlight/", "/porchlight/buy/", "/porchlight/success/",
-          "/guides/i-think-i-was-scammed/", "/guides/porchlight-getting-started/",
-          "/guides/porchlight-allow-the-warning/", "/guides/porchlight-advanced-tools/"]
+          # porchlight: the buy and key pages stay out of search
+          "/porchlight/buy/", "/porchlight/success/"]
 
 
 class HiddenPages(unittest.TestCase):
