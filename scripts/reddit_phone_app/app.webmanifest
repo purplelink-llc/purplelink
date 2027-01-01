@@ -1,0 +1,5 @@
+{
+  "name": "Reddit replies", "short_name": "Reddit", "id": "/", "start_url": "/", "scope": "/", "display": "standalone",
+  "background_color": "#131017", "theme_color": "#131017",
+  "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]
+}

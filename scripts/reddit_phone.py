@@ -29,7 +29,6 @@ import argparse
 import base64
 import datetime as dt
 import hashlib
-import html
 import json
 import os
 import plistlib
@@ -49,7 +48,7 @@ TOPIC_FILE = Path(os.environ.get("REDDIT_PHONE_TOPIC") or Path.home() / ".config
 NTFY = os.environ.get("REDDIT_PHONE_NTFY") or "https://ntfy.sh"
 CHANGELOG = Path.home() / ".purplelink/insights/changelog/log_change.py"
 SHORTCUT = "Reddit Body.shortcut"
-ICON = Path(__file__).with_name("reddit_phone_icon.png")
+APP = Path(__file__).with_name("reddit_phone_app")
 PUSH_HOSTS = (".push.apple.com",)  # the only place a push may be sent; the address comes from a web request
 PUSH_SUBJECT = "mailto:push@example.com"  # the standard wants a contact; no real one is given away
 REPLY_DAYS = 3  # a reply to an older thread is not worth posting; it leaves the list
@@ -426,174 +425,24 @@ def cmd_shortcut(a) -> None:
     print(f"signed: {HOME / SHORTCUT}")
 
 
-# ---- pages
+# ---- the app (scripts/reddit_phone_app)
 
-CSS = """
-:root{color-scheme:dark}*{box-sizing:border-box}
-body{margin:0 auto;max-width:640px;padding:20px 16px 48px;background:#121214;color:#ececf0;
-font:17px/1.5 -apple-system,system-ui,sans-serif}
-a{color:#a9b8ff}h1{font-size:22px;line-height:1.3;margin:4px 0 12px}h2{font-size:17px;margin:28px 0 8px}
-.dim{color:#a6a6b0;font-size:15px}
-.btn{display:block;width:100%;min-height:52px;margin:10px 0;padding:13px 16px;border:1px solid #45454f;border-radius:12px;
-background:#232329;color:#ececf0;font:600 17px/1.4 -apple-system,system-ui,sans-serif;text-align:center;text-decoration:none}
-.best{color:#ffd166}
-.main{background:#4458d8;border-color:#4458d8;color:#fff}.btn:disabled{opacity:.6}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1b1b20;border-radius:12px;padding:14px;
-font:15px/1.5 -apple-system,system-ui,sans-serif}
-input{width:100%;min-height:48px;padding:10px 12px;border:1px solid #45454f;border-radius:12px;background:#1b1b20;
-color:#ececf0;font-size:16px}
-video{width:100%;border-radius:12px;background:#000}ul{list-style:none;padding:0}li a{text-align:left}
-[hidden]{display:none}
-:focus-visible{outline:3px solid #a9b8ff;outline-offset:2px}
-"""
-
-JS = """
-const say=(b,t)=>{b.dataset.was??=b.textContent;b.textContent=t;setTimeout(()=>{b.textContent=b.dataset.was},2500)};
-// The copy starts inside the tap, before the new tab opens, so iPhone Safari allows it.
-document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{
-  const t=document.getElementById(b.dataset.copy).textContent;
-  navigator.clipboard.writeText(t).then(()=>say(b,'Copied'),()=>say(b,'Copy failed: hold the text below'));
-}));
-// The video is fetched while the page is read, so one tap copies the title and opens the share sheet with the file.
-const v=document.getElementById('share');
-if(v){let file=null;
-  const load=async()=>{v.disabled=true;v.textContent='Getting the video';
-    try{const r=await fetch(v.dataset.url);if(!r.ok)throw 0;
-      file=new File([await r.blob()],'video.mp4',{type:'video/mp4'});v.textContent='Copy title and share the video'}
-    catch{file=null;v.textContent='Try the video again'}
-    v.disabled=false};
-  v.addEventListener('click',()=>{
-    if(!file)return load();
-    navigator.clipboard.writeText(document.getElementById('title').textContent).catch(()=>{});
-    if(navigator.canShare?.({files:[file]}))return void navigator.share({files:[file]}).catch(()=>{});
-    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='video.mp4';a.click()});
-  load();
-}
-// The app part: a worker for notifications, the number on the icon, and a fresh list on every return.
-const list=document.getElementById('push');
-if(list){
-  const on=document.getElementById('on'),note=document.getElementById('note'),test=document.getElementById('test');
-  navigator.setAppBadge?.(+list.dataset.waiting).catch(()=>{});
-  let hid=false;
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=true;else if(hid)location.reload()});
-  const key=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-  const send=async s=>{const j=s.toJSON();const r=await fetch('/push',{method:'POST',body:new URLSearchParams(
-    {endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth})});if(!r.ok)throw 0};
-  const done=()=>{on.hidden=true;test.hidden=false;note.textContent='Notifications are on.'};
-  (async()=>{
-    if(!('serviceWorker' in navigator))return;
-    const reg=await navigator.serviceWorker.register('/sw.js');
-    if(!('pushManager' in reg)){note.textContent='To get notifications: tap Share, then Add to Home Screen, and open Reddit from there.';return}
-    const old=await reg.pushManager.getSubscription();
-    if(old&&Notification.permission==='granted'){await send(old);return done()}
-    if(Notification.permission==='denied'){note.textContent='Notifications are blocked. Turn them on in Settings, Notifications, Reddit.';return}
-    on.hidden=false;
-    on.addEventListener('click',async()=>{on.disabled=true;
-      try{if(await Notification.requestPermission()!=='granted')throw 0;
-        const ready=await navigator.serviceWorker.ready;
-        await send(await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key(list.dataset.key)}));done()}
-      catch{note.textContent='That did not work. Close the app, open it and try again.'}
-      on.disabled=false});
-  })().catch(()=>{note.textContent='Notifications could not be checked. Pull the app closed and open it again.'});
-  test.addEventListener('click',async()=>{const r=await fetch('/push/test',{method:'POST'}).catch(()=>null);
-    say(test,r?.ok?'Sent':'It did not go out')});
-}
-"""
-
-# Older iPhones hand the push to this worker; newer ones show it themselves.
-WORKER = """
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('push',e=>{const d=e.data.json(),n=d.notification;
-  e.waitUntil(Promise.all([self.registration.showNotification(n.title,{body:n.body,data:n.navigate}),
-    self.navigator.setAppBadge?.(d.app_badge)]))});
-self.addEventListener('notificationclick',e=>{e.notification.close();const url=e.notification.data;
-  e.waitUntil(self.clients.matchAll({type:'window'}).then(async([c])=>{
-    if(c)try{await c.navigate(url);return await c.focus()}catch{}
-    return self.clients.openWindow(url)}))});
-"""
-MANIFEST = json.dumps({"name": "Reddit replies", "short_name": "Reddit", "id": "/", "start_url": "/", "scope": "/",
-                       "display": "standalone", "background_color": "#121214", "theme_color": "#121214",
-                       "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]})
+FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/app.css": ("app.css", "text/css; charset=utf-8"),
+         "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
+         "/icon.png": ("icon.png", "image/png"), "/app.webmanifest": ("app.webmanifest", "application/manifest+json")}
+CSP = ("default-src 'none'; style-src 'self'; script-src 'self'; media-src 'self'; connect-src 'self'; img-src 'self'; "
+       "manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
 
 
-def pin(text: str) -> str:
-    return "'sha256-" + base64.b64encode(hashlib.sha256(text.encode()).digest()).decode() + "'"
-
-
-# The page's own style and script are allowed by hash, so injected ones would not run.
-CSP = (f"default-src 'none'; style-src {pin(CSS)}; script-src {pin(JS)}; media-src 'self'; connect-src 'self'; "
-       "img-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
-
-
-def esc(s) -> str:
-    return html.escape(str(s), quote=True)
-
-
-def shell(title: str, body: str) -> str:
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{esc(title)}</title>'
-            '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
-            '<link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon.png">'
-            '<link rel="icon" href="/icon.png"><meta name="theme-color" content="#121214">'
-            '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Reddit">'
-            f'<style>{CSS}</style></head><body><main>{body}</main><script>{JS}</script></body></html>')
-
-
-def list_page() -> str:
-    live = [i for i in items() if waiting(i)]
-    out = "<h1>Reddit, waiting for you</h1>"
-    for kind, name in (("post", "Posts, one a day"), ("reply", "Replies")):
-        rows = [i for i in live if i["kind"] == kind]
-        rows = rows if kind == "post" else sorted(rows[::-1], key=best_today, reverse=True)  # the pick, then newest
-        if rows:
-            out += f"<h2>{name}</h2><ul>" + "".join(
-                f'<li><a class="btn" href="/i/{esc(i["id"])}">'
-                + ('<strong class="best">Best one today</strong><br>' if best_today(i) else "") +
-                f'<span class="dim">r/{esc(i["sub"])}</span><br>'
-                f'{esc(i["title"])}</a></li>' for i in rows) + "</ul>"
-    if not live:
-        out += "<p>Nothing is waiting.</p>"
-    return shell("Reddit", out + (
-        f'<section id="push" data-waiting="{len(live)}" data-key="{b64(key_pair(push_state()["key"])[1])}">'
-        '<button class="btn main" id="on" hidden>Turn on notifications</button><p class="dim" id="note" role="status"></p>'
-        '<button class="btn" id="test" hidden>Send a test notification</button></section>'))
-
-
-def item_page(it: dict) -> str:
-    e, post = {k: esc(v) for k, v in it.items()}, it["kind"] == "post"
-    out = f'<p class="dim"><a href="/">All</a> · r/{e["sub"]} · {"post" if post else "reply"}</p><h1>{e["title"]}</h1>'
-    if it["state"] != "waiting":
-        out += f'<p>Marked {e["state"]}.</p>'
-    if post:
-        if it.get("flair"):
-            out += f'<p>Flair: <strong>{e["flair"]}</strong></p>'
-        if it.get("note"):
-            out += f'<p class="dim">{e["note"]}</p>'
-        out += '<h2>1. Open Reddit with the title copied</h2>'
-        if it.get("video"):
-            out += (f'<video controls playsinline preload="metadata" src="/v/{e["id"]}"></video>'
-                    f'<button class="btn main" id="share" data-url="/v/{e["id"]}">Getting the video</button>'
-                    '<p class="dim">Pick Reddit in the list. If Reddit is missing or drops the video, pick Save Video, '
-                    'then use the next button.</p>')
-        out += (f'<a class="btn" data-copy="title" href="{e["url"]}" target="_blank" rel="noreferrer">'
-                'Copy title and open Reddit</a>'
-                f'<h2>2. In Reddit</h2><p>Pick r/{e["sub"]}' + (f' and the flair {e["flair"]}' if it.get("flair") else "") +
-                '. Paste the title. Run the Reddit Body shortcut, paste the body, read it over and post.</p>'
-                '<button class="btn" data-copy="body">Copy body here instead</button>')
-        if (HOME / SHORTCUT).is_file():
-            out += '<p class="dim"><a href="/shortcut">Add the Reddit Body shortcut</a> (once)</p>'
-        out += f'<h2>The text</h2><pre id="title">{e["title"]}</pre>'
-    else:
-        out += (f'<p class="dim">{e["note"]}</p>'
-                f'<a class="btn main" data-copy="body" href="{e["url"]}" target="_blank" rel="noreferrer">'
-                'Copy reply and open the thread</a>'
-                f'<a class="btn" href="{esc(reply_shortcut(it))}">Do both with the Reddit Reply shortcut</a>')
-    out += (f'<pre id="body">{e["body"]}</pre><h2>After posting</h2><form method="post" action="/i/{e["id"]}">'
-            '<label for="u" class="dim">Link to it, if you have it handy (optional)</label>'
-            f'<input id="u" name="url" inputmode="url" autocomplete="off" value="{esc(it.get("posted_url", ""))}">'
-            '<button class="btn" name="state" value="posted">I posted it</button>'
-            '<button class="btn" name="state" value="skipped">Skip this one</button></form>')
-    return shell(f'r/{it["sub"]}', out)
+def app_data() -> dict:
+    """What the phone shows: everything waiting, and what was answered today so it can still be corrected."""
+    today = now().date().isoformat()
+    rows = [i for i in items() if waiting(i) or i.get("closed", "")[:10] == today and i["state"] != "waiting"]
+    return {"today": today, "key": b64(key_pair(push_state()["key"])[1]), "items": [{
+        **{k: i.get(k, "") for k in ("id", "kind", "sub", "product", "title", "url", "body", "original", "flair", "state", "added")},
+        "note": i.get("note", "").removeprefix(BEST).lstrip(" .:,"), "best": best_today(i), "video": bool(i.get("video")),
+        "link": i.get("posted_url", ""), "shortcut": reply_shortcut(i) if i["kind"] == "reply" else "",
+    } for i in rows[::-1]]}
 
 
 # ---- server
@@ -638,23 +487,17 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return
         path = urllib.parse.urlsplit(self.path).path
-        if path == "/":
-            return self.reply(200, list_page())
-        if path == "/sw.js":
-            return self.reply(200, WORKER, "text/javascript; charset=utf-8")
-        if path == "/app.webmanifest":
-            return self.reply(200, MANIFEST, "application/manifest+json")
-        if path == "/icon.png":
-            return self.reply(200, ICON.read_bytes(), "image/png")
+        if path in FILES or path.startswith("/i/"):  # a notification opens /i/<id>; the app picks that one
+            name, ctype = FILES.get(path) or FILES["/"]
+            return self.reply(200, (APP / name).read_bytes(), ctype)
+        if path == "/data":
+            return self.reply(200, json.dumps(app_data(), ensure_ascii=False), "application/json")
         if path == "/clip":
-            it = load(self.server.current) if self.server.current else None
-            return self.reply(200 if it else 404, it["body"] if it else "Open the post on the Reddit page first, then run this again.", "text/plain; charset=utf-8")
+            it = next((i for i in items() if i["kind"] == "post" and waiting(i)), None)
+            return self.reply(200 if it else 404, it["body"] if it else "No post is waiting.", "text/plain; charset=utf-8")
         if path == "/shortcut" and (HOME / SHORTCUT).is_file():
             return self.reply(200, (HOME / SHORTCUT).read_bytes(), "application/octet-stream",
                               **{"Content-Disposition": f'attachment; filename="{SHORTCUT}"'})
-        if path.startswith("/i/") and (it := self.find("/i/")):
-            self.server.current = it["id"]  # what /clip hands to the Shortcut
-            return self.reply(200, item_page(it))
         if path.startswith("/v/") and (it := self.find("/v/")) and it.get("video") and Path(it["video"]).is_file():
             return self.video(Path(it["video"]))
         self.reply(404, "Not found", "text/plain")
@@ -677,7 +520,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return
         size = self.headers.get("Content-Length") or ""
-        if self.headers.get("Origin") != f"https://{self.server.config['host']}" or not size.isdigit() or int(size) > 4096:
+        if self.headers.get("Origin") != (self.server.config.get("origin") or f"https://{self.server.config['host']}") or not size.isdigit() or int(size) > 100_000:
             self.close_connection = True
             return self.reply(403, "Not allowed", "text/plain")
         form = urllib.parse.parse_qs(self.rfile.read(int(size)).decode("utf-8", "replace"))
@@ -692,19 +535,24 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/push/test":
             return self.reply(204 if hello() else 502)
         it = self.find("/i/") if path.startswith("/i/") else None
-        state, url = form.get("state", [""])[0], form.get("url", [""])[0].strip()
-        if not it or state not in ("posted", "skipped"):
+        text = form.get("body", [""])[0].strip().replace("\r\n", "\n")
+        if it and text:
+            it.setdefault("original", it["body"])
+            it["body"] = text
+            save(it)
+            return self.reply(204)
+        state, url = form.get("state", [""])[0], form.get("link", [""])[0].strip()
+        if not it or state not in ("posted", "skipped", "waiting"):
             return self.reply(404, "Not found", "text/plain")
         if url and not POSTED.fullmatch(url):
-            return self.reply(400, shell("Check the link", "<h1>That is not a Reddit post link</h1>"
-                                         f'<p><a href="/i/{esc(it["id"])}">Go back</a> and paste it again, or leave it empty.</p>'))
+            url = ""  # an optional extra; never a reason to lose the answer
         close(it, state, url)
-        self.reply(303, b"", Location="/")
+        self.reply(204)
 
 
 def cmd_serve(a) -> None:
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
-    srv.config, srv.current = config(), None
+    srv.config = config()
     print(f"reddit phone page on 127.0.0.1:{a.port} for {srv.config['host']}", flush=True)
     srv.serve_forever()
 
