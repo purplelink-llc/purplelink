@@ -11,6 +11,12 @@ Classes
            auto-answer is off or refused it) it is promoted to digest.
   page     outward drafts and anything else Ben approves on the page. Never pushed.
 
+Nights (attn_quiet, default 22:00-08:00): only a customer problem or a deadline that is hours away rings. Every other
+urgent event waits and joins the first digest of the morning.
+
+Where it goes: `app` (the Office on the iPhone's home screen) first, `send` (ntfy) when the app did not take it. The app's
+text stands on a lock screen, so it names the worker and the kind, never the question.
+
 state["attn"] keeps one decision per fingerprint (normalized text + role): id, role, text, cls, reason, raised_at,
 notified_at, resolved. A re-raised identical question keeps its identity and is not pushed again.
 
@@ -32,6 +38,7 @@ WINDOW_GRACE_S = 90 * 60        # a window the office slept through is skipped, 
 PROMOTE_GRACE_S = 10 * 60       # a routine ask still open this long after its auto-answer time goes to the digest
 KEEP_RESOLVED_S = 7 * 86400
 MAX_ITEMS = 400
+DEFAULT_QUIET = "22:00-08:00"
 ASK_CLASSES = ("urgent", "digest", "routine", "page")
 
 # Words that make a question a customer-facing incident, not a preference.
@@ -45,6 +52,10 @@ DEADLINE = re.compile(
     rf"|by (?:\d{{1,2}}(?::\d{{2}})? ?(?:am|pm)\b|\d{{1,2}}:\d{{2}}\b|noon|midnight|eod|end of (?:the )?day|tomorrow|{_DAY}\b)"
     rf"|before (?:\d{{4}}-\d{{2}}-\d{{2}}|{_MONTH} \d{{1,2}}\b|\d{{1,2}}/\d{{1,2}}\b|noon|midnight|tomorrow|{_DAY}\b))",
     re.I)
+
+# a deadline that cannot wait for the morning
+SOON = re.compile(r"\b(?:today|tonight|this morning|asap|within \d+ ?(?:hours?|hrs?|minutes?|mins?)"
+                  r"|(?:by|before) (?:\d{1,2}(?::\d{2})? ?(?:am|pm)\b|\d{1,2}:\d{2}\b|noon|midnight))", re.I)
 
 
 def normalize(text):
@@ -90,6 +101,50 @@ def parse_windows(spec):
     return sorted(out) or parse_windows(DEFAULT_WINDOWS)
 
 
+def is_quiet(spec, t):
+    """"22:00-08:00" -> is t inside it, local time. Empty or "off": never; anything unreadable: the default."""
+    if str(spec).strip().lower() in ("", "off", "none", "false"):
+        return False
+    m = re.fullmatch(r"\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*", str(spec))
+    if not m:
+        return is_quiet(DEFAULT_QUIET, t)
+    a, b = int(m.group(1)) * 60 + int(m.group(2)), int(m.group(3)) * 60 + int(m.group(4))
+    cur = dt.datetime.fromtimestamp(t)
+    at = cur.hour * 60 + cur.minute
+    return a <= at < b if a <= b else at >= a or at < b
+
+
+def names(rows):
+    """The workers behind these rows, once each: "Juno, Theo and Ash"."""
+    who = list(dict.fromkeys(it.get("name") or it["role"] for it in rows))
+    if len(who) > 4:
+        return f"{', '.join(who[:3])} and {len(who) - 3} others"
+    return " and ".join(x for x in (", ".join(who[:-1]), who[-1]) if x)
+
+
+SYSTEM_TITLE = {"signed-out": "The office is signed out", "out-of-usage": "The plan is used up",
+                "incident": "Work has stopped for some workers", "idle": "Nothing is running"}
+
+
+def app_title(it):
+    """What a lock screen may show about one item: who and what kind, never the words of it."""
+    name, src = it.get("name") or it["role"], it.get("src")
+    if src == "system":
+        return SYSTEM_TITLE.get(it.get("reason"), "The office needs a look")
+    return {"perm": f"{name} needs a permission", "hold": f"{name} is on hold",
+            "plan": f"{name} has a plan ready"}.get(src, f"{name} has a question")
+
+
+def app_frag(it):
+    """Where a tap on that alert lands."""
+    src = it.get("src")
+    if src == "system":
+        return "overview"
+    if src == "plan":
+        return "swarm=" + str(it.get("token") or "").partition(":")[2]
+    return f"dog={it['role']}" if src == "hold" else f"card={it['role']}"
+
+
 def latest_window(spec, t):
     """-> (key, epoch) of the newest window at or before t, local time."""
     wins = parse_windows(spec)
@@ -111,9 +166,12 @@ def one_line(role_name, text, limit=110):
 class Broker:
     """state: the dict that lives at office.state["attn"] (mutated in place; call `save` to persist it).
     cfg: callable -> the autopilot config dict. send(title, body, priority, click) -> bool. log(**fields).
-    link(frag) -> URL or None. save(): persist (called outside the broker's lock)."""
+    link(frag) -> URL or None. save(): persist (called outside the broker's lock).
+    app(title, body, frag) -> True when the phone app has it, so `send` is not needed. waiting() -> decisions open."""
 
-    def __init__(self, state, cfg, send, log, link=lambda frag: None, save=lambda: None, clock=time.time):
+    def __init__(self, state, cfg, send, log, link=lambda frag: None, save=lambda: None, clock=time.time,
+                 app=lambda title, body, frag: False, waiting=lambda: 0):
+        self.app, self.waiting = app, waiting
         self.state, self.cfg, self.send, self.log, self.link, self.save, self.clock = state, cfg, send, log, link, save, clock
         self.lock = threading.RLock()
         self.state.setdefault("items", {})
@@ -140,6 +198,31 @@ class Broker:
     def windows(self):
         return self.cfg().get("attn_windows") or DEFAULT_WINDOWS
 
+    def quiet(self):
+        spec = self.cfg().get("attn_quiet")
+        return is_quiet(DEFAULT_QUIET if spec is None else spec, self.clock())
+
+    def _waits(self, it):
+        """True when this urgent item keeps until the morning digest. Said once, it stays so for the item."""
+        if it.get("waits"):
+            return True
+        if not self.quiet() or it["reason"] == "customer" or (it["reason"] == "deadline" and SOON.search(it["text"])):
+            return False
+        it["waits"] = True
+        self.log(ev="push-quiet", role=it["role"], id=it["id"], reason=it["reason"])
+        return True
+
+    def _to_app(self, title, body, frag):
+        try:
+            return bool(self.app(title, body, frag))
+        except Exception as ex:          # the other way still works
+            self.log(ev="push-app-error", error=type(ex).__name__)
+            return False
+
+    def _left(self):
+        n = self.waiting()
+        return f"{n} decision{'s are' if n != 1 else ' is'} waiting." if n else "Tap to open the office."
+
     # --- raising ---
     def _register(self, fp, role, name, text, cls, reason, token, src):
         t = self.clock()
@@ -155,6 +238,7 @@ class Broker:
             it["last_raised"], it["token"], it["name"] = round(t, 1), token, name
             if it.get("resolved"):
                 it["resolved"], it["reopened"] = None, it.get("reopened", 0) + 1
+                it.pop("waits", None)
                 if src == "system":                 # a new episode (signed out again) is news again
                     it["notified_at"] = None
             if ASK_CLASSES.index(cls) < ASK_CLASSES.index(it["cls"]) and not it.get("notified_at"):
@@ -206,10 +290,14 @@ class Broker:
             if record:
                 if it.get("notified_at"):
                     return {"id": it["id"], "cls": it["cls"], "action": "duplicate"}
+                if self._waits(it):
+                    self.save()
+                    return {"id": it["id"], "cls": it["cls"], "action": "waits"}
                 it["notified_at"] = round(self.clock(), 1)
             link = self.link(click_frag or ("hq" if it["role"] == "office" else f"dog={it['role']}"))
         text = ap.clip(str(body), 300)
-        ok = self.send(title, text + ("\nTap to open." if link else "\nOpen the office page."), "high", link)
+        ok = self._to_app(app_title(it), self._left(), app_frag(it)) \
+            or self.send(title, text + ("\nTap to open." if link else "\nOpen the office page."), "high", link)
         self.log(ev="push", role=it["role"], ok=ok, why=why, id=it["id"])
         self.save()
         return {"id": it["id"], "cls": it["cls"], "action": "push"}
@@ -269,7 +357,8 @@ class Broker:
     # --- the digest ---
     def pending(self):
         with self.lock:
-            rows = [it for it in self.state["items"].values() if it["cls"] == "digest" and not it.get("resolved")]
+            rows = [it for it in self.state["items"].values() if not it.get("resolved")
+                    and (it["cls"] == "digest" or (it.get("waits") and not it.get("notified_at")))]
         rows.sort(key=lambda it: (0 if it.get("src") == "ask" else 1, it["raised_at"]))
         return rows
 
@@ -303,7 +392,17 @@ class Broker:
         link = self.link("inbox")
         body = f"{n} thing{'s' if n != 1 else ''} need{'s' if n == 1 else ''} you: " + "; ".join(lines) + more
         title = f"Office: {n} thing{'s' if n != 1 else ''} need{'s' if n == 1 else ''} you"
-        ok = self.send(title, body + ("\nTap to open the inbox." if link else "\nOpen the office page."), "default", link)
+        mine = [it for it in rows if it.get("src") != "system"]
+        sys1 = [it for it in rows if it.get("src") == "system"]
+        if n == 1:
+            app = (app_title(rows[0]), self._left(), app_frag(rows[0]))
+        elif mine:
+            app = (f"{len(mine)} question{'s' if len(mine) != 1 else ''} for you",
+                   " ".join([f"From {names(mine)}."] + [app_title(it) + "." for it in sys1[:1]] + [self._left()]), "inbox")
+        else:
+            app = (app_title(sys1[0]), " ".join(app_title(it) + "." for it in sys1[1:3]) or self._left(), "overview")
+        ok = self._to_app(*app) \
+            or self.send(title, body + ("\nTap to open the inbox." if link else "\nOpen the office page."), "default", link)
         with self.lock:
             if ok:
                 for it in rows:

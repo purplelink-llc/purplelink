@@ -70,6 +70,63 @@
     c.append(hd);
     return c;
   }
+  // What waits, in words: "2 questions, 1 permission, 6 ideas".
+  function waiting(nb) {
+    nb = nb || {};
+    const of = (t) => (nb.decisions || []).filter((d) => d.type === t).length;
+    if ((nb.decisions || []).length < (nb.decisions_n || 0)) return "";        // the list is cut, so the parts would not add up
+    return [[of("ask"), "question"], [nb.perms_n || 0, "permission"], [of("done"), "result"], [of("idea"), "idea"], [nb.drafts_n || 0, "draft"]]
+      .filter(([n]) => n).map(([n, w]) => plural(n, w)).join(", ");
+  }
+  function hello(hour) { return hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"; }
+  // The steps Ben does by hand, the one that holds up most first.
+  function hands(rows) { return [...(rows || [])].sort((a, b) => (b.n || 1) - (a.n || 1) || (a.t || 0) - (b.t || 0)); }
+
+  // Home on a phone, about one screen: what to decide, what only Ben can do, who is at work, what came in. The rest folds.
+  function home(ov, o, x) {
+    const nb = ov.needs_ben || {}, out = [], run = x.run;
+    const who = run.workers.map((w) => w.name);
+    const line = !who.length ? "Everyone is resting." : who.length < 3 ? `${who.join(" and ")} ${who.length === 1 ? "is" : "are"} at work.` : `${who.length} are at work.`;
+    out.push(el("header", "hm-top", el("h2", "", hello(new Date(x.now * 1000).getHours())), el("p", "", line)));
+    const face = (rid, size) => (o.face ? o.face(rid, size) : null);
+    const faced = (r, rid) => { const b = x.row(r), f = face(rid, 36); if (f) { b.classList.add("hm-faced"); b.prepend(f); } return b; };
+    const fold = (id, title, ...kids) => { const d = el("details", "hm-fold", el("summary", "", title), ...kids); d.dataset.d = id; return d; };
+    const block = (cls, title, n, ...kids) => el("section", `hm-block ${cls}`, el("h3", "", title, n ? el("span", "ov-n", String(n)) : null), ...kids);
+
+    for (const i of (ov.health || {}).incidents || []) out.push(el("p", "ov-incident", i.text));
+    const n = nb.total || 0;
+    if (n) {
+      const b = el("button", "hm-hero", el("span", "hm-say", el("strong", "", `${plural(n, "decision")} wait${n === 1 ? "s" : ""}`),
+        el("span", "hm-kinds", waiting(nb)), el("span", "hm-go", "Decide")), o.dog ? o.dog() : null);
+      b.type = "button"; b.dataset.k = "decide";
+      b.addEventListener("click", () => o.inbox && o.inbox());
+      out.push(b);
+    } else out.push(el("div", "hm-hero hm-calm", el("span", "hm-say", el("strong", "", "Nothing to decide"), el("span", "hm-kinds", "You will hear when that changes.")), o.dog ? o.dog() : null));
+    if (o.app && !o.appOn) out.push(o.app);
+
+    const hs = hands(nb.inputs);
+    if (hs.length) {
+      const first = hs[0], more = (nb.inputs_n || hs.length) - 1;
+      const li = (r) => el("li", "", faced({ ...r, note: r.n > 1 ? r.note : "" }, r.role));
+      out.push(block("hm-hands", "Needs your hands", nb.inputs_n, el("ul", "ov-list", li(first)),
+        more ? fold("hands", `${more} more`, el("ul", "ov-list", ...hs.slice(1).map(li))) : null));
+    }
+
+    const why = (ov.idle_reasons || [])[0];
+    out.push(block("hm-work", "At work", 0, run.workers.length
+      ? el("ul", "ov-list", ...run.workers.map((w) => el("li", "", faced({ id: w.id || "mgr", name: w.name, line: w.task, t: w.t, open: w.open }, w.id))))
+      : el("p", "ov-sub", why ? why.text.replace(/^[a-z]/, (c) => c.toUpperCase()) : "No tasks are running.")));
+
+    const item = (d) => { const li = x.drow(d), b = li.querySelector(".ov-row"), f = face(d.role, 36); if (f) { b.classList.add("hm-faced"); b.prepend(f); } return li; };
+    const { fresh, older } = x.dv, rest = fresh.slice(3).concat(older);
+    if (fresh.length || older.length) out.push(block("hm-in", "New since you looked", fresh.length,
+      fresh.length ? el("ul", "ov-list", ...fresh.slice(0, 3).map(item)) : el("p", "ov-sub", "Nothing new."),
+      rest.length ? fold("in", fresh.length > 3 ? `${rest.length} more` : `Earlier, ${rest.length}`, el("ul", "ov-list", ...rest.map(item))) : null));
+
+    out.push(fold("more", "Office details", x.pipe, x.health, x.plan, o.app && o.appOn ? o.app : null));
+    return out.filter(Boolean);
+  }
+
   // render(host, ov, o): o = { open(row.open), inbox(), since, now }
   function render(host, ov, o) {
     o = o || {};
@@ -187,6 +244,15 @@
     }
     plan.append(el("p", pl.gate_open ? "ov-ok" : "ov-bad", pl.gate_open ? "Self-started work may run." : pl.gate_why || "Self-started work is paused."));
 
+    if (o.phone) {
+      const keep1 = host.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+      const was = new Set([...host.querySelectorAll("details[open][data-d]")].map((d) => d.dataset.d));
+      host.replaceChildren(...home(ov, o, { dv, drow, row, run, pipe, health, plan, now }));
+      for (const d of host.querySelectorAll("details[data-d]")) if (was.has(d.dataset.d)) d.open = true;
+      const b = keep1 && [...host.querySelectorAll("[data-k]")].find((x) => x.dataset.k === keep1);
+      if (b) b.focus({ preventScroll: true });
+      return;
+    }
     const left = el("div", "ov-col ov-left", needs, dcard);
     const right = el("div", "ov-col ov-right", desks, pipe, health, plan);
     // keep the focused row across a rebuild
@@ -195,5 +261,5 @@
     if (keep) { const b = [...host.querySelectorAll(".ov-row")].find((x) => x.dataset.k === keep); if (b) b.focus({ preventScroll: true }); }
   }
 
-  root.Overview = { render, plural, word, draftsLine, ageText, delivered, headline, needCount, sections, planPct };
+  root.Overview = { render, plural, word, draftsLine, ageText, delivered, headline, needCount, sections, planPct, waiting, hello, hands };
 })(typeof window !== "undefined" ? window : globalThis);

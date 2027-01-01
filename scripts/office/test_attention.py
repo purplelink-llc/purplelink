@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_office import Base, wait  # noqa: E402,F401  (first: it points OFFICE_HOME and friends at a temp dir)
+from test_office import REAL_QUIET, Base, wait  # noqa: E402,F401  (first: it points OFFICE_HOME and friends at a temp dir)
 import attention as at  # noqa: E402
 import autopilot as ap  # noqa: E402
 import office  # noqa: E402
@@ -45,6 +45,86 @@ class Rig:
 
 def ask(rig, n, text=None, kind=None, rec=None, role="alpha"):
     return rig.b.hand(role, role.title(), text or f"Question number {n}?", ask_kind=kind, recommend=rec)
+
+
+class AppRig(Rig):
+    """The same broker with the phone app on."""
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.app, self.took = [], True
+        self.b.app = lambda title, body, frag: self.app.append((title, body, frag)) or self.took
+        self.b.waiting = lambda: 3
+
+
+class NightTests(unittest.TestCase):
+    def setUp(self):
+        off, at.DEFAULT_QUIET = at.DEFAULT_QUIET, REAL_QUIET
+        self.addCleanup(setattr, at, "DEFAULT_QUIET", off)
+
+    def test_quiet_hours(self):
+        q = at.is_quiet
+        self.assertEqual([q("22:00-08:00", at_time(h)) for h in (21, 22, 3, 7, 8, 12)], [False, True, True, True, False, False])
+        self.assertEqual([q("13:00-14:00", at_time(h)) for h in (12, 13, 14)], [False, True, False])
+        self.assertFalse(q("off", at_time(3)))
+        self.assertEqual(REAL_QUIET, "22:00-08:00")
+        self.assertTrue(q("nonsense", at_time(3)))             # unreadable: the default, not a loud night
+
+    def test_only_customers_and_close_deadlines_ring_at_night(self):
+        r = Rig(at_time(23))
+        self.assertEqual(r.b.urgent("signed-out", "office", "Office signed out", "Sign in again")["action"], "waits")
+        self.assertEqual(ask(r, 1, "Approve the plan before 2026-12-20", "ben")["action"], "waits")
+        self.assertEqual(r.sent, [])
+        ask(r, 2, "A customer was paid but undelivered, resend?", "ben", role="beta")
+        ask(r, 3, "Approve the refund text by 11:45pm", "ben", role="gamma")
+        self.assertEqual(len(r.sent), 2)
+
+    def test_what_waited_comes_once_in_the_morning(self):
+        r = Rig(at_time(23))
+        ask(r, 1, "Approve the plan before 2026-12-20", "ben")
+        r = r.restart()
+        r.t = at_time(8, 30, day=17)
+        ask(r, 1, "Approve the plan before 2026-12-20", "ben")  # raised again after the quiet hours: still one alert, at nine
+        self.assertEqual(r.sent, [])
+        r.t = at_time(9, 1, day=17)
+        r.b.tick()
+        r.b.tick()
+        self.assertEqual(len(r.sent), 1)
+        self.assertIn("Approve the plan", r.sent[0][1])
+
+
+class AppAlertTests(unittest.TestCase):
+    SECRET = "Should the Falcon refund for Pat Example go out?"
+
+    def test_the_lock_screen_never_shows_the_question(self):
+        r = AppRig(at_time(12))
+        ask(r, 1, "The Stripe webhook returns 400: " + self.SECRET, "ben")
+        ask(r, 2, self.SECRET, "ben", role="beta")
+        ask(r, 3, self.SECRET + " Or not?", "ben", role="gamma")
+        r.t = at_time(13, 1)
+        r.b.tick()
+        self.assertEqual(r.sent, [])                            # the app had both, so ntfy stays silent
+        self.assertEqual(r.app, [("Alpha has a question", "3 decisions are waiting.", "card=alpha"),
+                                 ("2 questions for you", "From Beta and Gamma. 3 decisions are waiting.", "inbox")])
+
+    def test_one_question_opens_its_card(self):
+        r = AppRig(at_time(12))
+        ask(r, 1, self.SECRET, "ben")
+        r.t = at_time(13, 1)
+        r.b.tick()
+        self.assertEqual(r.app, [("Alpha has a question", "3 decisions are waiting.", "card=alpha")])
+
+    def test_ntfy_takes_over_when_the_app_cannot(self):
+        r = AppRig(at_time(12))
+        r.took = False
+        ask(r, 1, "The Stripe webhook returns 400", "ben")
+        self.assertEqual((len(r.app), len(r.sent)), (1, 1))
+
+        def broken(*a):
+            raise OSError("no network")
+        r.b.app = broken
+        ask(r, 2, "The Stripe webhook returns 500", "ben", role="beta")
+        self.assertEqual(len(r.sent), 2)
 
 
 class ClassifyTests(unittest.TestCase):

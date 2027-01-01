@@ -56,6 +56,7 @@ import quiet as qt  # noqa: E402
 import swarm as sw  # noqa: E402
 import routing  # noqa: E402
 import hold_trial  # noqa: E402
+import webpush  # noqa: E402
 HOME = Path(os.environ.get("OFFICE_HOME", Path.home() / ".purplelink" / "office"))
 REPO = Path(os.environ.get("OFFICE_REPO", HERE.parent.parent))
 QUEUE_DIR = Path(os.environ.get("OFFICE_QUEUE_DIR", Path.home() / ".purplelink" / "queue"))
@@ -836,9 +837,10 @@ class Office:
         self.lineage_t = 0
         self.load_projects()
         self.log_path.touch(exist_ok=True)
+        self.phones = webpush.Phones(self.home / "push.json", self.log)      # the Office app on Ben's iPhone
         self.attn = {}                      # notification broker state (attention.py): decisions, windows, last digest
         self.broker = attention.Broker(self.attn, lambda: self.cfg, lambda t, b, pr="high", click=None: ap.push(t, b, priority=pr, click=click),
-                                       self.log, self.page_link, self.save)
+                                       self.log, self.page_link, self.save, app=self.app_push, waiting=self.waiting_count)
         self._load_state()
 
     # --- persistence ---
@@ -3678,6 +3680,32 @@ class Office:
         host = (self.cfg.get("tailnet") or {}).get("host")
         return f"https://{host}/#{frag}" if host else None
 
+    def waiting_count(self):
+        """Every decision open on the page: the number on the app's icon and on its Decide tab."""
+        return int((((self.snapshot().get("overview") or {}).get("needs_ben")) or {}).get("total") or 0)
+
+    def app_push(self, title, body, frag):
+        """An alert in the Office app on Ben's iPhone. True when a phone that opened the app lately has it; otherwise
+        the broker rings ntfy as well."""
+        link = self.page_link(frag)
+        if not link or not self.phones.count():
+            return False
+        return self.phones.send(title, body, link, self.waiting_count())[1]
+
+    def push_info(self):
+        """For the page: can this office send app alerts, and the key a phone subscribes with."""
+        if not webpush.ready() or not (self.cfg.get("tailnet") or {}).get("host"):
+            return {"ready": False}
+        return {"ready": True, "key": self.phones.public_key(), "phones": self.phones.count()}
+
+    def push_test(self, endpoint):
+        n = self.waiting_count()
+        sent, _ = self.phones.send("Alerts are on", f"{n} decision{'s are' if n != 1 else ' is'} waiting." if n else
+                                   "Nothing is waiting right now.", self.page_link("inbox"), n, only=str(endpoint))
+        if not sent:
+            raise ValueError("Apple did not take the alert. Close the app, open it again and try once more.")
+        return {"ok": True}
+
     def _push_hand(self, rid, name, q):
         """A worker raised its hand. The broker decides whether that is a push now (urgent), a line in the next
         digest, or nothing (a routine ask the auto-answer settles); raising never pushes by itself."""
@@ -5528,6 +5556,11 @@ FILES = {
     "/static/overview.css": (HERE / "web" / "overview.css", "text/css"),
     "/static/chats.js": (HERE / "web" / "chats.js", "text/javascript"),
     "/static/chats.css": (HERE / "web" / "chats.css", "text/css"),
+    "/static/app.js": (HERE / "web" / "app.js", "text/javascript"),
+    "/static/app.css": (HERE / "web" / "app.css", "text/css"),
+    "/sw.js": (HERE / "web" / "sw.js", "text/javascript"),
+    "/offline.html": (HERE / "web" / "offline.html", "text/html; charset=utf-8"),
+    "/static/offline.js": (HERE / "web" / "offline.js", "text/javascript"),
     "/manifest.webmanifest": (HERE / "web" / "manifest.webmanifest", "application/manifest+json"),
     "/static/icon-192.png": (HERE / "web" / "icon-192.png", "image/png"),
     "/static/icon-512.png": (HERE / "web" / "icon-512.png", "image/png"),
@@ -5701,6 +5734,8 @@ def make_handler(office, token, port):
                 out = {rid: office.backlog(rid) for rid in office.roles}
                 out.update({f"project:{pid}": office.backlog(f"project:{pid}") for pid in office.projects})
                 return self._send(200, out)
+            if path == "/api/push":
+                return self._send(200, office.push_info())
             if path == "/api/grow":
                 return self._send(200, office.grow_info())
             if path == "/api/done":
@@ -5750,7 +5785,7 @@ def make_handler(office, token, port):
             # Approving, granting and growing the office happen only by Ben's click on the page, never over MCP.
             page_only = path.startswith(("/api/queue/", "/api/done/", "/api/proposals/", "/api/perm/", "/api/create/",
                                                 "/api/idea/", "/api/auto/", "/api/swarm/", "/api/cmd/",
-                                                "/api/upload", "/api/role/", "/api/chat/"))
+                                                "/api/upload", "/api/role/", "/api/chat/", "/api/push"))
             if not self._guard(page_only=page_only):
                 return
             if path == "/api/upload":        # page only: raw image bytes, not JSON
@@ -5817,6 +5852,11 @@ def make_handler(office, token, port):
                     out = office.swarm_approve(str(body.get("id") or ""))
                 elif path == "/api/swarm/stop":
                     out = office.swarm_stop(str(body.get("id") or ""))
+                elif path == "/api/push":         # page only: the home screen app gives the address Apple made for it
+                    office.phones.add(str(body.get("endpoint") or ""), str(body.get("p256dh") or ""), str(body.get("auth") or ""))
+                    out = {"ok": True}
+                elif path == "/api/push/test":
+                    out = office.push_test(body.get("endpoint"))
                 elif path == "/api/auto/undo":
                     out = office.undo_auto(str(body.get("id") or ""))
                 elif path == "/api/idea/drop":

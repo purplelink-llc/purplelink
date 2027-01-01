@@ -520,6 +520,25 @@ From a Claude Code session in this repo (project `.mcp.json` registers `office`)
 The daemon binds to 127.0.0.1, checks Host and Origin, and needs the per-launch token in
 `~/.purplelink/office/token` (mode 600) for every API call. Approve and reject only accept requests from the page.
 
+## The phone app (2026-12-31)
+
+The page on the iPhone's home screen is the app: no App Store, same address, same rules. Below 1024 px it has four tabs.
+
+- **Home** fits about one screen: what waits, the steps only Ben can do (the one holding up most first), who is at work, what
+  came in since the last look. The rest folds under "Office details". **Decide** is the card deck, **Team** the rooms,
+  **Chats** the conversations.
+- Opened from its icon with something waiting, it starts on the first card. Otherwise it starts on Home.
+- An alert opens its own card (`#card=<role>`). If that was decided meanwhile, the page says so and waits for a tap.
+- After an absence the page asks for the state again before it follows an alert. Without a connection `/sw.js` shows
+  `offline.html`, which retries and then opens what was asked for. Nothing of the office is stored on the phone.
+- **Alerts** (`webpush.py`): Web Push from this Mac to Apple, encrypted for the phone. They need the `cryptography` package
+  and the tailnet host; without them the page offers nothing and ntfy works as before. `push.json` (0600, in the office
+  home, never in the repo) holds the signing key and up to five phones. Only `*.push.apple.com` addresses are accepted.
+- The lock screen shows who and what kind, never the words of a question. The icon's number is the Decide tab's number.
+- ntfy rings when no phone took the alert, or when none has opened the app for three days.
+- `/api/push` and `/api/push/test` are page only. Approving works as before: on the page, by Ben.
+- Files: `web/app.js`, `web/app.css`, `web/sw.js`, `web/offline.*`. Tests: `test_webpush.py`.
+
 ## Phone access (Tailscale)
 
 `tailscale serve --bg --https=8443 http://127.0.0.1:8765` publishes the office on the tailnet only (Funnel stays on 443,
@@ -728,6 +747,9 @@ Nothing here approves or answers anything. `/api/state` gains `attn` (counts per
 
 Switch off: `"attn_batch": false` in `autopilot.json` brings back one push per hand (logged `why: legacy`). Windows:
 `"attn_windows": "08:00,12:00,18:00"`.
+
+Nights (2026-12-31): inside `attn_quiet` (default `22:00-08:00`, `"off"` to switch off) only a customer problem or a
+deadline that is hours away rings. Other urgent events wait (`push-quiet`) and join the first digest of the morning.
 
 ## Overview tab (Delphi round 1)
 

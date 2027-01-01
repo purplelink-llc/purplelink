@@ -30,16 +30,25 @@
       return token === used ? r : send();
     }
     const url = (path) => `${path}?token=${encodeURIComponent(token)}`;
-    function stream(path, on) {
-      const es = o.source(url(path));
+    // -> { fresh }: fresh() reads the token again and opens the feed anew, so the first thing to arrive is the state now.
+    // An iPhone freezes the app in the background and can leave a dead feed behind that never says so.
+    function stream(path, on, keep) {
+      const me = keep || { es: null, n: 0 }, n = ++me.n;
+      if (me.es && me.es.readyState !== 2) me.es.close();
+      const es = me.es = o.source(url(path));
       es.onopen = () => on.up();
       es.onmessage = on.message;
       es.onerror = () => {
+        if (n !== me.n) return;                // an older feed, already replaced
         on.down();
         if (es.readyState !== 2) return;       // the browser is still retrying by itself
-        const again = async () => { if (await renew()) stream(path, on); else later(again, RETRY_MS); };
+        const again = async () => {
+          if (n !== me.n) return;
+          if (await renew()) { if (n === me.n) stream(path, on, me); } else later(again, RETRY_MS);
+        };
         later(again, RETRY_MS);
       };
+      return { fresh: async () => { await renew(); stream(path, on, me); } };
     }
     return { call, url, stream, renew };
   }

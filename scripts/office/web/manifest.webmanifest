@@ -1,6 +1,7 @@
 {
   "name": "Purplelink Office",
   "short_name": "Office",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

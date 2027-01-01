@@ -17,12 +17,14 @@
 <link rel="stylesheet" href="/static/office.css">
 <link rel="stylesheet" href="/static/overview.css">
 <link rel="stylesheet" href="/static/chats.css">
+<link rel="stylesheet" href="/static/app.css">
 <script src="/static/live.js" defer></script>
 <script src="/static/permq.js" defer></script>
 <script src="/static/inbox.js" defer></script>
 <script src="/static/swarm.js" defer></script>
 <script src="/static/hours.js" defer></script>
 <script src="/static/overview.js" defer></script>
+<script src="/static/app.js" defer></script>
 <script src="/static/office.js" defer></script>
 <script src="/static/chats.js" defer></script>
 </head>
@@ -70,6 +72,7 @@
   </button>
 </nav>
 
+<nav class="tabs" id="tabs" aria-label="Main"></nav>
 
 <section class="chats" id="chats" role="dialog" aria-modal="true" aria-labelledby="chats-heading" hidden>
   <header class="chats-head">
@@ -134,7 +137,8 @@
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
   <div class="sheet-grip" aria-hidden="true"></div>
   <div class="sheet-head" id="sheet-head"></div>
-  <div class="sheet-body" id="sheet-body"></div>
+  <div class="sheet-body" id="sheet-body" tabindex="-1"></div>
+  <nav class="tabs" id="sheet-tabs" aria-label="Main"></nav>
   <div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button class="btn" type="button" id="toast-undo">Undo</button><button class="btn" type="button" id="toast-more" hidden></button></div>
 </dialog>
 </body>
