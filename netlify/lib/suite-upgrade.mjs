@@ -20,8 +20,11 @@
  * The key itself is never stored, logged, put in a URL or sent to Stripe; only its hash is.
  */
 import { createHash, createPublicKey, verify as edVerify } from "node:crypto";
-import { SUITE_CENTS } from "./bundles.mjs";
+import { PART_CENTS, SUITE_CENTS } from "./bundles.mjs";
 import { crockfordDecode } from "./license.mjs";
+import { withAddons } from "./addons.mjs";
+import { revocationFor } from "./refunds.mjs";
+import { stripeFetchAny } from "./stripe-account.mjs";
 
 export const UPGRADE_OFF_CENTS = 3000;
 export const UPGRADE_CENTS = SUITE_CENTS - UPGRADE_OFF_CENTS;
@@ -103,4 +106,49 @@ export async function markUpgradeUsed(store, session, nowMs = Date.now()) {
   if (rec && rec.paid) return rec.session === session.id ? "already" : "duplicate";
   await store.set(`key/${hash}`, JSON.stringify({ paid: true, session: session.id, at: new Date(nowMs).toISOString() }));
   return "recorded";
+}
+
+// ---- Upgrade from a paid order (roadmap Q6, Ben 2027-01-01) ----
+//
+// A buyer of one of these apps gets the Suite for its price less what that order paid, offered on the app's success
+// page. The paid Checkout Session id is the proof, as it is for the download. An app joins this list once it reaches
+// 20 trial downloads (Ben's rule, 2026-10-11); Legroom did on 2027-01-01. ModernTex owners have the key upgrade above.
+// The one-use record is the same store, keyed by a hash of the session id, so one order upgrades once.
+// A Legroom refund AFTER the upgrade is not clawed back here: see docs/products/app-suite.md.
+export const SESSION_UPGRADES = Object.freeze({ "legroom": "Legroom" });
+export const SESSION_ID_RE = /^cs_(live|test)_[A-Za-z0-9]{10,200}$/;
+
+/** The one-use record's hash for an order. The prefix keeps it apart from licence-key hashes. */
+export function sessionHash(sessionId) {
+  return createHash("sha256").update(`suite-upgrade-session|${sessionId}`).digest("hex").slice(0, 32);
+}
+
+/**
+ * What a Checkout Session (line items and latest charge expanded) is worth towards the Suite:
+ * { product, label, paidCents, cents }, or null when it earns no upgrade. Tax and any partial refund are not credited,
+ * and the credit never exceeds the app's own price. An order with a second app added at checkout is left out: it is
+ * shown on the Suite success page, and it is not a single-app order.
+ */
+export function sessionCredit(raw) {
+  const session = withAddons(raw);
+  const product = session?.metadata?.product || "";
+  if (!Object.hasOwn(SESSION_UPGRADES, product) || session.metadata.addons) return null;
+  if (session.mode !== "payment" || session.payment_status !== "paid" || session.currency !== "usd") return null;
+  const charge = session.payment_intent?.latest_charge;
+  if (!charge || typeof charge !== "object" || charge.disputed) return null;
+  const net = Number(session.amount_total) - Number(session.total_details?.amount_tax || 0) - Number(charge.amount_refunded || 0);
+  const paidCents = Math.min(net, PART_CENTS[product]);
+  if (!Number.isInteger(paidCents) || paidCents <= 0) return null;
+  return { product, label: SESSION_UPGRADES[product], paidCents, cents: SUITE_CENTS - paidCents };
+}
+
+/** Reads the order from Stripe and returns its sessionCredit, or null. Throws when Stripe cannot answer. */
+export async function creditForSession(sessionId) {
+  if (typeof sessionId !== "string" || !SESSION_ID_RE.test(sessionId)) return null;
+  const resp = await stripeFetchAny(`https://api.stripe.com/v1/checkout/sessions/${sessionId}?expand[]=line_items&expand[]=payment_intent.latest_charge`);
+  if (resp.status === 404) return null;
+  if (!resp.ok) throw new Error(`stripe answered ${resp.status}`);
+  const session = await resp.json();
+  const credit = sessionCredit(session);
+  return credit && !(await revocationFor(session)) ? credit : null;
 }

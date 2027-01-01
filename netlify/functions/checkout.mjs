@@ -56,7 +56,7 @@ import { appProductId } from "../lib/app-products.mjs";
 import { recoveryParams, isRecoveryParamError } from "../lib/checkout-recovery.mjs";
 import { CHECKOUT_NOTICE } from "../lib/newsletter.mjs";
 import { checkCode, STORE as BUYER_CODE_STORE } from "../lib/buyer-codes.mjs";
-import { UPGRADE_CENTS, STORE as UPGRADE_STORE, SESSION_SECONDS as UPGRADE_SESSION_SECONDS, verifyModernTexKey, keyHash, upgradeState, reserveUpgrade } from "../lib/suite-upgrade.mjs";
+import { UPGRADE_CENTS, STORE as UPGRADE_STORE, SESSION_SECONDS as UPGRADE_SESSION_SECONDS, verifyModernTexKey, keyHash, upgradeState, reserveUpgrade, creditForSession, sessionHash } from "../lib/suite-upgrade.mjs";
 import { REF_RE, FRIEND_COUPON, FRIEND_PERCENT, friendEligible, checkRef, ensureFriendCoupon } from "../lib/referrals.mjs";
 import { checkoutSecretKey, priceEnvName, newAccountActive } from "../lib/stripe-account.mjs";
 import { readJson } from "../lib/body.mjs";
@@ -489,6 +489,9 @@ export default async function handler(request, context) {
   // offline against the public key here; whether it is used or already in an open checkout is checked below, once the
   // request's idempotency key exists. It never stacks with any discount.
   let upgradeHash = null;
+  let upgradeCents = UPGRADE_CENTS;
+  let upgradeFrom = "moderntex";
+  let upgradeLabel = "ModernTex";
   if (product === "app-suite" && typeof body.upgrade_key === "string" && body.upgrade_key.trim()) {
     if (typeof body.code === "string" && body.code.trim()) {
       return jsonResponse(400, { error: "upgrade_no_code", detail: "The upgrade price cannot be combined with a code." });
@@ -499,9 +502,27 @@ export default async function handler(request, context) {
       return jsonResponse(400, { error: "upgrade_key_not_valid", detail: "That is not a ModernTex licence key. Paste the key from your purchase email; it starts with MTX1-." });
     }
     upgradeHash = keyHash(body.upgrade_key);
+  } else if (product === "app-suite" && body.upgrade_session) {
+    // A single-app buyer upgrades for the Suite price less what that order paid. The page sends only the order's
+    // session id; the order is read from Stripe here and the price is worked out from it. Never a silent full price.
+    if (typeof body.code === "string" && body.code.trim()) {
+      return jsonResponse(400, { error: "upgrade_no_code", detail: "The upgrade price cannot be combined with a code." });
+    }
+    let credit;
+    try {
+      credit = await creditForSession(body.upgrade_session);
+    } catch (err) {
+      console.error("checkout: upgrade order lookup failed:", err?.message);
+      return jsonResponse(503, { error: "upgrade_check_failed", detail: "Could not check your order just now. Try again in a minute." });
+    }
+    if (!credit) return jsonResponse(400, { error: "upgrade_order_not_valid", detail: "This order does not qualify for the Suite upgrade price." });
+    upgradeHash = sessionHash(body.upgrade_session);
+    upgradeCents = credit.cents;
+    upgradeFrom = credit.product;
+    upgradeLabel = credit.label;
   }
 
-  const unitAmount = upgradeHash ? UPGRADE_CENTS : entry.bundle ? bundleCents(bundleParts) : entry.amount;
+  const unitAmount = upgradeHash ? upgradeCents : entry.bundle ? bundleCents(bundleParts) : entry.amount;
 
   // A buyer's cross-sell code (netlify/lib/buyer-codes.mjs): 30% off one other product, once. A code that does not
   // apply is refused with a plain reason (the page shows it, and site.js forgets the code so the next press goes
@@ -573,7 +594,7 @@ export default async function handler(request, context) {
     fixedProduct = await appProductId(secretKey, product, unitAmount);
   }
   const idempotencyKey = createHash("sha256")
-    .update(`v7:${buyerCode ? "xs" + buyerCode.code + ":" : ""}${friend ? "fr:" : ""}${managed ? "mp:" : ""}${clientIp}:${product}:${timeBucket}:${attempt}:${referralCode}:${attrFirst}:${attrLast}:${trialDay}:${appSource}:${redditAd ? "r" + redditClick : ""}:${photo}:${seats}:${bundleParts.join("+")}:${prPreview ? "pv" : ""}${fixedProduct ? ":fp" + fixedProduct : ""}${addonRows.length ? ":ao" + addonRows.map((r) => r[0]).join("+") : ""}${upgradeHash ? ":up" + upgradeHash : ""}${funnelTid ? ":ft" + funnelTid : ""}${funnelVid ? ":fv" + funnelVid : ""}`)
+    .update(`v7:${buyerCode ? "xs" + buyerCode.code + ":" : ""}${friend ? "fr:" : ""}${managed ? "mp:" : ""}${clientIp}:${product}:${timeBucket}:${attempt}:${referralCode}:${attrFirst}:${attrLast}:${trialDay}:${appSource}:${redditAd ? "r" + redditClick : ""}:${photo}:${seats}:${bundleParts.join("+")}:${prPreview ? "pv" : ""}${fixedProduct ? ":fp" + fixedProduct : ""}${addonRows.length ? ":ao" + addonRows.map((r) => r[0]).join("+") : ""}${upgradeHash ? ":up" + upgradeHash + (upgradeFrom === "moderntex" ? "" : ":" + upgradeCents) : ""}${funnelTid ? ":ft" + funnelTid : ""}${funnelVid ? ":fv" + funnelVid : ""}`)
     .digest("hex");
 
   if (upgradeHash) {
@@ -582,12 +603,12 @@ export default async function handler(request, context) {
       upgrade = await upgradeState(getStore(UPGRADE_STORE), upgradeHash, idempotencyKey);
     } catch (err) {
       console.error("checkout: upgrade check failed:", err?.message);
-      return jsonResponse(503, { error: "upgrade_check_failed", detail: "Could not check your key just now. Try again in a minute." });
+      return jsonResponse(503, { error: "upgrade_check_failed", detail: `Could not check your ${upgradeFrom === "moderntex" ? "key" : "order"} just now. Try again in a minute.` });
     }
-    if (upgrade.state === "used") return jsonResponse(400, { error: "upgrade_used", detail: "This ModernTex key has already been used for a Suite upgrade." });
+    if (upgrade.state === "used") return jsonResponse(400, { error: "upgrade_used", detail: `This ${upgradeLabel} ${upgradeFrom === "moderntex" ? "key" : "order"} has already been used for a Suite upgrade.` });
     // Its checkout is still open (Back, then the button again): give the same one back rather than a refusal.
     if (upgrade.state === "resume") return jsonResponse(200, { url: upgrade.url, id: upgrade.id, product });
-    if (upgrade.state === "open") return jsonResponse(409, { error: "upgrade_open", detail: "An upgrade checkout for this key was opened in the last half hour. Finish it there, or try again once it expires." });
+    if (upgrade.state === "open") return jsonResponse(409, { error: "upgrade_open", detail: `An upgrade checkout for this ${upgradeFrom === "moderntex" ? "key" : "order"} was opened in the last half hour. Finish it there, or try again once it expires.` });
   }
 
   // Attach the product key as Stripe metadata so the webhook can route
@@ -609,7 +630,7 @@ export default async function handler(request, context) {
           "line_items[0][price_data][unit_amount]": String(entry.seats ? seatUnit : unitAmount),
           ...(fixedProduct
             ? { "line_items[0][price_data][product]": fixedProduct }
-            : { "line_items[0][price_data][product_data][name]": photo ? `${entry.name}: ${photo}` : entry.bundle ? (isResearchSuite(bundleParts) ? `Purplelink Research Suite: ${partsSentence(bundleParts)}` : `${entry.name}: ${partsSentence(bundleParts)}`) : upgradeHash ? `${entry.name} (upgrade for ModernTex owners)` : entry.name }),
+            : { "line_items[0][price_data][product_data][name]": photo ? `${entry.name}: ${photo}` : entry.bundle ? (isResearchSuite(bundleParts) ? `Purplelink Research Suite: ${partsSentence(bundleParts)}` : `${entry.name}: ${partsSentence(bundleParts)}`) : upgradeHash ? `${entry.name} (upgrade for ${upgradeLabel} owners)` : entry.name }),
           ...(entry.interval ? { "line_items[0][price_data][recurring][interval]": entry.interval } : {}),
         }
       : { "line_items[0][price]": priceId }),
@@ -700,7 +721,7 @@ export default async function handler(request, context) {
   // The upgrade price is the whole discount: no promotion-code box, and the webhook records the key hash as used.
   if (upgradeHash) {
     delete params.allow_promotion_codes;
-    params["metadata[upgrade_from]"] = "moderntex";
+    params["metadata[upgrade_from]"] = upgradeFrom;
     params["metadata[upgrade_key_hash]"] = upgradeHash;
     // The key's reservation outlives the session, so two upgrade checkouts for one key are never open at once.
     // Counted from the end of the idempotency window, not from now: a repeated press must send Stripe the same value.
