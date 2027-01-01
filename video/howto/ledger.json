@@ -2625,5 +2625,38 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-no-sound-when-changing-volume",
+  "app": "keyfeel",
+  "date": "2027-01-01",
+  "title": "No sound when changing the volume on Mac (turn on volume feedback)",
+  "long_id": "hEIPooZI1H0",
+  "short_id": "UplnlBVkOWY",
+  "link_arm": "A",
+  "link_utm_content": "howto-no-sound-when-changing-volume",
+  "short_utm_content": "howto-no-sound-when-changing-volume-short",
+  "affiliate": null,
+  "sources": [
+   "https://www.applevis.com/comment/196142",
+   "https://forums.macrumors.com/threads/no-longer-makes-the-noise-when-changing-speaker-volume.1074504/",
+   "https://forums.macrumors.com/threads/missing-volume-clicks.784262/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "hEIPooZI1H0",
+    "caption_id": "AUieDaaFzi2fS9IrAPIl3qq-Uuf0ONgkxkMPkF7N69X_msIXVK--hXrT"
+   },
+   "short": {
+    "video_id": "UplnlBVkOWY",
+    "caption_id": "AUieDaYVI9Y7U7swpktquNH1Rt4oaTNLEU1aVnrZg_TGdD6hcYC3vKNK"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-no-sound-when-changing-volume-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
