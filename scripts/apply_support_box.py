@@ -41,6 +41,7 @@ TOPICS = {
     "lenses": "Lenses",
     "modernpaper": "ModernPaper",
     "lenscrib": "Lenscrib",
+    "porchlight": "Porchlight Security",
     "vitae": "Vitae",
     "batterymeter": "BatteryMeter",
     "buddy": "Buddy",

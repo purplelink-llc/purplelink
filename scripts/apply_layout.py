@@ -74,6 +74,7 @@ FOOTER_COLUMNS = [
         ("Lenses", "/lenses/"),
         ("ModernPaper", "/modernpaper/"),
         ("Lenscrib", "/lenscrib/"),
+        ("Porchlight Security", "/porchlight/"),
         ("BatteryMeter", "/batterymeter/"),
         ("Publication suite", "/publication-suite/"),
         ("Paper Review", "/tools/paper-review/"),
