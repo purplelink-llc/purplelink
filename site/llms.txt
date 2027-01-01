@@ -21,7 +21,7 @@
 1. **Mac apps** — ModernTex (LaTeX manuscript editor), Penpause (a menu-bar checker for personal information in what you type), Legroom (a menu-bar disk space readout and cleaner), Keyfeel (recorded keyboard-switch sounds, mouse clicks, scroll ticks and optional trackpad haptics, in the menu bar), Tapefolio (private on-device transcription and OCR for researchers), Panely (window snapping, a drag to a screen edge, and saved layouts that return when a monitor is reconnected), Summonly (a menu-bar launcher that finds files, apps and clipboard history, with quick answers), Née (a file converter: hold Option while dragging files and drop them on an action in a ring at the pointer), Lenses (a menu-bar app that sets up AR glasses on a Mac: sharp mode, edge margin, night tint, Dark Mode, bigger pointer, See-Through Mode; free 7-day trial, then $4.99, tested on RayNeo Air), ModernPaper (a PDF reader and editor: reading, search and read-aloud free, annotations, forms, page tools and redaction with a key; free 7-day trial, then $49 once, also included in the Suite below), Lenscrib (titles, descriptions and keywords for stock photos, drafted by a vision model on the Mac and fitted to each agency's rules; free 7-day trial, then $19.99 once, not in the Suite), Porchlight Security (helps people spot scams in messages; free 7-day trial, then $49 for one year, one payment that does not renew by itself, sold on its own), the Mac Suite bundle, and Vitae (academic record keeping, free for 7 days, then $24.99 once).
 2. **Paid AI manuscript tools** — Paper Review and six smaller pre-submission checks, $2-$39 per use, no account.
 3. **Free in-browser tools and guides** — LaTeX compilation, BibTeX validation, citation generation, format conversion, and how-to guides for academic writing.
-4. **iOS apps** — GlobePin (travel mapping, shipping) and haea (on-device health analytics, in development).
+4. **iOS apps** — GlobePin (travel mapping, shipping), Nuzzlewick (a calm animal game, shipping) and haea (on-device health analytics, in development).
 5. **Games** — Circled Hoops (free weekly fantasy basketball on the web and the iPhone App Store).
 
 ## Products — available now
@@ -228,6 +228,16 @@
 - **Product page:** https://purplelink.llc/globepin/
 - **Requirements:** iPhone or iPad running iOS 17.0 or later
 - **Key differentiators:** 3D globe view for route visualization; complete flight log with stats; travel goals tied to actual history; anniversary reminders; iCloud sync without a separate account; no social network features
+
+### Nuzzlewick (iOS)
+- **Platform:** iPhone, iOS 18 or later
+- **Category:** Game
+- **Description:** A calm game with 72 animals in 12 real places. Players pet, feed, brush, bathe and dress the animals, teach them nine tricks, and find a friend in 72 hide-and-seek scenes. Each animal has three short true facts, which can be switched off.
+- **Pricing:** $2.99 once. No ads, in-app purchases, timers or notifications.
+- **Privacy:** Collects no data. No account, and no internet connection needed.
+- **Status:** Version 1.0.0 released on the App Store 2027-01-01
+- **Download:** https://apps.apple.com/us/app/nuzzlewick/id6852084633
+- **Product page:** https://purplelink.llc/nuzzlewick/
 
 ### Circled Hoops (web and iOS)
 - **Platform:** Web (https://circledhoops.com) and iPhone (App Store, iOS 15 or later, since 2026-12-09).
