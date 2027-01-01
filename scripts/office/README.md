@@ -255,15 +255,23 @@ The banner clears, only the `usage` holds are released, and `ev: "usage-back"` i
 - Below 1024 px, everything that says something needs Ben opens one full-screen card: "Decide one at a time" on the
   Overview, a row there, the inbox button, a push about a question. "See all" shows the list; its rows open their card.
   From 1024 px up the list opens, with the tapped row open and in view.
-- A card shows the whole question, who asks and why. Answers are full-width buttons that send at once; approve and reject
-  stay at the bottom. Every decision has the same 5-second Undo, then the next card comes up. "Later" sends a card to
-  the back.
+- A card is swiped: right approves, left rejects (a question's left is "Later"). While it is dragged, the stamp says in
+  words what letting go does. The buttons under the card do the same.
+- A question or a permission has its choices on the card. Tapping one only selects it; the swipe or the button confirms.
+  Nothing is selected beforehand, and right stays locked until something is. A written reply counts as a choice.
+- Approving takes 42% of the card's width and rejecting 35%, however fast the finger is; only "Later" can be flicked. A
+  slanted drag scrolls, a start within 28 px of the screen's edge is left to the phone, and a second finger, pulling
+  back, or a card that changed meanwhile cancels. Touch and pen only: with a mouse, use the buttons.
+- An answer carries the question it was for (`ask`): if the worker asked something else meanwhile, the server refuses it.
+- A swipe never approves an outward draft. Right is locked there; its button comes after its text.
+- Every decision has the same 5-second Undo, then the next card comes up. After a rejection the bar also offers "Add a
+  reason", which takes the rejection back until the reason is sent. "Later" sends a card to the back.
 - Order: questions, permissions, finished work, ideas, outward drafts. The card on screen stays until it is decided, and a
   second tap within 350 ms of a new card does nothing.
-- An outward draft's buttons come after its text, and approving needs its last line on screen for 600 ms.
+- Approving an outward draft needs its last line on screen for 600 ms.
 - An idea without an owner names its proposer on the button ("Approve for Rook", `owner_suggest`) and the picker is always
   visible. The tap is the pick: approving without one is still refused by the server.
-- Rules: `web/inbox.js` (`deck`, `ownerOf`, `prune`, `settled`), tested in `test_inbox.py`.
+- Rules: `web/inbox.js` (`deck`, `ownerOf`, `prune`, `settled`, `axis`, `fromEdge`, `swiped`), tested in `test_inbox.py`.
 
 ## Hold-rule trial (Ben 2026-12-31, ends 2027-01-15)
 
