@@ -156,3 +156,17 @@ Older bundle sales were the fixed prices; for a causal read, split on 2026-11-06
   `modernpaper-download` door accepts `app-suite` and any bundle naming `modernpaper`.
 - For a causal read, split Suite sales on 2026-11-27 (`scripts/log_change.py`).
 - Details: `docs/products/modernpaper.md`.
+
+## Upgrade from a single-app order (2027-01-01)
+
+A Legroom buyer's success page offers the Suite for $99.99 less what that order paid ($90.00 after a $9.99 order).
+`site/suite-upgrade-offer.js` asks `suite-upgrade-offer.mjs` for the price and posts `{ product: "app-suite",
+upgrade_session: "cs_..." }` to checkout, which reads the order from Stripe again and sets the price itself.
+
+- **Which apps:** `SESSION_UPGRADES` in `netlify/lib/suite-upgrade.mjs`. Ben decides which apps join; add
+  the slug there, and the `data-suite-upgrade` slot and script tag to its success page.
+- **What is credited:** the amount paid in USD, less tax and any partial refund, never above the app's own price. Free
+  orders, refunded or disputed orders and orders with a second app added at checkout get no offer.
+- **Once per order:** the same reservation and used record as the ModernTex key upgrade (store `suite-upgrades`).
+- **Refunds:** if a buyer upgrades and then asks for the first order's refund, the Suite stays at the lower price. Check
+  the buyer's other orders before refunding a Legroom order; an upgrade session carries `metadata.upgrade_from`.
