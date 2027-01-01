@@ -258,7 +258,7 @@ def collect_adobe(page):
     # The tiles open on "This year", which matched the lifetime total only while every sale was from 2026: on
     # 2027-01-01 they went blank. Every platform's figures here are lifetime ones, so ask for that.
     try:
-        page.select_option("select[name=timeFrameSelect]", "total")
+        page.select_option("select[name=timeFrameSelect]", label="Lifetime")
     except Exception as e:
         raise RuntimeError(f"Adobe portfolio figures didn't render (no Lifetime choice: {type(e).__name__})") from e
     page.wait_for_timeout(7000)
