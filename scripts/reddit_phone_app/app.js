@@ -15,7 +15,7 @@ let data = read('data', null);      // the last list from the Mac
 let ops = read('ops', []);          // answers and edits not yet on the Mac
 let away = read('away', {});        // id -> when its text was copied and Reddit opened
 let here = (location.pathname.match(/^\/i\/([a-z0-9-]+)$/) || [])[1] || null;
-let editing = false, offline = false, file = null, fileFor = null, lockedUntil = 0, push = null, noteText = '';
+let editing = false, offline = false, file = null, fileFor = null, lockedUntil = 0, push = null, why = '', asked = false, noteText = '';
 
 const merged = () => (data?.items || []).map(i => ops.reduce((a, o) => o.id === i.id ? {...a, ...o.set} : a, i));
 const waiting = () => merged().filter(i => i.state === 'waiting')
@@ -274,7 +274,7 @@ function row(i) {
 }
 $('progress').onclick = () => {
   const s = $('sheet'), done = merged().filter(i => i.state !== 'waiting');
-  s.replaceChildren(el('div', {className: 'head'}, el('h1', {id: 'sheet-title', textContent: 'All items'}),
+  s.replaceChildren(el('div', {className: 'head'}, el('h1', {id: 'sheet-title', tabIndex: -1, autofocus: true, textContent: 'All items'}),
     el('button', {textContent: 'Close', onclick: () => s.close()})), el('ul', {}, ...waiting().map(row), ...done.map(row)),
     el('div', {className: 'setup', id: 'setup'}));
   s.showModal();
@@ -288,7 +288,7 @@ const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/'))
 async function enrol(sub) {
   const j = sub.toJSON();
   const r = await fetch('/push', {method: 'POST', body: new URLSearchParams({endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth})});
-  if (!r.ok) throw 0;
+  if (!r.ok) throw `the Mac said ${r.status}`;
 }
 async function setUpPush() {
   if (push === 'on' || offline || !('serviceWorker' in navigator)) return;
@@ -300,33 +300,34 @@ async function setUpPush() {
       const sub = await reg.pushManager.getSubscription();
       if (sub && Notification.permission === 'granted') { await enrol(sub); push = 'on'; } else push = 'off';
     }
-  } catch { push = 'error'; }
+  } catch (e) { push = 'error'; why = e?.name || String(e); }
   showPush();
 }
 async function turnOn() {
+  asked = true;
   try {
     if (await Notification.requestPermission() !== 'granted') { push = 'denied'; return showPush(); }
     const reg = await navigator.serviceWorker.ready;
     await enrol(await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: bytes(data.key)}));
     push = 'on';
-  } catch { push = 'error'; }
+  } catch (e) { push = 'error'; why = e?.name || String(e); }
   showPush();
 }
 function showPush() {
   const words = {install: 'For notifications: tap Share, Add to Home Screen, then open Reddit from your Home Screen.',
     denied: 'Notifications are blocked. Turn them on in Settings, Notifications, Reddit.', on: 'Notifications are on.',
-    error: 'Notifications could not be set up. Close the app, open it and try again.', off: 'Notifications are off.'}[push] || '';
+    error: `Notifications could not be set up (${why}).`, off: 'Notifications are off.'}[push] || '';
   const fill = box => {
     box.replaceChildren(el('p', {textContent: words}));
-    if (push === 'off' || push === 'error') box.append(el('button', {textContent: 'Turn on', onclick: turnOn}));
+    if (push === 'off' || push === 'error') box.append(el('button', {textContent: push === 'error' ? 'Try again' : 'Turn on', onclick: turnOn}));
     if (push === 'on') { const b = el('button', {textContent: 'Send a test', onclick: async () => {
       const r = await fetch('/push/test', {method: 'POST'}).catch(() => null); b.textContent = r?.ok ? 'Sent' : 'It did not go out'; }}); box.append(b); }
   };
   if ($('setup')) fill($('setup'));
-  // Until they are turned on, one line under the thread offers it. Problems stay in the list and on the last screen.
+  // Until they are turned on, one line under the thread offers it. A setup that fails says so in the same place.
   document.querySelector('.offer')?.remove();
   const at = document.querySelector('.thread, .done-page');
-  if (at && (['install', 'off'].includes(push) || (push !== 'on' && push && at.matches('.done-page')))) { const o = el('div', {className: 'setup offer'}); fill(o); at.append(o); }
+  if (at && (['install', 'off', 'error'].includes(push) || (asked && push === 'denied') || (push !== 'on' && push && at.matches('.done-page')))) { const o = el('div', {className: 'setup offer'}); fill(o); at.append(o); }
 }
 
 // ---- room for the bar

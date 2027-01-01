@@ -76,6 +76,7 @@ font-weight:600;line-height:1.25;text-decoration:none;color:var(--ink);backgroun
 .done-page ul,dialog ul{list-style:none;padding:0;margin-top:20px}
 li button{display:block;width:100%;padding:13px 0;text-align:left;border-top:1px solid var(--line)}
 li small{display:flex;justify-content:space-between;gap:12px;font-size:.875rem;color:var(--soft)}
+li small span:last-child{flex:none}
 li[aria-current] small:first-child{color:var(--lilac)}
 li .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;margin-top:2px}
 
