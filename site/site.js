@@ -1074,7 +1074,7 @@
     { id: 'moderntex', name: 'ModernTex', href: '/moderntex/', icon: '/assets/moderntex-icon-2.webp', cta: 'Try it free',
       text: 'A native LaTeX editor for Mac. Free for 7 days, then $19.99 once, with every update included.', own: ['/moderntex/', '/suite/'] },
     { id: 'outbound-veil', name: 'Penpause', href: '/penpause/', icon: '/assets/outbound-veil-icon.webp', cta: 'Try it free',
-      text: 'Checks what you type for personal information before you send it. Free 7-day trial, then $29.99.', own: ['/penpause/', '/suite/'] },
+      text: 'Checks what you type for personal information before you send it. Free 7-day trial, then $14.99.', own: ['/penpause/', '/suite/'] },
     { id: 'legroom', name: 'Legroom', href: '/legroom/', icon: '/assets/legroom-icon.webp', cta: 'Try it free',
       text: 'Shows your free disk space and cleans the folders you choose, after you approve a preview. Free 7-day trial, then $9.99.', own: ['/legroom/', '/suite/'] },
     { id: 'keyfeel', name: 'Keyfeel', href: '/keyfeel/', icon: '/assets/keyfeel-icon-128.webp', cta: 'Try it free',

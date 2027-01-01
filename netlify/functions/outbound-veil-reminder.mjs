@@ -128,11 +128,11 @@ export function reminderEmail(to, token) {
   return withFooter(
     to, token, "Your Penpause trial",
     `The Penpause trial runs seven days from the first time you open the app, so if you have been trying it this week it ends soon. When it ends it stops checking and shows one notice; nothing is charged.\n\n` +
-      `If it has been useful, keeping it is $29.99 once, with updates included, and there is a 14-day refund:\n${BUY_URL}\n\n` +
+      `If it has been useful, keeping it is $14.99 once, with updates included, and there is a 14-day refund:\n${BUY_URL}\n\n` +
       `Your license key arrives in the receipt email and is shown on the success page. Choose Enter license key\u2026 from the Penpause menu-bar menu and paste it into the copy you already have. If you lose the key, the Find a purchase page sends it again:\n${RECOVER_URL}\n\n` +
       `If it has not, I would like to know why. Reply to this email with one line.\n\nBenjamin Ampel`,
     `<p>The Penpause trial runs seven days from the first time you open the app, so if you have been trying it this week it ends soon. When it ends it stops checking and shows one notice; nothing is charged.</p>` +
-      `<p>If it has been useful, <a href="${BUY_URL}">keeping it is $29.99 once</a>, with updates included, and there is a 14-day refund.</p>` +
+      `<p>If it has been useful, <a href="${BUY_URL}">keeping it is $14.99 once</a>, with updates included, and there is a 14-day refund.</p>` +
       `<p>Your license key arrives in the receipt email and is shown on the success page. Choose Enter license key\u2026 from the Penpause menu-bar menu and paste it into the copy you already have. If you lose the key, <a href="${RECOVER_URL}">the Find a purchase page</a> sends it again.</p>` +
       `<p>If it has not, I would like to know why. Reply to this email with one line.</p><p>Benjamin Ampel</p>`,
   );

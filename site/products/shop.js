@@ -15,7 +15,7 @@
     return slugs.length === RESEARCH_SUITE_PARTS.length && RESEARCH_SUITE_PARTS.every(function (p) { return slugs.indexOf(p) !== -1; });
   }
   // What each part costs on its own today (Vitae is its one-time price).
-  var PART_PRICE = {"moderntex":1999,"outbound-veil":2999,"legroom":999,"keyfeel":999,"tapefolio":2999,"panely":999,"summonly":999,"nee":1499,"lenses":499,"modernpaper":4900,"vitae-plus":2499};
+  var PART_PRICE = {"moderntex":1999,"outbound-veil":1499,"legroom":999,"keyfeel":999,"tapefolio":2999,"panely":999,"summonly":999,"nee":1499,"lenses":499,"modernpaper":4900,"vitae-plus":2499};
   var PART_NAME = {"moderntex":"ModernTex","outbound-veil":"Penpause","legroom":"Legroom","keyfeel":"Keyfeel","tapefolio":"Tapefolio","panely":"Panely","summonly":"Summonly","nee":"Née","lenses":"Lenses","modernpaper":"ModernPaper","vitae-plus":"Vitae"};
 
   // The named sets (Academic, Mac desk, Private AI) are presets for the tray below: each is just a list of parts. The

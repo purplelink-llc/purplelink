@@ -219,7 +219,7 @@ const backendAmounts = (() => {
   return out;
 })();
 const PAGE_PRICE = {
-  "outbound-veil": ["site/penpause/index.html", "$29.99"],
+  "outbound-veil": ["site/penpause/index.html", "$14.99"],
   "legroom": ["site/legroom/index.html", "$9.99"],
   "lenses": ["site/lenses/index.html", "$4.99"],
   "modernpaper": ["site/modernpaper/index.html", "$49"],

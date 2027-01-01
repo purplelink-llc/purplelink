@@ -52,7 +52,7 @@ import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { managedPaymentsOn, applyManagedPayments } from "../lib/managed-payments.mjs";
 import { pickAddons, setOptionalItems } from "../lib/addons.mjs";
-import { appProductId } from "../lib/app-products.mjs";
+import { appProductId, productOfPrice } from "../lib/app-products.mjs";
 import { recoveryParams, isRecoveryParamError } from "../lib/checkout-recovery.mjs";
 import { CHECKOUT_NOTICE } from "../lib/newsletter.mjs";
 import { checkCode, STORE as BUYER_CODE_STORE } from "../lib/buyer-codes.mjs";
@@ -104,7 +104,7 @@ export function cleanAppSource(v) {
 const REFUND_EMAIL = "Email ben@purplelink.llc within 14 days of purchase and we will refund";
 const REFUND_TEXT = {
   "moderntex": `${REFUND_EMAIL} the full $19.99 to the original payment method. You don't need to give a reason. A refunded purchase's license key is no longer licensed for use.`,
-  "outbound-veil": `${REFUND_EMAIL} the full $29.99 to the original payment method. You don't need to give a reason. A refunded purchase's license key is no longer licensed for use.`,
+  "outbound-veil": `${REFUND_EMAIL} the full $14.99 to the original payment method. You don't need to give a reason. A refunded purchase's license key is no longer licensed for use.`,
   "legroom": `${REFUND_EMAIL} the full $9.99 to the original payment method. You don't need to give a reason. A refunded purchase's license key is no longer licensed for use.`,
   "rubblefront": `${REFUND_EMAIL} the full $4.99 to the original payment method. You don't need to give a reason. A refunded purchase's download link stops working.`,
   "keyfeel": `${REFUND_EMAIL} the full $9.99 to the original payment method. You don't need to give a reason. A refunded purchase's download link stops working.`,
@@ -204,11 +204,12 @@ export const PRODUCT_CATALOG = {
   // ModernTex for labs and departments: 5 or more seats, one license key per seat, priced by seat count in
   // netlify/lib/seats.mjs (never from the client). The same delivery page as a single copy; it lists every key.
   "moderntex-seats":         { seats: true, name: "ModernTex for macOS, license seats", successPath: "/moderntex/success/" },
-  // Penpause for macOS: $29.99 one-time (price set in the Stripe Price that
-  // STRIPE_PRICE_OUTBOUND_VEIL points at; keep it equal to the copy on /penpause/).
+  // Penpause for macOS: $14.99 one-time since 2027-01-01 (was $29.99). The amount is set here, so the page and the
+  // charge change in the same deploy. STRIPE_PRICE_OUTBOUND_VEIL is read only for its Stripe product, which the
+  // student coupon is limited to; the amount on that Price is no longer charged.
   // Delivery is the session-gated DMG from the outbound-veil-files Blobs store; see
   // outbound-veil-download.mjs.
-  "outbound-veil":           { envKey: "STRIPE_PRICE_OUTBOUND_VEIL",           successPath: "/penpause/success/" },
+  "outbound-veil":           { amount: 1499, name: "Penpause for macOS", productFromPrice: "STRIPE_PRICE_OUTBOUND_VEIL", successPath: "/penpause/success/" },
   // Legroom for macOS: $9.99 one-time (price set in the Stripe Price that
   // STRIPE_PRICE_LEGROOM points at; keep it equal to the copy on /legroom/).
   // Delivery is the session-gated DMG from the legroom-files Blobs store; see
@@ -591,7 +592,9 @@ export default async function handler(request, context) {
   // promotion code limited to the Mac apps (BLACKFRIDAY26) can apply. null keeps the inline product exactly as before.
   let fixedProduct = null;
   if (inlinePrice && !photo && !entry.bundle && !entry.seats && !entry.interval && !upgradeHash) {
-    fixedProduct = await appProductId(secretKey, product, unitAmount);
+    fixedProduct = entry.productFromPrice
+      ? await productOfPrice(secretKey, Netlify.env.get(priceEnvName(entry.productFromPrice)))
+      : await appProductId(secretKey, product, unitAmount);
   }
   const idempotencyKey = createHash("sha256")
     .update(`v7:${buyerCode ? "xs" + buyerCode.code + ":" : ""}${friend ? "fr:" : ""}${managed ? "mp:" : ""}${clientIp}:${product}:${timeBucket}:${attempt}:${referralCode}:${attrFirst}:${attrLast}:${trialDay}:${appSource}:${redditAd ? "r" + redditClick : ""}:${photo}:${seats}:${bundleParts.join("+")}:${prPreview ? "pv" : ""}${fixedProduct ? ":fp" + fixedProduct : ""}${addonRows.length ? ":ao" + addonRows.map((r) => r[0]).join("+") : ""}${upgradeHash ? ":up" + upgradeHash + (upgradeFrom === "moderntex" ? "" : ":" + upgradeCents) : ""}${funnelTid ? ":ft" + funnelTid : ""}${funnelVid ? ":fv" + funnelVid : ""}`)

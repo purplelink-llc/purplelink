@@ -19,8 +19,8 @@ private). Design: that repo's `docs/superpowers/specs/2026-10-03-outbound-veil-d
 |---|---|
 | Product | `prod_VNOyQCox4pCwN3` (account `acct_1TnewbJkzNxf3fKq`, created 2026-10-04) |
 | Product, current account | `prod_Va7jLjz5SkOY8C`, named Penpause; the 25%-off add-on is `prod_Va7ktYdx5nuGhW`. New checkouts use this account; the row above is the old one |
-| Price | $29.99 USD one-time (.99 pricing decision 2026-10-07; was $29, decided 2026-10-03). `price_1UMeAEJkzNxf3fKqTmF7jfE2` was created at $29 and a Stripe Price amount cannot be edited: create a $29.99 Price on the product, set `STRIPE_PRICE_OUTBOUND_VEIL` to it and redeploy, before or with the site deploy that shows $29.99 |
-| Env var | `STRIPE_PRICE_OUTBOUND_VEIL` (production context, set 2026-10-04); `OUTBOUND_VEIL_UPDATE_TOKEN` (production, secret, write-only; local copy at `~/.config/purplelink/outbound-veil-update-token`, which the build reads) |
+| Price | $14.99 USD one-time since 2027-01-01 (was $29.99 from 2026-10-07, $29 before). The amount is `amount` in `netlify/functions/checkout.mjs`; the page and the charge change in the same deploy. Keep `PART_CENTS`, `shop.js`, `bundle.js`, `LIST_CENTS` and `checkout-recovery.mjs` equal to it |
+| Env var | `STRIPE_PRICE_OUTBOUND_VEIL` (and its `_NEW` twin): read only for the Stripe product its Price belongs to, so the student coupon still applies. Do not remove it; `OUTBOUND_VEIL_UPDATE_TOKEN` (production, secret, write-only; local copy at `~/.config/purplelink/outbound-veil-update-token`, which the build reads) |
 | Product key | `outbound-veil` in `netlify/functions/checkout.mjs` |
 | Success page | `/penpause/success/?session_id=cs_...` |
 

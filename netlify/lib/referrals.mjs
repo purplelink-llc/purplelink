@@ -27,7 +27,7 @@ export const LIST_CENTS = {
   "cover-letter": 200, "anonymity-check": 200, "citation-gap": 300, "revision-review": 500,
   "response-review": 1200, "response-draft": 2400, "resume-review": 500, "prose-review": 1200, "prose-review-long": 2400,
   "kit-faceless": 4900, "kit-monetization": 2900, "kit-clip": 1000, "kit-social": 3900,
-  "outbound-veil": 2999, "legroom": 999,
+  "outbound-veil": 1499, "legroom": 999,
 };
 
 export function listCents(product, entry) {

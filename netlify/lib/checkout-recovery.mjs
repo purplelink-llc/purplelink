@@ -28,7 +28,7 @@ import { POSTAL_ADDRESS, FROM_ADDRESS, REPLY_TO, emailHash, unsubscribeUrl } fro
  */
 export const RECOVERY_PRODUCTS = Object.freeze({
   "moderntex":                  { name: "ModernTex", price: "$19.99", cents: 1999, kind: "app" },
-  "outbound-veil":              { name: "Penpause", price: "$29.99", cents: 2999, kind: "app" },
+  "outbound-veil":              { name: "Penpause", price: "$14.99", cents: 1499, kind: "app" },
   "legroom":                    { name: "Legroom", price: "$9.99", cents: 999, kind: "app" },
   "keyfeel":                    { name: "Keyfeel", price: "$9.99", cents: 999, kind: "app" },
   "tapefolio":                  { name: "Tapefolio", price: "$29.99", cents: 2999, kind: "app" },

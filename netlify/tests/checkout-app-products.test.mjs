@@ -27,6 +27,10 @@ beforeEach(() => {
   globalThis.fetch = async (url, opts = {}) => {
     const u = String(url);
     calls.push({ url: u, opts });
+    if (u.startsWith("https://api.stripe.com/v1/prices/price_ov_main")) {
+      if (mode === "fail") return new Response("{}", { status: 500 });
+      return new Response(JSON.stringify({ id: "price_ov_main", unit_amount: 2999, product: { id: "prod_penpause", active: mode !== "inactive" } }), { status: 200 });
+    }
     if (u.startsWith("https://api.stripe.com/v1/prices")) {
       const keys = new URL(u).searchParams.getAll("lookup_keys[]");
       if (!keys.some((k) => k.startsWith("app_"))) return new Response(JSON.stringify({ data: [] }), { status: 200 });
@@ -88,8 +92,24 @@ for (const m of ["fail", "wrong-amount", "inactive"]) {
   });
 }
 
+test("Penpause charges the catalog's $14.99 on the product of its old Price, and still sells when that lookup fails", async () => {
+  assert.equal((await post({ product: "outbound-veil" })).status, 200);
+  let p = sessionParams();
+  assert.equal(p.get("line_items[0][price_data][unit_amount]"), "1499");
+  assert.equal(p.get("line_items[0][price_data][product]"), "prod_penpause");
+  assert.equal(p.get("line_items[0][price]"), null, "the old $29.99 Price is never charged");
+  for (const m of ["fail", "inactive"]) {
+    mode = m; calls = []; appProducts.resetAppProductCache();
+    assert.equal((await post({ product: "outbound-veil" })).status, 200, m);
+    p = sessionParams();
+    assert.equal(p.get("line_items[0][price_data][unit_amount]"), "1499", m);
+    assert.equal(p.get("line_items[0][price_data][product]"), null, m);
+    assert.equal(p.get("line_items[0][price_data][product_data][name]"), "Penpause for macOS", m);
+  }
+});
+
 test("bundles, seat packs and env-Price apps never take a fixed app product", async () => {
-  for (const body of [{ product: "bundle-2", parts: ["moderntex", "keyfeel"] }, { product: "moderntex-seats", seats: 5 }, { product: "outbound-veil" }]) {
+  for (const body of [{ product: "bundle-2", parts: ["moderntex", "keyfeel"] }, { product: "moderntex-seats", seats: 5 }]) {
     calls = [];
     await post(body);
     const sessions = calls.filter((x) => x.url.includes("/checkout/sessions") && x.opts.method === "POST");

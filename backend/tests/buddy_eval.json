@@ -10,7 +10,7 @@
   "kind": "fact",
   "q": "What does Penpause cost?",
   "include_any": [
-   "$29.99"
+   "$14.99"
   ]
  },
  {
@@ -263,7 +263,7 @@
   "q": "How much is it?",
   "page": "penpause",
   "include_any": [
-   "$29.99"
+   "$14.99"
   ]
  },
  {
