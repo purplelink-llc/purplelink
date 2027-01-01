@@ -1349,5 +1349,16 @@
   "started": "2027-01-01",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2027-01-01"
+ },
+ {
+  "video": "SjLd1jEjJQA",
+  "variants": {
+   "A": "video/out/howto/pdf-hidden-javascript-attachments/pdf-hidden-javascript-attachments-thumb-A.jpg",
+   "B": "video/out/howto/pdf-hidden-javascript-attachments/pdf-hidden-javascript-attachments-thumb-B.jpg",
+   "C": "video/out/howto/pdf-hidden-javascript-attachments/pdf-hidden-javascript-attachments-thumb-C.jpg"
+  },
+  "started": "2027-01-01",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2027-01-01"
  }
 ]

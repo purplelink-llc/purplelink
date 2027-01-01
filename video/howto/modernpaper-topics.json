@@ -105,7 +105,7 @@
    "since": "1.0.0",
    "page_states_it": true,
    "status": "open",
-   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only. 2026-12-19: passed over again for the same reason (the page says highlights, notes and drawings save into the PDF; it does not say they are flattened). 2026-12-21: passed over again (page 1.3.0 still says highlights and notes save into the PDF, not that they are flattened). 2026-12-24: passed over again (page 1.3.1 still does not say annotations are flattened). 2026-12-25: passed over again (page 1.3.1, same reason). 2026-12-26: passed over again (page 1.3.2, same reason). 2026-12-27: passed over again. Page 1.4.0 now says highlights, notes and drawings save into the PDF and other readers show them, but it still does not say annotations are flattened, and the symptom cannot be reproduced for the gate. 2026-12-28: passed over again (page 1.4.0, same reason). 2026-12-29: passed over again (page 1.4.0, same reason). 2026-12-30: passed over again (page 1.4.0, same reason). 2026-12-31: passed over again (page 1.4.0, same reason)."
+   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only. 2026-12-19: passed over again for the same reason (the page says highlights, notes and drawings save into the PDF; it does not say they are flattened). 2026-12-21: passed over again (page 1.3.0 still says highlights and notes save into the PDF, not that they are flattened). 2026-12-24: passed over again (page 1.3.1 still does not say annotations are flattened). 2026-12-25: passed over again (page 1.3.1, same reason). 2026-12-26: passed over again (page 1.3.2, same reason). 2026-12-27: passed over again. Page 1.4.0 now says highlights, notes and drawings save into the PDF and other readers show them, but it still does not say annotations are flattened, and the symptom cannot be reproduced for the gate. 2026-12-28: passed over again (page 1.4.0, same reason). 2026-12-29: passed over again (page 1.4.0, same reason). 2026-12-30: passed over again (page 1.4.0, same reason). 2026-12-31: passed over again (page 1.4.0, same reason). 2027-01-01: passed over again (page 1.4.0, same reason)."
   },
   {
    "rank": 6,
@@ -524,8 +524,9 @@
    "free_mac_fix": true,
    "modernpaper": "File > Save Flattened Copy",
    "since": "1.0.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "drafted",
+   "publish_note": "2027-01-01: storyboard, fixtures and both cuts built and checked, not published. Held until a ModernPaper release after 1.4.0: make the fixtures and page.jpg again with that release, run qpdf --check on them, rebuild, then publish and set done."
   },
   {
    "rank": 28,
@@ -540,9 +541,10 @@
    "free_mac_fix": false,
    "modernpaper": "File > Compare with Earlier Version (marks added and removed words)",
    "since": "1.1.0",
-   "page_states_it": false,
+   "page_states_it": true,
    "status": "open",
-   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic"
+   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic",
+   "skip_note": "2027-01-01: passed over; the live page states the feature, but searches found only vendor pages, no real user thread."
   },
   {
    "rank": 29,
@@ -557,9 +559,10 @@
    "free_mac_fix": false,
    "modernpaper": "Pages > Add Image (nine places, size, opacity; every, first or this page)",
    "since": "1.1.0",
-   "page_states_it": false,
+   "page_states_it": true,
    "status": "open",
-   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic"
+   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic",
+   "skip_note": "2027-01-01: passed over; the live page states the feature, but searches found only vendor pages, no real user thread."
   },
   {
    "rank": 30,
@@ -569,16 +572,17 @@
    "demand_estimate": "low",
    "demand_basis": "ESTIMATE: developer/security niche, few user threads.",
    "sources": [
-    "https://community.adobe.com/t5/acrobat-services-api-discussions/remove-embedded-javascript-in-pdf-file/m-p/12018975",
-    "https://pikepdf.readthedocs.io/en/latest/topics/sanitize.html"
+    "https://community.adobe.com/questions-9/how-to-remove-active-content-from-pdf-document-1241102",
+    "https://community.adobe.com/questions-9/remove-executable-code-from-pdf-1248429",
+    "https://www.tned.uscourts.gov/node/523052"
    ],
-   "manual_fix": "No built-in Mac fix; Acrobat Preflight or pikepdf only",
-   "fix_doc": null,
-   "free_mac_fix": false,
+   "manual_fix": "Preview: File > Print > Save as PDF writes a copy without the scripts and attachments",
+   "fix_doc": "https://support.apple.com/guide/mac-help/save-a-document-as-a-pdf-on-mac-mchlp1531/mac",
+   "free_mac_fix": true,
    "modernpaper": "File > Save Clean Copy (attachments, scripts, automatic actions)",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done"
   },
   {
    "rank": 31,
