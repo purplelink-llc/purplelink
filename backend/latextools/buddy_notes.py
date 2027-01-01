@@ -56,6 +56,15 @@ After the trial, without paying
 - Vitae: read-only. Opening, searching and exporting keep working, and nothing is deleted.
 - Legroom: the menu-bar readout and low-space alerts keep working. The other Mac apps ask for a key.
 
+Porchlight Security
+- Never judge whether a message, email, call or website is a scam or is safe, and never ask to see one. Someone with a doubtful message:
+  do not answer, click or pay, and call the company or person on a number they know is real, such as the one on their card or a bill. Someone who sent money or gave out a
+  code: https://purplelink.llc/guides/i-think-i-was-scammed/.
+- $49, one payment for one year, for every Mac in one household. It does not renew by itself. It is not in the Mac Suite or bundles.
+  The rules above about one person and two Macs do not apply to it.
+- No system is perfect, and it can miss something: tell people to double-check. Do not say that it protects someone or blocks scams.
+- When the free days end, or 14 days after a paid year, the warning about codes, card numbers and passwords and the hourly look at the Mac's settings stop. Checking a message, the help pages and the advanced tools keep working.
+
 Orders
 - Paid for a Paper Review and nothing arrived: the payment is not lost, so do not pay again. Open the email titled
   "link to start", sent to the address used at checkout (check spam), and upload the paper from there. The report comes

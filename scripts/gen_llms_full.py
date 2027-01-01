@@ -31,6 +31,7 @@ PAGES = [
     "keyfeel/",
     "tapefolio/",
     "lenscrib/",
+    "porchlight/",
     "nee/",
     "modernpaper/",
     "lenses/",

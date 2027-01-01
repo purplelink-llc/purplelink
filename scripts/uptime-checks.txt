@@ -32,6 +32,7 @@ dl-tapefolio|GET|https://purplelink.llc/.netlify/functions/tapefolio-download|40
 dl-outbound-veil|GET|https://purplelink.llc/.netlify/functions/outbound-veil-download|400
 dl-nee|GET|https://purplelink.llc/.netlify/functions/nee-download|400
 dl-lenscrib|GET|https://purplelink.llc/.netlify/functions/lenscrib-download|400
+dl-porchlight|GET|https://purplelink.llc/.netlify/functions/porchlight-download|400
 dl-modernpaper|GET|https://purplelink.llc/.netlify/functions/modernpaper-download|400
 dl-panely|GET|https://purplelink.llc/.netlify/functions/panely-download|400
 dl-summonly|GET|https://purplelink.llc/.netlify/functions/summonly-download|400
