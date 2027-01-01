@@ -173,3 +173,14 @@ def test_the_purchase_record_keeps_its_other_fields(env):
     ask()
     after = app.paper_tokens_dict.get(SESSION)
     assert {k: after[k] for k in before} == before and after["invoice_id"] == "in_1"
+
+
+def test_a_multi_review_order_emails_the_invoice_and_returns_no_link(env):
+    setup, app, mails = env
+    stripe, ask = setup()
+    app.paper_tokens_dict[SESSION] = {**app.paper_tokens_dict[SESSION],
+                                      "product_cfg": app.PAID_PRODUCTS["paper-review-pack-5"]}
+    for r in (ask(), ask()):
+        assert r.status_code == 200 and r.json()["emailed"] is True, r.text
+        assert "stripe.test" not in r.text and "invoice_pdf" not in r.json()
+    assert len(mails) == 1 and "https://stripe.test/in_1.pdf" in mails[0]["html"]

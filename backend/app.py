@@ -154,6 +154,20 @@ def _is_volume_pack(entry) -> bool:
     return isinstance(entry, dict) and not entry.get("expires_at")
 
 
+def _is_multi_review(entry) -> bool:
+    """An order of more than one review (volume pack, plan, Publication Pack, annual reward). Its links go to
+    different people, so one link's holder is not told the order's session id or given its invoice."""
+    if not isinstance(entry, dict):
+        return False
+    if entry.get("lab_plan") or entry.get("product_key") == lab.PUBLICATION_PACK:
+        return True
+    cfg = entry.get("product_cfg") or PAID_PRODUCTS.get(entry.get("product_key", ""), {})
+    # Replacement tokens (attempt 2 or later) do not turn a single purchase into a pack.
+    attempts = entry.get("attempts") or {}
+    originals = sum(1 for t in entry.get("tokens") or [] if int(attempts.get(t, 1)) == 1)
+    return int(cfg.get("qty", 1) or 1) > 1 or originals > 1
+
+
 paper_tokens_dict = DurableDict(
     modal.Dict.from_name("paper-review-tokens", create_if_missing=True),
     durable_volume, "paper-tokens", keep=_is_volume_pack,
@@ -4266,8 +4280,9 @@ def web():
         """Exchange a Stripe session_id (or an already-issued job token) for
         the job token(s).
 
-        Returns the first unconsumed token for single-purchase products,
-        or the full list for volume packs. Marks the session as redeemed.
+        By session_id: returns the first unconsumed token for single-purchase
+        products, or the full list for volume packs. By token: returns that
+        token only. Marks the session as redeemed.
 
         Volume-pack buyers who saved a token from a previous redemption (the
         "Use this token" link on the pack success page) can also look their
@@ -4372,9 +4387,9 @@ def web():
                 "plan_name": lab.LAB_PRODUCTS.get(product_key, {}).get("name", "Lab"),
                 "valid_until": lab.date_label(entry.get("term_ends_at") or 0),
             }
-            if token_lookup:
-                # Looked up by one token: that token only, never the rest of the batch.
-                _lab_tokens, _lab_unused, _lab_first = [token_lookup], [token_lookup], token_lookup
+        if token_lookup and token_lookup in tokens:
+            # Looked up by one token: that token only, never the rest of the order.
+            _lab_tokens, _lab_unused, _lab_first = [token_lookup], [token_lookup], token_lookup
 
         return JSONResponse({
             **_lab_fields,
@@ -4806,7 +4821,7 @@ def web():
                     logger.exception("failed to stamp viewed_at for token=%s", token[:12])
 
             # Resolve the Stripe session_id server-side so the "Get invoice"
-            # button on the status page can work at all. We deliberately
+            # button on the status page can work at all. Single orders only. We deliberately
             # never put session_id in the status URL (it's a bearer
             # credential for /paper-review/redeem-session — see upload.js —
             # and would otherwise leak into browser history / Referer
@@ -4835,9 +4850,8 @@ def web():
                 "deterministic_findings": entry.get("deterministic_findings"),
                 "upgrade_offers": entry.get("upgrade_offers"),
                 "followups": entry.get("followups"),
-                # A lab batch's session id is its plan's root key: the plan's tokens are bearer credentials for the
-                # whole batch, so the status page never receives it (it has no invoice to fetch either).
-                "session_id": None if (isinstance(_status_entry, dict) and _status_entry.get("lab_plan")) else session_id_for_invoice,
+                # The session id of a multi-review order opens every review in it, so a link holder never receives it.
+                "session_id": None if _is_multi_review(_status_entry) else session_id_for_invoice,
                 "_note": "This result will be deleted from server storage shortly. Save it now.",
             }
             return JSONResponse({k: v for k, v in payload.items() if v is not None or k in ("annotated_pdf_b64",)})
@@ -4847,6 +4861,8 @@ def web():
             _sid, _purchase = _lookup_token(entry["replacement_token"])
             if isinstance(_purchase, dict):
                 restart_url = _restart_link(_sid, _purchase, entry["replacement_token"]) or None
+                if restart_url and "?session_id=" in restart_url and _is_multi_review(_purchase):
+                    restart_url = None
         return JSONResponse({
             "status": status,
             "progress_pct": entry.get("progress_pct", 0),
@@ -6098,7 +6114,8 @@ def web():
         """Use the Stripe Invoices API to issue one PDF invoice, marked as
         paid, for a past Checkout session, then email it once via Resend.
         Asking again returns the same invoice. The caller provides the Stripe session_id and (optionally)
-        an institutional tax-ID line to append."""
+        an institutional tax-ID line to append. For a multi-review order the invoice is only emailed to the
+        buyer; the response carries no link to it."""
         if not await _enforce_rate_limit_async(request, "paper-review-invoice"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
@@ -6187,6 +6204,7 @@ def web():
             invoice_pdf = invoice.get("invoice_pdf")
             hosted_invoice_url = invoice.get("hosted_invoice_url")
             emailed = already_issued and bool(token_entry.get("invoice_emailed"))
+            _email_result = None
 
             # Email it, once
             if customer_email and invoice_pdf and not emailed:
@@ -6212,10 +6230,15 @@ def web():
                 except Exception:
                     logger.exception("invoice email failed")
 
+        links = {"invoice_pdf": invoice_pdf, "hosted_invoice_url": hosted_invoice_url}
+        if _is_multi_review(token_entry):
+            if not (emailed or (_email_result or {}).get("status") == "ok"):
+                return JSONResponse({"error": "email_failed"}, status_code=502)
+            links = {"emailed": True}
+
         return JSONResponse({
             "status": "ok",
-            "invoice_pdf": invoice_pdf,
-            "hosted_invoice_url": hosted_invoice_url,
+            **links,
             "amount": amount_total,
             "already_issued": already_issued,
             # a finalized invoice cannot be edited; the page tells the buyer how to get the line added
