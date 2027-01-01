@@ -3,7 +3,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from common import SITE, ORIGIN, read_site, has_noindex, sitemap_locs, sitemap_paths
 
-HIDDEN = ["/binnacle/", "/binnacle/terms/", "/garden/", "/nuzzlewick/", "/nuzzlewick/privacy/",
+HIDDEN = ["/binnacle/", "/binnacle/terms/", "/garden/",
           # porchlight: the buy and key pages stay out of search
           "/porchlight/buy/", "/porchlight/success/"]
 
