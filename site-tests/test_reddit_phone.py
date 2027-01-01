@@ -65,6 +65,13 @@ Body two
 '''
 
 
+# RFC 8291, appendix A: the standard's own keys and the exact bytes they must give.
+PHONE = {"endpoint": "https://web.push.apple.com/abc", "auth": "BTBZMqHH6r4Tts7J_aSIgg",
+         "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4"}
+SEALED = ("DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_"
+          "yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN")
+
+
 class Ok:
     status = 200
     __enter__ = lambda self: self
@@ -150,10 +157,11 @@ class RedditPhone(unittest.TestCase):
         self.add_posts()
         self.serve()
         for bad in ({"Tailscale_User_Login": ""}, {"Tailscale_User_Login": "x"}, {"Host": "127.0.0.1"}):
-            for path in ("/", "/i/post-claudeai-2026-12-29", "/v/post-claudeai-2026-12-29", "/clip", "/shortcut"):
+            for path in ("/", "/i/post-claudeai-2026-12-29", "/v/post-claudeai-2026-12-29", "/clip", "/shortcut", "/sw.js", "/icon.png"):
                 with self.subTest(bad=bad, path=path):
                     self.assertEqual(self.call("GET", path, **bad)[0], 403)
             self.assertEqual(self.call("POST", "/i/post-claudeai-2026-12-29", {"state": "posted"}, **bad)[0], 403)
+            self.assertEqual(self.call("POST", "/push", PHONE, **bad)[0], 403)
         self.assertEqual(self.m.load("post-claudeai-2026-12-29")["state"], "waiting")
 
     def test_page_escapes_text_and_leaves_paths_alone(self):
@@ -231,6 +239,38 @@ class RedditPhone(unittest.TestCase):
         self.m.main(["log"])
         self.assertFalse(self.logged)
         self.assertEqual(self.m.load("post-claudeai-2026-12-29")["state"], "skipped")
+
+    def test_push_encryption_matches_the_standard(self):
+        sealed = self.m.encrypt(b"When I grow up, I want to be a watermelon", PHONE, "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw",
+                                self.m.unb64("DGv6ra1nlYgDCS1FRnbzlw"))
+        self.assertEqual(self.m.b64(sealed), SEALED)
+
+    def test_the_app_gets_pushes_and_ntfy_is_the_fallback(self):
+        self.serve()
+        self.assertEqual(self.call("POST", "/push", PHONE, Origin="https://evil.example")[0], 403)
+        for bad in ("https://evil.example/x", "http://web.push.apple.com/x", "https://web.push.apple.com.evil.example/x",
+                    "https://web.push.apple.com@evil.example/x", "https://web.push.apple.com:22/x", ""):
+            self.assertEqual(self.call("POST", "/push", {**PHONE, "endpoint": bad})[0], 400, bad)
+        self.assertFalse(self.sent)
+        for _ in range(2):  # opening the app again must not notify again
+            self.assertEqual(self.call("POST", "/push", PHONE)[0], 204)
+        self.assertEqual([r.full_url for r in self.sent], [PHONE["endpoint"]])
+        self.assertEqual((self.m.HOME / "push.json").stat().st_mode & 0o777, 0o600)
+        self.m.main(["replies", str(self.tmp / "r.md")])
+        self.assertEqual([r.full_url for r in self.sent], [PHONE["endpoint"]] * 2)
+        self.assertNotIn(b"Legroom", self.sent[1].data)  # only the phone can read it
+        self.assertLess(len(self.sent[1].data), 4096)
+
+        def gone(req, timeout):
+            if "apple" in req.full_url:
+                raise self.m.urllib.error.HTTPError(req.full_url, 410, "Gone", {}, None)
+            self.sent.append(req)
+            return Ok()
+        self.add_posts()
+        with mock.patch.object(self.m.urllib.request, "urlopen", gone):
+            self.m.main(["next"])
+        self.assertEqual(self.sent[2].full_url, self.m.NTFY)
+        self.assertEqual(self.m.push_state()["phones"], [])
 
 
 if __name__ == "__main__":

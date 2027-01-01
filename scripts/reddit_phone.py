@@ -17,7 +17,11 @@ Private data lives in ~/.purplelink/reddit/phone (REDDIT_PHONE_HOME overrides): 
 .ts.net:8444", "login": "..."}, items/<id>.json. The ntfy topic is the reply job's own (~/.config/muscleonglp/ntfy-topic).
 
 Access: every request needs the Host in config.json and the Tailscale-User-Login header that `tailscale serve` adds,
-equal to "login". A Funnel request carries no such header, so it is refused. Stdlib only.
+equal to "login". A Funnel request carries no such header, so it is refused.
+
+On the iPhone the page is also an app: Safari, Share, Add to Home Screen, then "Turn on notifications". Pushes then go
+straight to that app (Web Push, encrypted to the phone) and ntfy is only the fallback. Keys and the phone's address are
+in push.json. Stdlib only, except the push encryption, which needs the cryptography package.
 """
 from __future__ import annotations
 
@@ -33,6 +37,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -43,6 +49,9 @@ TOPIC_FILE = Path(os.environ.get("REDDIT_PHONE_TOPIC") or Path.home() / ".config
 NTFY = os.environ.get("REDDIT_PHONE_NTFY") or "https://ntfy.sh"
 CHANGELOG = Path.home() / ".purplelink/insights/changelog/log_change.py"
 SHORTCUT = "Reddit Body.shortcut"
+ICON = Path(__file__).with_name("reddit_phone_icon.png")
+PUSH_HOSTS = (".push.apple.com",)  # the only place a push may be sent; the address comes from a web request
+PUSH_SUBJECT = "mailto:push@example.com"  # the standard wants a contact; no real one is given away
 REPLY_DAYS = 3  # a reply to an older thread is not worth posting; it leaves the list
 BEST = "BEST ONE TODAY"  # how the reply job starts the note of its pick
 ID = re.compile(r"[a-z0-9-]{1,80}")
@@ -155,6 +164,124 @@ def reply_shortcut(it: dict) -> str:
     return "shortcuts://run-shortcut?name=Reddit%20Reply&input=text&text=" + urllib.parse.quote(payload, safe="")
 
 
+def b64(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+def unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def push_state() -> dict:
+    """push.json: this server's signing key (made once) and the phones that asked for notifications."""
+    from cryptography.hazmat.primitives.asymmetric import ec
+    p = HOME / "push.json"
+    if p.is_file():
+        return json.loads(p.read_text(encoding="utf-8"))
+    st = {"key": b64(ec.generate_private_key(ec.SECP256R1()).private_numbers().private_value.to_bytes(32, "big")), "phones": []}
+    save_push(st)
+    return st
+
+
+def save_push(st: dict) -> None:
+    tmp = HOME / "push.tmp"
+    tmp.touch(0o600)
+    tmp.write_text(json.dumps(st, indent=1), encoding="utf-8")
+    tmp.replace(HOME / "push.json")
+
+
+def key_pair(raw: str):
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    key = ec.derive_private_key(int.from_bytes(unb64(raw), "big"), ec.SECP256R1())
+    return key, key.public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+
+
+def encrypt(text: bytes, phone: dict, sender: str | None = None, salt: bytes | None = None) -> bytes:
+    """RFC 8291 (Web Push message encryption), one record. sender and salt are fixed only by the test vector."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+    def hkdf(salt: bytes, secret: bytes, info: bytes, size: int) -> bytes:
+        return HKDF(algorithm=hashes.SHA256(), length=size, salt=salt, info=info).derive(secret)
+
+    salt = salt or os.urandom(16)
+    key, public = key_pair(sender or b64(ec.generate_private_key(ec.SECP256R1()).private_numbers().private_value.to_bytes(32, "big")))
+    theirs = unb64(phone["p256dh"])
+    shared = key.exchange(ec.ECDH(), ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), theirs))
+    secret = hkdf(unb64(phone["auth"]), shared, b"WebPush: info\0" + theirs + public, 32)
+    sealed = AESGCM(hkdf(salt, secret, b"Content-Encoding: aes128gcm\0", 16)).encrypt(
+        hkdf(salt, secret, b"Content-Encoding: nonce\0", 12), text + b"\2", None)
+    return salt + (4096).to_bytes(4, "big") + bytes([len(public)]) + public + sealed
+
+
+def signed(endpoint: str, raw: str) -> str:
+    """The VAPID header (RFC 8292): says which server sends, so Apple accepts the push."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+    key, public = key_pair(raw)
+    claims = {"aud": "https://" + urllib.parse.urlsplit(endpoint).netloc, "exp": int(time.time()) + 12 * 3600, "sub": PUSH_SUBJECT}
+    head = ".".join(b64(json.dumps(part).encode()) for part in ({"typ": "JWT", "alg": "ES256"}, claims))
+    r, s = decode_dss_signature(key.sign(head.encode(), ec.ECDSA(hashes.SHA256())))
+    return f"vapid t={head}.{b64(r.to_bytes(32, 'big') + s.to_bytes(32, 'big'))}, k={b64(public)}"
+
+
+def app_push(title: str, text: str, path: str) -> int:
+    """Notify the app on each phone that asked for it. Returns how many pushes Apple took."""
+    if not (HOME / "push.json").is_file():
+        return 0
+    st, n = push_state(), sum(waiting(i) for i in items())
+    # Safari's declarative form: the phone shows it and opens "navigate" on a tap, even if the worker was cleared.
+    message = json.dumps({"web_push": 8030, "app_badge": n, "notification": {
+        "title": title, "body": text[:600], "navigate": f"https://{config()['host']}{path}", "app_badge": str(n)}},
+        ensure_ascii=False).encode()
+    sent, gone = 0, []
+    for phone in st["phones"]:
+        req = urllib.request.Request(phone["endpoint"], data=encrypt(message, phone), method="POST", headers={
+            "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "TTL": "43200", "Urgency": "high",
+            "Authorization": signed(phone["endpoint"], st["key"])})
+        try:
+            with urllib.request.urlopen(req, timeout=30):
+                sent += 1
+        except urllib.error.HTTPError as e:
+            print(f"app push refused ({e.code})")
+            if e.code in (404, 410):  # the app was removed or notifications were turned off
+                gone.append(phone["endpoint"])
+        except OSError as e:
+            print(f"app push failed ({type(e).__name__})")
+    if gone:
+        st = push_state()
+        st["phones"] = [p for p in st["phones"] if p["endpoint"] not in gone]
+        save_push(st)
+    return sent
+
+
+def add_phone(endpoint: str, p256dh: str, auth: str) -> bool | None:
+    """True if new, False if known, None if it is not an iPhone push address."""
+    u = urllib.parse.urlsplit(endpoint)
+    try:
+        ok = u.scheme == "https" and not u.port and "@" not in u.netloc and (u.hostname or "").endswith(PUSH_HOSTS)
+        ok = ok and len(unb64(p256dh)) == 65 and len(unb64(auth)) == 16
+    except ValueError:
+        ok = False
+    if not ok:
+        return None
+    st, phone = push_state(), {"endpoint": endpoint, "p256dh": p256dh, "auth": auth}
+    if any({**p, "added": ""} == {**phone, "added": ""} for p in st["phones"]):
+        return False
+    st["phones"] = [p for p in st["phones"] if p["endpoint"] != endpoint] + [{**phone, "added": now().isoformat()}]
+    save_push(st)
+    return True
+
+
+def hello() -> int:
+    n = sum(waiting(i) for i in items())
+    return app_push("Notifications are on", f"{n} waiting." if n else "Nothing is waiting.", "/")
+
+
 def push(it: dict, dry: bool) -> None:
     page = f"https://{config()['host']}/i/{it['id']}"
     what = "Post" if it["kind"] == "post" else "Reply"
@@ -166,6 +293,11 @@ def push(it: dict, dry: bool) -> None:
         body["actions"].append({"action": "view", "label": "Copy and go", "url": reply_shortcut(it)})
     if dry:
         print(json.dumps(body, ensure_ascii=False))
+        return
+    if app_push(title, text, f"/i/{it['id']}"):
+        print(f"sent to the app: {title}")
+        it["pushed"] = now().isoformat()
+        save(it)
         return
     body["topic"] = TOPIC_FILE.read_text(encoding="utf-8").strip()
     req = urllib.request.Request(NTFY, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
@@ -311,6 +443,7 @@ font:15px/1.5 -apple-system,system-ui,sans-serif}
 input{width:100%;min-height:48px;padding:10px 12px;border:1px solid #45454f;border-radius:12px;background:#1b1b20;
 color:#ececf0;font-size:16px}
 video{width:100%;border-radius:12px;background:#000}ul{list-style:none;padding:0}li a{text-align:left}
+[hidden]{display:none}
 :focus-visible{outline:3px solid #a9b8ff;outline-offset:2px}
 """
 
@@ -336,7 +469,52 @@ if(v){let file=null;
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='video.mp4';a.click()});
   load();
 }
+// The app part: a worker for notifications, the number on the icon, and a fresh list on every return.
+const list=document.getElementById('push');
+if(list){
+  const on=document.getElementById('on'),note=document.getElementById('note'),test=document.getElementById('test');
+  navigator.setAppBadge?.(+list.dataset.waiting).catch(()=>{});
+  let hid=false;
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=true;else if(hid)location.reload()});
+  const key=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const send=async s=>{const j=s.toJSON();const r=await fetch('/push',{method:'POST',body:new URLSearchParams(
+    {endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth})});if(!r.ok)throw 0};
+  const done=()=>{on.hidden=true;test.hidden=false;note.textContent='Notifications are on.'};
+  (async()=>{
+    if(!('serviceWorker' in navigator))return;
+    const reg=await navigator.serviceWorker.register('/sw.js');
+    if(!('pushManager' in reg)){note.textContent='To get notifications: tap Share, then Add to Home Screen, and open Reddit from there.';return}
+    const old=await reg.pushManager.getSubscription();
+    if(old&&Notification.permission==='granted'){await send(old);return done()}
+    if(Notification.permission==='denied'){note.textContent='Notifications are blocked. Turn them on in Settings, Notifications, Reddit.';return}
+    on.hidden=false;
+    on.addEventListener('click',async()=>{on.disabled=true;
+      try{if(await Notification.requestPermission()!=='granted')throw 0;
+        const ready=await navigator.serviceWorker.ready;
+        await send(await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key(list.dataset.key)}));done()}
+      catch{note.textContent='That did not work. Close the app, open it and try again.'}
+      on.disabled=false});
+  })().catch(()=>{note.textContent='Notifications could not be checked. Pull the app closed and open it again.'});
+  test.addEventListener('click',async()=>{const r=await fetch('/push/test',{method:'POST'}).catch(()=>null);
+    say(test,r?.ok?'Sent':'It did not go out')});
+}
 """
+
+# Older iPhones hand the push to this worker; newer ones show it themselves.
+WORKER = """
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('push',e=>{const d=e.data.json(),n=d.notification;
+  e.waitUntil(Promise.all([self.registration.showNotification(n.title,{body:n.body,data:n.navigate}),
+    self.navigator.setAppBadge?.(d.app_badge)]))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const url=e.notification.data;
+  e.waitUntil(self.clients.matchAll({type:'window'}).then(async([c])=>{
+    if(c)try{await c.navigate(url);return await c.focus()}catch{}
+    return self.clients.openWindow(url)}))});
+"""
+MANIFEST = json.dumps({"name": "Reddit replies", "short_name": "Reddit", "id": "/", "start_url": "/", "scope": "/",
+                       "display": "standalone", "background_color": "#121214", "theme_color": "#121214",
+                       "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]})
 
 
 def pin(text: str) -> str:
@@ -345,7 +523,7 @@ def pin(text: str) -> str:
 
 # The page's own style and script are allowed by hash, so injected ones would not run.
 CSP = (f"default-src 'none'; style-src {pin(CSS)}; script-src {pin(JS)}; media-src 'self'; connect-src 'self'; "
-       "form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+       "img-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 
 
 def esc(s) -> str:
@@ -355,6 +533,9 @@ def esc(s) -> str:
 def shell(title: str, body: str) -> str:
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{esc(title)}</title>'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
+            '<link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon.png">'
+            '<link rel="icon" href="/icon.png"><meta name="theme-color" content="#121214">'
+            '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Reddit">'
             f'<style>{CSS}</style></head><body><main>{body}</main><script>{JS}</script></body></html>')
 
 
@@ -370,7 +551,12 @@ def list_page() -> str:
                 + ('<strong class="best">Best one today</strong><br>' if best_today(i) else "") +
                 f'<span class="dim">r/{esc(i["sub"])}</span><br>'
                 f'{esc(i["title"])}</a></li>' for i in rows) + "</ul>"
-    return shell("Reddit", out if live else out + "<p>Nothing is waiting.</p>")
+    if not live:
+        out += "<p>Nothing is waiting.</p>"
+    return shell("Reddit", out + (
+        f'<section id="push" data-waiting="{len(live)}" data-key="{b64(key_pair(push_state()["key"])[1])}">'
+        '<button class="btn main" id="on" hidden>Turn on notifications</button><p class="dim" id="note" role="status"></p>'
+        '<button class="btn" id="test" hidden>Send a test notification</button></section>'))
 
 
 def item_page(it: dict) -> str:
@@ -400,7 +586,8 @@ def item_page(it: dict) -> str:
     else:
         out += (f'<p class="dim">{e["note"]}</p>'
                 f'<a class="btn main" data-copy="body" href="{e["url"]}" target="_blank" rel="noreferrer">'
-                'Copy reply and open the thread</a>')
+                'Copy reply and open the thread</a>'
+                f'<a class="btn" href="{esc(reply_shortcut(it))}">Do both with the Reddit Reply shortcut</a>')
     out += (f'<pre id="body">{e["body"]}</pre><h2>After posting</h2><form method="post" action="/i/{e["id"]}">'
             '<label for="u" class="dim">Link to it, if you have it handy (optional)</label>'
             f'<input id="u" name="url" inputmode="url" autocomplete="off" value="{esc(it.get("posted_url", ""))}">'
@@ -453,6 +640,12 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         if path == "/":
             return self.reply(200, list_page())
+        if path == "/sw.js":
+            return self.reply(200, WORKER, "text/javascript; charset=utf-8")
+        if path == "/app.webmanifest":
+            return self.reply(200, MANIFEST, "application/manifest+json")
+        if path == "/icon.png":
+            return self.reply(200, ICON.read_bytes(), "image/png")
         if path == "/clip":
             it = load(self.server.current) if self.server.current else None
             return self.reply(200 if it else 404, it["body"] if it else "Open the post on the Reddit page first, then run this again.", "text/plain; charset=utf-8")
@@ -489,6 +682,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, "Not allowed", "text/plain")
         form = urllib.parse.parse_qs(self.rfile.read(int(size)).decode("utf-8", "replace"))
         path = urllib.parse.urlsplit(self.path).path
+        if path == "/push":
+            new = add_phone(*(form.get(k, [""])[0] for k in ("endpoint", "p256dh", "auth")))
+            if new is None:
+                return self.reply(400, "Not a push address", "text/plain")
+            if new:
+                hello()
+            return self.reply(204)
+        if path == "/push/test":
+            return self.reply(204 if hello() else 502)
         it = self.find("/i/") if path.startswith("/i/") else None
         state, url = form.get("state", [""])[0], form.get("url", [""])[0].strip()
         if not it or state not in ("posted", "skipped"):
