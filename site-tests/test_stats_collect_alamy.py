@@ -99,6 +99,31 @@ class PhotoReads(unittest.TestCase):
         sc = _load()
         assert _adobe(sc, FakePage("DOWNLOADS\n-\nEARNINGS\n-\n")) == {"downloads": 0, "balance": 0.0}
 
+    def test_adobe_reads_the_lifetime_figures(self):
+        """2027-01-01: the page opens on "This year", which went blank on January 1, and the day's sweep failed."""
+        sc = _load()
+
+        class Year(FakePage):
+            chosen = None
+
+            def select_option(self, sel, value):
+                self.chosen = (sel, value)
+                self.body = TILES.format(6, "$4.31")
+
+        page = Year(TILES.format("-", "-") + "My Portfolio\nDOWNLOADS\n2\n")
+        assert sc.collect_adobe(page).items() >= ADOBE_DONE.items()
+        assert page.chosen == ("select[name=timeFrameSelect]", "total")
+
+    def test_adobe_without_the_lifetime_choice_is_a_failed_read(self):
+        sc = _load()
+
+        class NoChoice(FakePage):
+            def select_option(self, *a, **k):
+                raise TimeoutError("no such element")
+
+        with self.assertRaisesRegex(RuntimeError, "didn't render"):
+            sc.collect_adobe(NoChoice(TILES.format(1, "$0.33")))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -255,6 +255,13 @@ def collect_adobe(page):
     # /en/portfolio prints the figures as plain label-then-value tiles.
     page.goto("https://contributor.stock.adobe.com/en/portfolio", wait_until="domcontentloaded")
     page.wait_for_timeout(9000)
+    # The tiles open on "This year", which matched the lifetime total only while every sale was from 2026: on
+    # 2027-01-01 they went blank. Every platform's figures here are lifetime ones, so ask for that.
+    try:
+        page.select_option("select[name=timeFrameSelect]", "total")
+    except Exception as e:
+        raise RuntimeError(f"Adobe portfolio figures didn't render (no Lifetime choice: {type(e).__name__})") from e
+    page.wait_for_timeout(7000)
     stats.update(settled_read(page, adobe_tiles, lambda t: "downloads" in t and "balance" in t,
                               "Adobe portfolio figures didn't render"))
 
