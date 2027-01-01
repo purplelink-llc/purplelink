@@ -3895,7 +3895,12 @@ class Office:
 
     def _owner_view(self, p):
         res = self._proposal_owner(p)
-        return {"owner": res["owner"], "owner_why": res["why"], "owner_options": res["options"]}
+        out = {"owner": res["owner"], "owner_why": res["why"], "owner_options": res["options"], "owner_suggest": None}
+        if not res["owner"]:
+            # Nobody fits clearly. The page offers the proposer by name on its button; Ben's tap is then the pick.
+            # Approving without a pick is still refused.
+            out["owner_suggest"] = self._proposal_owner(p, pick=p["from_role"])["owner"]
+        return out
 
     def _proposal_auto(self, p):
         """A safe in-role proposal goes straight into the proposing worker's backlog (gated and counted like any

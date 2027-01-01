@@ -94,6 +94,24 @@
   }
   function flat(lay) { return [...lay.decisions, ...lay.missing, ...lay.drafts.flatMap((g) => g.items)]; }   // the order J/K walk
 
+  // ---------- one at a time (the phone's way through the inbox, Ben 2026-12-31) ----------
+  // deck(): the order of the cards. `cur` stays in front while it still waits, so a card never changes under a thumb;
+  // skipped cards go to the back in the order they were skipped. perms: one card per pattern (permq.js), after the asks.
+  function deck(items, perms, cur, skipped) {
+    const rest = flat(layout((items || []).filter((i) => i.type !== "perm")));
+    const all = [...rest.filter((i) => i.type === "ask"), ...(perms || []), ...rest.filter((i) => i.type !== "ask")];
+    const sk = skipped || [], at = (i) => (i.key === cur ? -2 : sk.indexOf(i.key));
+    return all.map((i, n) => [i, n]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  }
+  // The worker an idea goes to: Ben's pick, the owner the office found, or the suggestion shown on the button.
+  function ownerOf(it) { const p = it.p || {}; return it.runBy || p.owner || p.owner_suggest || null; }
+  // A question or a permission can come back with the same key, so a hidden one is forgotten once it stopped waiting.
+  function prune(gone, live) {
+    for (const k of [...gone]) if (/^(ask-|pq:)/.test(k) && !live.has(k)) gone.delete(k);
+  }
+  const SETTLE_MS = 350;      // a second tap meant for the last card never decides the next one
+  function settled(shownAt, now) { return now - (shownAt || 0) >= SETTLE_MS; }
+
   function section(text, name) {
     const m = new RegExp(`^##\\s*${name}\\s*\\n([\\s\\S]*?)(?=^##\\s|$(?![\\s\\S]))`, "im").exec(text || "");
     return m ? m[1].trim() : "";
@@ -150,5 +168,6 @@
   function bulkAllowed(list) { return (list || []).length <= 1 || !(list || []).some(isOutward); }
 
   root.Inbox = { sections, prBadge, waitFor, helpDesk, failed, layout, flat, draftView, channelOf, isOutward, isMissing,
-    pasteByHand, approveGate, enterAccepts, bulkAllowed, seenTracker, keyGuard, DWELL_MS };
+    pasteByHand, approveGate, enterAccepts, bulkAllowed, seenTracker, keyGuard, DWELL_MS,
+    deck, ownerOf, prune, settled, SETTLE_MS };
 })(typeof window !== "undefined" ? window : globalThis);

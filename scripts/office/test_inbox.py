@@ -7,6 +7,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -231,3 +232,44 @@ class InboxRuleTests(InboxBase):
                        "Inbox.bulkAllowed", "Inbox.enterAccepts", "rev: item.q.rev", "if (PermQ.held(e.key, e.repeat))", "Inbox.isOutward(item)) return draftRow"):
             self.assertIn(needle, js)
         self.assertIn('noopener noreferrer" }, v.openLabel', js)
+
+
+class DeckTests(InboxBase):
+    """One card at a time on a phone (Ben 2026-12-31)."""
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_deck_rules(self):
+        script = """
+require(process.argv[1]); const I = globalThis.Inbox;
+const keys = (l) => l.map((i) => i.key);
+const items = [{key:'p-1',type:'idea',p:{}},{key:'ask-a',type:'ask',w:{id:'a'},line:'x'},{key:'perm-a-1',type:'perm'},
+  {key:'d-1',type:'done',d:{ok:true}},{key:'q-1',type:'queue',q:{channel:'email',kind:'email'}}];
+const perms = [{key:'card-x',type:'permcard'}];
+const gone = new Set(['ask-a|old','ask-a|new','pq:a|Bash(jq:*)','pq:b|Bash(ls:*)','p-1']);
+I.prune(gone, new Set(['ask-a|new','pq:b|Bash(ls:*)']));
+console.log(JSON.stringify({
+  order: keys(I.deck(items, perms, null, [])),
+  pinned: keys(I.deck(items, perms, 'q-1', ['ask-a'])),
+  skipped: keys(I.deck(items, perms, null, ['card-x','ask-a'])),
+  owner: [I.ownerOf({p:{}}), I.ownerOf({p:{owner_suggest:'s'}}), I.ownerOf({p:{owner:'o',owner_suggest:'s'}}), I.ownerOf({p:{owner:'o'},runBy:'r'})],
+  gone: [...gone], settled: [I.settled(1000, 1200), I.settled(1000, 1400)] }));
+"""
+        self.assertEqual(InboxRuleTests.run_node(script, None), {
+            "order": ["ask-a", "card-x", "d-1", "p-1", "q-1"],
+            "pinned": ["q-1", "card-x", "d-1", "p-1", "ask-a"],
+            "skipped": ["d-1", "p-1", "q-1", "card-x", "ask-a"],
+            "owner": [None, "s", "o", "r"],
+            "gone": ["ask-a|new", "pq:b|Bash(ls:*)", "p-1"], "settled": [False, True]})
+
+    def test_an_idea_nobody_owns_offers_its_proposer_but_still_needs_a_pick(self):
+        p = {"id": "x1", "from_role": "alpha", "role": "alpha", "role_explicit": False, "title": "Zzz qqq",
+             "text": "Zzz qqq", "t": time.time(), "status": "pending", "root": None}
+        self.o.proposals.append(p)
+        v = next(x for x in self.o.snapshot()["proposals"] if x["id"] == "x1")
+        self.assertEqual((v["owner"], v["owner_suggest"]), (None, "alpha"))
+        with self.assertRaises(ValueError):
+            self.o.proposal_action("approve", "x1")
+        self.assertEqual(p["status"], "pending")
+        self.o.proposal_action("approve", "x1", role="alpha")
+        self.assertEqual((p["status"], p["role"]), ("approved", "alpha"))
+

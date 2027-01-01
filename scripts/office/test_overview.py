@@ -276,7 +276,7 @@ class PageHelperTests(unittest.TestCase):
         self.assertIn("/static/overview.js", office.FILES)
         self.assertIn("/static/overview.css", office.FILES)
         js = (HERE / "web" / "office.js").read_text()
-        for needle in ("goOverview", "#overview", "Overview.render", "openInbox(o.key)"):
+        for needle in ("goOverview", "#overview", "Overview.render", "openNeeds(o.key)"):
             self.assertIn(needle, js)
         css = (HERE / "web" / "overview.css").read_text()
         self.assertNotIn("style=", (HERE / "web" / "overview.js").read_text())
