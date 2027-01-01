@@ -120,6 +120,8 @@ Not covered: the Modal digest cron (`backend/digest`), which commits digest file
   time zone the Mac is in, per Ben 2026-10-20) when `main` has
   unpublished site changes (`~/.purplelink/bin/netlify-batch-build.sh`; hook URLs in
   `~/.config/purplelink/netlify-build-hooks.json`, never print them; log `~/Library/Logs/purplelink-netlify-batch.log`).
+  Since 2027-01-01 each scheduled run waits until its builds are ready and triggers a dropped or failed one once more
+  (a push to `main` while the hook build is queued replaces it); if that fails too it logs and sends a Mac notification.
   To ship a server fix now (checkout, delivery, security): put `[deploy now]` in the PR title or squash message. For
   page text that truly cannot wait (a wrong price, a broken claim), run `bash ~/.purplelink/bin/netlify-batch-build.sh
   manual` after the merge. App releases never need either: version text on the site can wait for the slot. Do not call `netlify api
