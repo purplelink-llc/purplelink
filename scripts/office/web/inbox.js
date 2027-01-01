@@ -112,6 +112,21 @@
   const SETTLE_MS = 350;      // a second tap meant for the last card never decides the next one
   function settled(shownAt, now) { return now - (shownAt || 0) >= SETTLE_MS; }
 
+  // The swipe on a card. Reading comes first: a drag counts as a swipe only when it is clearly sideways, approving needs
+  // the full distance however fast the finger was, and only "Later" can be flicked. Pulling back before letting go cancels.
+  const SWIPE = { slop: 12, edge: 28, yes: 0.42, no: 0.35, flick: 0.2, speed: 0.8 };
+  function axis(dx, dy) {
+    if (Math.hypot(dx, dy) < SWIPE.slop) return null;
+    return Math.abs(dx) >= 1.73 * Math.abs(dy) ? "x" : "y";
+  }
+  function fromEdge(x, width) { return x < SWIPE.edge || x > width - SWIPE.edge; }
+  function swiped(dx, width, v, later) {         // v: px per ms over the last moment; -> 1 right, -1 left, 0 back
+    const part = Math.abs(dx) / (width || 1), dir = dx > 0 ? 1 : -1;
+    if (v * dir < -0.3) return 0;
+    if (dir > 0) return part >= SWIPE.yes ? 1 : 0;
+    return part >= SWIPE.no || (later && part >= SWIPE.flick && -v >= SWIPE.speed) ? -1 : 0;
+  }
+
   function section(text, name) {
     const m = new RegExp(`^##\\s*${name}\\s*\\n([\\s\\S]*?)(?=^##\\s|$(?![\\s\\S]))`, "im").exec(text || "");
     return m ? m[1].trim() : "";
@@ -169,5 +184,5 @@
 
   root.Inbox = { sections, prBadge, waitFor, helpDesk, failed, layout, flat, draftView, channelOf, isOutward, isMissing,
     pasteByHand, approveGate, enterAccepts, bulkAllowed, seenTracker, keyGuard, DWELL_MS,
-    deck, ownerOf, prune, settled, SETTLE_MS };
+    deck, ownerOf, prune, settled, SETTLE_MS, axis, fromEdge, swiped };
 })(typeof window !== "undefined" ? window : globalThis);

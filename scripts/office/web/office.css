@@ -498,6 +498,9 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
   .pq-card.in-left { animation: pq-in-left 180ms cubic-bezier(0.25, 1, 0.5, 1); }
 }
 @keyframes pq-in-right { from { transform: translateX(28px); opacity: 0.4; } }
+@keyframes dk-rise { from { transform: scale(0.95); } }
+@keyframes dk-from-r { from { transform: translateX(110%) rotate(7deg); } }
+@keyframes dk-from-l { from { transform: translateX(-110%) rotate(-7deg); } }
 @keyframes pq-in-left { from { transform: translateX(-28px); opacity: 0.4; } }
 
 /* the Log: hourly digests */
@@ -617,16 +620,31 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
   .top .chips .chip { flex: none; }
 }
 
-/* one card at a time (2026-12-31): the phone's way through what needs Ben. The card scrolls; the buttons stay in the
-   thumb zone. A draft's buttons (.dk-flow) come after its text instead, so the end is on screen before they are. */
-.sheet[data-kind="deck"] .sheet-body { overflow-x: hidden; display: flex; flex-direction: column; padding-bottom: 0; }
+/* one card at a time (2026-12-31), swiped like a deck: right says yes, left says no (or Later). The card scrolls, the
+   buttons under it do the same as the swipe and never move. An outward draft's approve button sits after its text. */
+.sheet[data-kind="deck"] .sheet-body { overflow: hidden; display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
 .sheet[data-kind="deck"] .sheet-body > * { flex: none; }
 .dk-count { font: 650 1.3rem/1.2 "Fraunces", Georgia, serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dk-bar { display: block; width: 100%; height: 6px; margin: 0 0 16px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--line); }
 .dk-bar::-webkit-progress-bar { background: var(--line); }
 .dk-bar::-webkit-progress-value { background: var(--good); }
 .dk-bar::-moz-progress-bar { background: var(--good); }
-.dk-card { display: grid; gap: 14px; align-content: start; grid-template-columns: minmax(0, 1fr); padding-bottom: 16px; }
+.sheet[data-kind="deck"] .sheet-body > .dk-stage { flex: 1 1 0; min-height: 0; position: relative; padding-bottom: 14px; }
+.dk-more::after { content: ""; position: absolute; inset: 10px 14px 6px; border-radius: 18px; background: color-mix(in oklch, var(--raise) 65%, var(--panel));
+  border: 1.5px solid var(--line); }
+.dk-card { position: relative; z-index: 1; height: 100%; overflow: hidden auto; overscroll-behavior: contain; display: grid; gap: 14px; align-content: start;
+  grid-template-columns: minmax(0, 1fr); padding: 16px 16px 20px; border: 1.5px solid var(--line); border-radius: 20px; background: var(--raise);
+  transform-origin: 50% 90%; }
+.dk-card, .dk-card * { touch-action: pan-y pinch-zoom; }
+.dk-card.dragging { user-select: none; -webkit-user-select: none; will-change: transform; }
+.dk-ghost { position: fixed; z-index: 3; margin: 0; pointer-events: none; }
+.dk-stamp { position: absolute; z-index: 2; top: 14px; left: 14px; right: 14px; margin: 0; padding: 12px 16px; border-radius: 14px; opacity: 0; pointer-events: none;
+  text-align: center; font: 650 1.2rem/1.25 "Fraunces", Georgia, serif; overflow-wrap: anywhere; border: 2px solid var(--tone); background: var(--panel); color: var(--tone); }
+.dk-stamp[data-side="yes"] { --tone: var(--good); --tone-ink: var(--good-ink); }
+.dk-stamp[data-side="no"] { --tone: var(--bad); --tone-ink: var(--bad-ink); }
+.dk-stamp[data-side="later"] { --tone: var(--cream); --tone-ink: var(--cream-ink); }
+.dk-stamp[data-side="locked"] { --tone: var(--warn); }
+.dk-stamp.armed { background: var(--tone); color: var(--tone-ink); }
 .dk-who { display: flex; align-items: center; gap: 12px; }
 .dk-who .portrait { border-radius: 10px; flex: none; }
 .dk-who strong, .dk-who small { display: block; }
@@ -640,17 +658,22 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 .dk-opts { display: grid; gap: 8px; }
 .dk-opts:empty { display: none; }
 .dk-opt { min-height: 56px; padding: 11px 14px; display: grid; gap: 2px; text-align: left; border-radius: 14px; cursor: pointer;
-  border: 1.5px solid var(--purple); background: var(--raise); color: var(--ink); font: inherit; font-weight: 700; overflow-wrap: anywhere; }
+  border: 1.5px solid var(--purple); background: var(--panel); color: var(--ink); font: inherit; font-weight: 700; overflow-wrap: anywhere; }
+.dk-opt em { margin-left: 8px; font-size: 13px; font-style: normal; font-weight: 600; color: var(--warn); white-space: nowrap; }
+.dk-opt[aria-pressed="true"] { border-color: var(--good); background: color-mix(in srgb, var(--good) 22%, var(--panel)); box-shadow: 0 0 0 1.5px var(--good); }
 .dk-opt small { font-size: 14px; font-weight: 500; color: var(--muted); }
-.dk-opt:active { background: color-mix(in oklch, var(--purple) 30%, var(--raise)); }
+.dk-opt:active { background: color-mix(in oklch, var(--purple) 30%, var(--panel)); }
+.dk-then { margin: 0; color: var(--muted); font-size: 14px; }
 .dk-write { display: grid; gap: 8px; }
 .dk-cmd { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.dk-acts { position: sticky; bottom: 0; margin: auto -16px 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); display: grid; gap: 8px;
-  background: var(--panel); border-top: 1.5px solid var(--line); }
-.dk-acts > .btn { width: 100%; }
+.dk-acts { padding: 10px 0 max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: stretch; }
+.dk-acts > .btn { flex: 1 1 auto; min-height: 56px; padding: 6px 12px; line-height: 1.2; }
+.dk-acts > .dk-yes { flex: 2 1 40%; font-size: 16px; }
+.dk-acts > .btn[aria-disabled="true"] { background: var(--panel); color: var(--muted); border-color: var(--line); }
+.dk-acts:has(> .why) { flex-wrap: wrap; }
+.dk-acts > .why { flex: 1 1 100%; }
 .dk-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .dk-row > .btn { flex: 1 1 auto; min-height: 48px; }
-.dk-flow { position: static; border-top: 0; }
 .dk-acts .why { padding: 0; }
 .sheet[data-kind="deck"] .toast { top: max(8px, env(safe-area-inset-top)); bottom: auto; left: 12px; right: 64px; transform: none; max-width: none;
   justify-content: space-between; padding-block: 4px; }
@@ -662,7 +685,9 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
   .irow .clamp1 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; white-space: normal; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .dk-in { animation: pq-in-right 180ms cubic-bezier(0.25, 1, 0.5, 1); }
+  .dk-in { animation: dk-rise 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .dk-from-r { animation: dk-from-r 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .dk-from-l { animation: dk-from-l 300ms cubic-bezier(0.22, 1, 0.36, 1); }
 }
 /* the count is on the overview itself, so the top bar fits one row there */
 @media (max-width: 599px) {

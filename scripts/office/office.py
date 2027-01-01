@@ -1779,12 +1779,15 @@ class Office:
         self.save()
         return self.snapshot_worker(rid)
 
-    def message(self, rid, text):
-        """Steer a running worker mid-task, or answer a worker that asked Ben (resumes its session)."""
+    def message(self, rid, text, ask=None):
+        """Steer a running worker mid-task, or answer a worker that asked Ben (resumes its session).
+        ask is the question Ben was looking at: an answer never lands on a question that replaced it."""
         w = self._worker(rid)
         text = str(text).strip()
         if not text:
             raise ValueError("empty message")
+        if ask and w.waiting_ben and w.waiting_ben != ask:
+            raise ValueError("the question changed, read the new one")
         with self.lock:
             if w.running and w.task and not w.ask_fixing:   # after a result its stdin is closed; then the message becomes the next task
                 self._send(w, "Message from Ben (CEO), mid-task: " + text)
@@ -5777,7 +5780,7 @@ def make_handler(office, token, port):
                 elif path == "/api/assign":
                     out = office.assign(body.get("role"), body.get("task"), wake=True)
                 elif path == "/api/message":
-                    out = office.message(body.get("role"), body.get("text"))
+                    out = office.message(body.get("role"), body.get("text"), ask=body.get("ask"))
                 elif path == "/api/hold":
                     out = office.hold(body.get("role"), body.get("on", True))
                 elif path == "/api/stop":

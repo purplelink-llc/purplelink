@@ -253,14 +253,34 @@ console.log(JSON.stringify({
   pinned: keys(I.deck(items, perms, 'q-1', ['ask-a'])),
   skipped: keys(I.deck(items, perms, null, ['card-x','ask-a'])),
   owner: [I.ownerOf({p:{}}), I.ownerOf({p:{owner_suggest:'s'}}), I.ownerOf({p:{owner:'o',owner_suggest:'s'}}), I.ownerOf({p:{owner:'o'},runBy:'r'})],
-  gone: [...gone], settled: [I.settled(1000, 1200), I.settled(1000, 1400)] }));
+  gone: [...gone], settled: [I.settled(1000, 1200), I.settled(1000, 1400)],
+  axis: [I.axis(8, 2), I.axis(40, 10), I.axis(-40, 10), I.axis(40, 30), I.axis(5, 40)],
+  edge: [I.fromEdge(10, 375), I.fromEdge(180, 375), I.fromEdge(365, 375)],
+  right: [I.swiped(160, 343, 0), I.swiped(120, 343, 3), I.swiped(160, 343, -0.5)],
+  left: [I.swiped(-130, 343, 0), I.swiped(-100, 343, -3), I.swiped(-100, 343, -3, true), I.swiped(-100, 343, -0.2, true), I.swiped(-130, 343, 0.5)] }));
 """
         self.assertEqual(InboxRuleTests.run_node(script, None), {
             "order": ["ask-a", "card-x", "d-1", "p-1", "q-1"],
             "pinned": ["q-1", "card-x", "d-1", "p-1", "ask-a"],
             "skipped": ["d-1", "p-1", "q-1", "card-x", "ask-a"],
             "owner": [None, "s", "o", "r"],
-            "gone": ["ask-a|new", "pq:b|Bash(ls:*)", "p-1"], "settled": [False, True]})
+            "gone": ["ask-a|new", "pq:b|Bash(ls:*)", "p-1"], "settled": [False, True],
+            "axis": [None, "x", "x", "y", "y"], "edge": [True, False, True],
+            "right": [1, 0, 0],                      # the full distance, never a flick, and pulling back cancels
+            "left": [-1, 0, -1, 0, 0]})              # only "Later" can be flicked
+
+    def test_an_answer_never_lands_on_a_newer_question(self):
+        w = self.o.workers["alpha"]
+        w.waiting_ben = "Keep the old page?"
+        seen = next(x for x in self.o.snapshot()["workers"] if x["id"] == "alpha")["needs_ben"]
+        w.waiting_ben = "Delete the old page?"
+        with mock.patch.object(self.o, "assign") as sent:
+            with self.assertRaises(ValueError):
+                self.o.message("alpha", "Yes", ask=seen)
+            sent.assert_not_called()
+            w.waiting_ben = seen
+            self.o.message("alpha", "Yes", ask=seen)
+            sent.assert_called_once()
 
     def test_an_idea_nobody_owns_offers_its_proposer_but_still_needs_a_pick(self):
         p = {"id": "x1", "from_role": "alpha", "role": "alpha", "role_explicit": False, "title": "Zzz qqq",

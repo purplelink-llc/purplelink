@@ -788,6 +788,7 @@
   function renderSheet() {
     if (!sheet.kind || !state) return;
     const body = $("sheet-body");
+    if (sheet.kind === "deck" && sheet.dk.drag) { sheet.dk.late = true; return; }   // never swap a card under a finger
     const sig = sheet.kind + JSON.stringify(sheetData()) + sheet.tab + sheet.compose + [...sheet.open].join() + (grow ? 1 : 0);
     if (sig === sheet.sig) return;
     sheet.sig = sig;
@@ -1295,7 +1296,9 @@
       sheet.sig = ""; renderSheet();
     };
     undo = { keys: list.map((i) => i.key), run, timer: setTimeout(flushUndo, 5000) };
-    toast(label, undoNow);
+    // the decision waits while a reason is written: it is undone first, then sent with the reason
+    const why = action === "reject" && sheet.kind === "deck" && list.length === 1 && list[0].type !== "idea";
+    toast(label, undoNow, why ? ["Add a reason", () => { undoNow(); askReason(list[0]); }] : null);
     say(label);
     focusKey = after || null;
     sheet.confirm = null; sheet.reject = null;
@@ -1319,6 +1322,7 @@
       sheet.dk.handled.delete(back);
       sheet.dk.skipped = sheet.dk.skipped.filter((k) => k !== back);
       sheet.dk.cur = back;
+      sheet.dk.back = sheet.dk.last && sheet.dk.last.key === back ? sheet.dk.last.dir : 0;     // from the side it left by
     }
     undo = null;
     toast(null);
@@ -1327,7 +1331,7 @@
   }
   window.addEventListener("pagehide", flushUndo);
 
-  function toast(text, onUndo) {
+  function toast(text, onUndo, more) {          // more: [label, what it does], a second button
     const t = $("toast");
     if (!text) { t.hidden = true; return; }
     const home = dlg.open ? dlg : document.body;
@@ -1336,6 +1340,10 @@
     const b = $("toast-undo");
     b.hidden = !onUndo;
     b.onclick = onUndo || null;
+    const m = $("toast-more");
+    m.hidden = !more;
+    m.textContent = more ? more[0] : "";
+    m.onclick = more ? more[1] : null;
     t.hidden = false;
     if (!onUndo) setTimeout(() => { if ($("toast-text").textContent === text) t.hidden = true; }, 4000);
   }
@@ -1394,7 +1402,7 @@
     gone.add(item.gk);
     if (sheet.dk) sheet.dk.handled.add(item.key);
     const run = async () => {
-      try { await api("POST", "/api/message", { role: item.w.id, text }); }
+      try { await api("POST", "/api/message", { role: item.w.id, text, ask: item.line }); }
       catch (e) {
         gone.delete(item.gk);
         if (sheet.dk) sheet.dk.handled.delete(item.key);
@@ -1863,9 +1871,14 @@
     dk.skipped = [...dk.skipped.filter((k) => k !== item.key), item.key];
     say("Moved to the end"); sheet.sig = ""; renderSheet();
   }
+  // One question, one version of a draft: when its text changes, the card starts over (pick, reading, settling).
+  const deckId = (item) => item.gk || (item.type === "queue" ? seenKey(item) : item.key);
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function deckSheet() {
     const dk = sheet.dk, q = deckItems(dk), item = q[0];
     const done = dk.handled.size + sheet.pq.done, total = done + q.length;
+    const was = $("sheet-body").querySelector(".dk-card");
+    if (was) dk.top = was.scrollTop;
     head(h("span", { class: "dk-count" }, item ? `${done + 1} of ${total}` : "Done"), "Needs you", null,
       btn("See all", "", () => { flushUndo(); openInbox(); }));
     $("sheet-title").classList.add("vh");
@@ -1877,110 +1890,230 @@
         btn("Close", "btn-wide", closeSheet)];
     }
     dk.cur = item.key;
-    const fresh = dk.shown !== item.key;
+    const fresh = dk.shown !== deckId(item);
     if (fresh) {
-      dk.shown = item.key; dk.at = performance.now(); dk.write = null; dk.fresh = true;
+      dk.shown = deckId(item); dk.at = performance.now(); dk.write = dk.pick = null; dk.fresh = true;
     }
     const on = (fn) => () => { if (Inbox.settled(dk.at, performance.now())) fn(); };
+    const later = { btn: "Later", label: "Later", kind: "later", need: q.length > 1 ? null : "Nothing else is waiting", run: () => deckLater(item) };
     const v = deckCard(item, on);
-    const later = q.length > 1 ? btn("Later", "", on(() => deckLater(item))) : null;
-    const why = rejectBlock(item);
-    return [bar, h("article", { class: `dk-card${fresh && done + dk.skipped.length ? " dk-in" : ""}`, "data-deck": item.key },
+    v.no = v.no || later;
+    const act = (dir) => {
+      const side = dir > 0 ? v.yes() : v.no;
+      if (side.need) { toast(side.need, null); return; }
+      deckFly(dir);
+      dk.last = { key: item.key, dir };
+      side.run();
+    };
+    const from = fresh && dk.back ? (dk.back > 0 ? " dk-from-r" : " dk-from-l") : fresh && done + dk.skipped.length ? " dk-in" : "";
+    if (fresh) dk.back = 0;
+    const card = h("article", { class: `dk-card${from}`, "data-deck": item.key },
       h("div", { class: "dk-who" }, item.w ? portrait(item.w, 40) : null,
         h("p", {}, h("strong", {}, v.who), h("small", {}, [v.kind, item.t ? ago(item.t) : ""].filter(Boolean).join(" · ")))),
-      h("h3", { class: "dk-title", tabindex: "-1" }, v.title), ...v.body),
-      h("div", { class: `dk-acts${v.flow ? " dk-flow" : ""}` }, ...(why ? [why] : [v.main, h("div", { class: "dk-row" }, ...v.small, later)]))];
+      h("h3", { class: "dk-title", tabindex: "-1" }, v.title), ...v.body);
+    card.addEventListener("scroll", draftEnd, { passive: true });
+    const stamp = h("p", { class: "dk-stamp", "aria-hidden": "true" });
+    const why = rejectBlock(item), y = v.yes();
+    if (!why) deckSwipe(card, stamp, item, v, act);
+    const side = (s, dir, cls) => h("button", { type: "button", class: `btn ${cls}`, "aria-disabled": s.need ? "true" : null, on: { click: on(() => act(dir)) } },
+      dir < 0 ? svgIcon("M19 12H5M11 6l-6 6 6 6") : null, h("span", {}, s.btn), dir > 0 ? svgIcon("M5 12h14M13 6l6 6-6 6") : null);
+    return [bar, h("div", { class: `dk-stage${q.length > 1 ? " dk-more" : ""}` }, card, stamp),
+      h("div", { class: "dk-acts" }, ...(why ? [why, btn("Cancel", "", () => { sheet.reject = null; sheet.sig = ""; renderSheet(); })]
+        : [side(v.no, -1, v.no === later ? "dk-later" : "btn-danger"),
+          v.no === later || later.need ? null : btn("Later", "dk-later", on(() => { deckFly(-1); deckLater(item); })),
+          y.btn ? side(y, 1, "btn-good dk-yes") : null]))];
+  }
+  // The decided card leaves by the side it was sent to. It is a copy, so the next card is there at once.
+  function deckFly(dir) {
+    const c = $("sheet-body").querySelector(".dk-card");
+    if (!c || calm() || !c.animate) return;
+    const r = c.parentNode.getBoundingClientRect(), g = c.cloneNode(true), at = c.style.transform || "none";
+    g.querySelectorAll("[data-keep], [data-draft]").forEach((n) => { n.removeAttribute("data-keep"); n.removeAttribute("data-draft"); });
+    g.className = "dk-card dk-ghost"; g.inert = true; g.setAttribute("aria-hidden", "true"); g.removeAttribute("data-deck");
+    Object.assign(g.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${c.offsetHeight}px` });
+    dlg.appendChild(g);
+    g.scrollTop = c.scrollTop;
+    const gone1 = () => g.remove();
+    g.animate([{ transform: at }, { transform: `translateX(${dir * (r.width + 80)}px) rotate(${dir * 9}deg)` }], { duration: 220, easing: "cubic-bezier(0.3, 0.6, 0.6, 1)" })
+      .finished.then(gone1, gone1);
+  }
+  // Drag the card: it follows the finger, the stamp says in words what letting go does, and nothing happens before that.
+  function deckSwipe(card, stamp, item, v, act) {
+    const dk = sheet.dk, id = deckId(item);
+    let p = null;
+    const side = (dx) => (dx > 0 ? v.yes() : v.no);
+    const speed = () => { const a = p.track[0], z = p.track[p.track.length - 1]; return z.t > a.t ? (z.x - a.x) / (z.t - a.t) : 0; };
+    const show = (dx) => {
+      const s = side(dx), w = card.offsetWidth, far = s.need ? Math.sign(dx) * 36 * (1 - Math.exp(-Math.abs(dx) / 90)) : dx;
+      card.style.transform = `translateX(${far}px) rotate(${calm() ? 0 : Math.max(-5, Math.min(5, (far / w) * 8))}deg)`;
+      stamp.textContent = s.need || s.label;
+      stamp.dataset.side = s.need ? "locked" : dx > 0 ? "yes" : s.kind || "no";
+      stamp.classList.toggle("armed", !s.need && !!Inbox.swiped(dx, w, 0, false));
+      stamp.style.opacity = Math.min(1, Math.abs(dx) / 48);
+    };
+    const settle = (back) => {
+      const was = card.style.transform;
+      p = null; dk.drag = false;
+      card.classList.remove("dragging"); stamp.style.opacity = 0;
+      if (!back) return;
+      card.style.transform = "";
+      if (!calm() && card.animate) card.animate([{ transform: was }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      if (dk.late) { dk.late = false; renderSheet(); }
+    };
+    const stop = () => { if (!p) return; if (p.on) settle(true); else p = null; };
+    card.addEventListener("pointerdown", (e) => {
+      if (p) { stop(); return; }                           // a second finger calls it off
+      if (e.pointerType === "mouse" || !e.isPrimary || e.target.closest("input, textarea, select")) return;
+      if (Inbox.fromEdge(e.clientX, innerWidth) || !Inbox.settled(dk.at, performance.now())) return;
+      p = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, track: [] };
+    });
+    card.addEventListener("pointermove", (e) => {
+      if (!p || e.pointerId !== p.id) return;
+      if (!p.on) {
+        const way = Inbox.axis(e.clientX - p.x, e.clientY - p.y);
+        if (!way) return;
+        if (way === "y") { p = null; return; }
+        p.on = true; p.x = e.clientX; dk.drag = true; dk.late = false;
+        try { card.setPointerCapture(p.id); } catch (err) { /* a pointer the browser no longer tracks */ }
+        card.classList.add("dragging");
+        if (document.activeElement && card.contains(document.activeElement)) document.activeElement.blur();
+      }
+      p.track = [...p.track.filter((s) => e.timeStamp - s.t <= 80), { x: e.clientX, t: e.timeStamp }];
+      show(e.clientX - p.x);
+    });
+    card.addEventListener("pointerup", (e) => {
+      if (!p || e.pointerId !== p.id) return;
+      if (!p.on) { p = null; return; }
+      const noClick = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+      card.addEventListener("click", noClick, { capture: true });              // the tap the browser makes of a drag
+      setTimeout(() => card.removeEventListener("click", noClick, { capture: true }), 350);
+      p.track = [...p.track.filter((s) => e.timeStamp - s.t <= 80), { x: e.clientX, t: e.timeStamp }];
+      const dx = e.clientX - p.x, s = side(dx), dir = s.need ? 0 : Inbox.swiped(dx, card.offsetWidth, speed(), s.kind === "later");
+      const now1 = dir && deckItems(dk)[0];
+      if (!dir || !now1 || deckId(now1) !== id) {          // let go too early, locked, or the item changed meanwhile
+        settle(true);
+        if (dir) toast("This one just changed, so nothing was sent", null);
+        return;
+      }
+      settle(false); dk.late = false;
+      act(dir);
+      if (card.isConnected) card.style.transform = "";
+    });
+    card.addEventListener("pointercancel", stop);
+    card.addEventListener("lostpointercapture", stop);
   }
   // Right after a card is drawn: a new one starts at its top with the focus on its title.
   function deckDrawn() {
-    const body = $("sheet-body"), dk = sheet.dk;
+    const dk = sheet.dk, card = $("sheet-body").querySelector(".dk-card");
+    if (!card) return;
+    card.scrollTop = dk.fresh ? 0 : dk.top || 0;
     if (dk.fresh) {
       dk.fresh = false;
-      body.scrollTop = 0;
-      const t = body.querySelector(".dk-title");
-      if (t) t.focus({ preventScroll: true });
+      card.querySelector(".dk-title").focus({ preventScroll: true });
     }
     draftEnd();
   }
   // A draft's card opens at its top, so it has been read once its last line came on screen (and stayed a moment).
   function draftEnd() {
-    const body = $("sheet-body"), box = sheet.kind === "deck" && body.querySelector("[data-draft]");
+    const card = sheet.kind === "deck" && $("sheet-body").querySelector(".dk-card"), box = card && card.querySelector("[data-draft]");
     if (!box) return;
     const k = box.dataset.draft, dk = sheet.dk;
-    if (box.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 1) { dk.end = dk.endKey = null; return; }
+    if (box.getBoundingClientRect().bottom > card.getBoundingClientRect().bottom + 1) { dk.end = dk.endKey = null; return; }
     if (dk.endKey !== k) { dk.endKey = k; dk.end = performance.now(); }
   }
-  $("sheet-body").addEventListener("scroll", draftEnd, { passive: true });
-  // -> { who, kind, title, body, main (the big button), small (the rest), flow (buttons after the text, not pinned) }
+  // -> { who, kind, title, body, yes(), no }: the two sides a card can go. A side is { btn, label (the stamp), run, need }:
+  // need says what is missing, and while it does that side is locked. Without no, left is "Later".
   function deckCard(item, on) {
     const who = item.w ? item.w.name : "Office", dk = sheet.dk;
+    const pick = (label) => () => { dk.pick = label; sheet.sig = ""; renderSheet(); };
+    // choices: [{ label, effect, rec }]; tapping one only selects it
+    const choose = (list, name) => h("div", { class: "dk-opts", role: "group", "aria-label": name }, ...list.map((o) =>
+      h("button", { class: "dk-opt", type: "button", "aria-pressed": dk.pick === o.label ? "true" : "false", on: { click: on(pick(o.label)) } },
+        h("span", {}, o.label, o.rec ? h("em", {}, "Suggested") : null), o.effect ? h("small", {}, o.effect) : null)));
+    const then = (t) => h("p", { class: "dk-then" }, t);
     if (item.type === "ask") {
       const w = item.w, c = w.ask_ctx || {};
       const opts = (c.options || []).length ? c.options : item.say ? [{ label: item.say }] : [];
-      const ta = h("textarea", { rows: 3, "data-keep": `deck-${w.id}`, "aria-label": `Reply to ${w.name}`, placeholder: "Write a reply" });
+      const ta = h("textarea", { rows: 3, "data-keep": `deck-${item.gk}`, "aria-label": `Reply to ${w.name}`, placeholder: "Write a reply",
+        on: { focus: () => { if (dk.pick) { dk.pick = null; sheet.sig = ""; renderSheet(); } },
+          input: (e) => { const b = $("sheet-body").querySelector(".dk-yes"); if (b) b.setAttribute("aria-disabled", e.target.value.trim() ? "false" : "true"); } } });
+      const box = () => [...$("sheet-body").querySelectorAll(".dk-write textarea")].find((n) => n.dataset.keep === `deck-${item.gk}`);   // one question's text is not the next one's
       const im = imageBox(ta, null), write = dk.write === item.key || !opts.length;
-      const show = () => { dk.write = item.key; sheet.sig = ""; renderSheet();
-        const t = $("sheet-body").querySelector(`[data-keep="deck-${w.id}"]`); if (t) { t.focus(); t.scrollIntoView({ block: "center" }); } };
+      const show = () => { dk.write = item.key; dk.pick = null; sheet.sig = ""; renderSheet();
+        const t = box(); if (t) { t.focus(); t.scrollIntoView({ block: "center" }); } };
+      const typed = () => { const t = box(); return t ? t.value.trim() : ""; };
+      const send = () => { const t = typed(); if (t) answer(item, t); else toast("Write a reply first", null); };
       return { who, kind: "Question", title: item.line, body: [
         c.why ? h("p", { class: "dk-text" }, c.why) : null,
         w.ask_cmds ? cmdBlocks(w.ask_cmds.commands, w.ask_cmds.check, w.ask_cmds.done, w.ask_cmds, w.name) : null,
-        h("div", { class: "dk-opts", role: "group", "aria-label": "Answers" }, ...opts.map((o) =>
-          h("button", { class: "dk-opt", type: "button", on: { click: on(() => answer(item, o.label)) } },
-            h("span", {}, o.label), o.effect ? h("small", {}, o.effect) : null))),
-        write ? h("div", { class: "dk-write" }, ta, im.strip, im.file) : null, askFound(w, false)],
-        main: write ? btn("Send", "btn-primary btn-big", on(() => answer(item, ta.value.trim()))) : null,
-        small: [write ? im.pick : btn("Write a reply", "", show)] };
+        opts.length ? choose(opts.map((o, i) => ({ ...o, rec: i === 0 && opts.length > 1 })), "Answers") : null,
+        write ? h("div", { class: "dk-write" }, ta, im.strip, im.file, h("div", { class: "dk-row" }, im.pick, btn("Send reply", "btn-primary", on(send))))
+          : h("button", { class: "linkish", type: "button", on: { click: on(show) } }, "Write my own reply"), askFound(w, true)],
+        yes: () => (dk.pick ? { btn: "Confirm", label: `Answer: ${clip(dk.pick, 70)}`, run: () => answer(item, dk.pick) }
+          : typed() ? { btn: "Confirm", label: "Send my reply", run: send }
+            : { btn: "Confirm", need: opts.length ? "Pick an answer first" : "Write a reply first" }) };
     }
     if (item.type === "permcard") {
       const g = item.g, c = permChoices(g), x = g.who[0], pat = (c.primary[2]) || g.pattern;
-      const b = (ch, cls) => btn(ch[0], `${ch[1] === "deny" ? "btn-danger" : ch === c.primary ? "btn-good" : ""} ${cls || ""}`, on(() => permDecide(g, ch)));
+      const yes = [c.primary, ...c.small, c.wide].filter((ch) => ch && ch[1] !== "deny").sort((a, b) => (b[1] === "once") - (a[1] === "once"));
+      const name = (ch) => (ch[1] === "once" ? "Allow once" : ch[0]);
+      const list = yes.map((ch) => ({ label: name(ch), effect: ch[1] === "once" ? "For this task only." : ch === c.wide ? "Wider than what was asked for, from now on." : "From now on, without asking." }));
+      const got = yes.find((ch) => name(ch) === dk.pick);
       return { who: g.who.map((y) => y.w.name).join(", "), kind: "Permission", title: g.ok ? "May I run this?" : "This one can only be denied", body: [
         h("code", { class: "pq-pat" }, pat),
         pat !== g.pattern ? h("p", { class: "muted small" }, `Asked for ${g.pattern}`) : null,
         x.cmd ? h("pre", { class: "dk-cmd" }, x.cmd) : null,
         h("p", { class: "dk-text" }, g.blocked ? g.why : !g.ok ? g.why : `For: ${(x.task || "").split("\n")[0]}`),
-        c.wide ? h("button", { class: "linkish", type: "button", on: { click: on(() => permDecide(g, c.wide)) } }, c.wide[0]) : null],
-        main: b(c.primary, "btn-big"), small: c.small.map((s) => b(s)) };
+        list.length ? choose(list, "How to allow it") : null],
+        yes: () => (got ? { btn: name(got), label: name(got), run: () => permDecide(g, got) }
+          : { btn: list.length ? "Allow" : null, need: list.length ? "Pick how to allow it first" : "This one can only be denied" }),
+        no: { btn: "Deny", label: "Deny", run: () => permDecide(g, ["Deny", "deny"]) } };
     }
-    const no = btn("Reject", "btn-danger", on(() => askReason(item)));
+    const no = { btn: "Reject", label: "Reject", run: () => decide([item], "reject") };
+    const ok = () => ({ btn: "Approve", label: "Approve", run: () => decide([item], "approve") });
     if (item.type === "idea") {
-      const p = item.p, busyAsk = inboxItems().map((i) => i.type === "ask" && i.w).find((w) => w && w.id === Inbox.ownerOf(item));
+      const p = item.p, own = Inbox.ownerOf(item), busyAsk = inboxItems().map((i) => i.type === "ask" && i.w).find((w) => w && w.id === own);
       return { who, kind: "Idea", title: item.line, body: [
         p.text && p.text !== p.title ? h("p", { class: "dk-text" }, plain(p.text, 3000)) : null,
         h("label", { class: "field" }, h("span", {}, "Who does it"), ownerSelect(item)),
         busyAsk ? h("p", { class: "dk-note" }, `${busyAsk.name} still has a question open. Approving this closes it, so answer that one first.`) : null,
+        then(`Approve: ${own ? nameOf(own) : "the worker you pick"} gets this as a task. Reject: it is dropped.`),
         p.held_why ? h("p", { class: "muted small" }, `Why it came to you: ${p.held_why}`) : null, trialNote(p)],
-        main: btn(approveWord(item), "btn-good btn-big", on(() => decide([item], "approve"))), small: [no] };
+        yes: () => (own ? { ...ok(), btn: approveWord(item), label: approveWord(item) } : { btn: "Approve", need: "Pick who does it first" }), no };
     }
     if (item.type === "done") {
       const d = item.d, pr = d.pr && d.pr.url;
       return { who, kind: d.ok === false ? "The run failed" : "Finished work", title: d.needs_ben || item.line, body: [
         d.needs_ben ? h("p", { class: "muted small" }, item.line) : null,
         d.pr || d.branch ? h("p", {}, prBadgeEl(d.pr || {}), " ", pr ? h("a", { href: pr, target: "_blank", rel: "noopener noreferrer" }, `Open PR ${d.pr.number || ""}`) : d.branch) : null,
+        d.manager ? h("p", { class: "dk-note" }, clip(String(d.manager), 400)) : null,
         d.cmd_view ? cmdBlocks(d.commands, d.check, d.id, d.cmd_view, who) : null,
-        h("p", { class: "dk-text" }, plain(d.text, 3000))],
-        main: btn("Approve", "btn-good btn-big", on(() => decide([item], "approve"))), small: [no] };
+        h("p", { class: "dk-text" }, plain(d.text, 3000)),
+        then(`Approve: you accept the result. Reject: ${pr ? "its open pull request is closed." : "it is marked rejected."}`)], yes: ok, no };
     }
     const q = item.q;
     if (!Inbox.isOutward(item)) return { who, kind: "Queue item", title: item.line, body: [
       h("p", { class: "muted small" }, [item.meta, q.expires ? `expires ${q.expires}` : ""].filter(Boolean).join(" · ")),
-      q.body ? h("p", { class: "dk-text" }, q.body) : null],
-      main: btn("Approve", "btn-good btn-big", on(() => decide([item], "approve"))), small: [no] };
+      q.body ? h("p", { class: "dk-text" }, q.body) : null], yes: ok, no };
+    // An email or a post goes out to people: read to its end, then press its button. A swipe can reject it, never approve it.
     const v = Inbox.draftView(q);
     const box = h("div", { class: "draft-box" }, h("pre", { class: "draft-text", tabindex: "0", "aria-label": "Draft text" }, v.content));
     box.dataset.draft = seenKey(item);
     const go = () => {
       draftEnd();
       const g = Inbox.approveGate(item, { now: performance.now(), seenSince: dk.endKey === seenKey(item) ? dk.end : null, armed: true });
-      if (g.ok) decide([item], "approve"); else toast("Not approved yet: read the draft to its end first", null);
+      if (!g.ok) { toast("Not approved yet: read the draft to its end first", null); return; }
+      deckFly(1); dk.last = { key: item.key, dir: 1 };
+      decide([item], "approve");
     };
     const copy = v.copyLabel ? btn(v.copyLabel, "", () => (navigator.clipboard ? navigator.clipboard.writeText(v.content) : Promise.reject(new Error("no clipboard")))
       .then(() => toast("Comment copied", null)).catch(() => toast("Could not copy; select the text above", null))) : null;
-    return { who, kind: `${v.channel} draft`, title: q.target || q.id, flow: true, body: [
+    return { who, kind: `${v.channel} draft`, title: q.target || q.id, body: [
       h("dl", { class: "draft-meta" }, v.account ? [h("dt", {}, "Account"), h("dd", {}, v.account)] : null,
-        v.destination ? [h("dt", {}, v.email ? "To" : "Where"), h("dd", {}, v.destination)] : null), box],
-      main: v.clipped ? h("p", { class: "muted small" }, "Too long to check here: open it in the queue") : btn(v.approveLabel, "btn-good btn-big", on(go)),
-      small: [copy, v.openLabel ? h("a", { class: "btn", href: v.url, target: "_blank", rel: "noopener noreferrer" }, v.openLabel) : null, no] };
+        v.destination ? [h("dt", {}, v.email ? "To" : "Where"), h("dd", {}, v.destination)] : null), box,
+      v.clipped ? h("p", { class: "muted small" }, "Too long to check here: open it in the queue") : btn(v.approveLabel, "btn-good btn-big", on(go)),
+      copy || v.openLabel ? h("div", { class: "dk-row" }, copy, v.openLabel ? h("a", { class: "btn", href: v.url, target: "_blank", rel: "noopener noreferrer" }, v.openLabel) : null) : null],
+      yes: () => ({ btn: null, need: "Use the button under the text" }), no };
   }
   dlg.addEventListener("keydown", (e) => {        // one press is one decision here too
     if (sheet.kind === "deck" && e.target.closest("button") && PermQ.held(e.key, e.repeat)) e.preventDefault();
