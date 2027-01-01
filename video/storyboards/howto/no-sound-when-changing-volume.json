@@ -1,0 +1,96 @@
+{
+ "id": "howto-no-sound-when-changing-volume",
+ "app": "keyfeel",
+ "title": "No sound when changing the volume on Mac (turn on volume feedback)",
+ "short_title": "Mac volume keys make no pop sound? Turn on this one switch",
+ "url": "purplelink.llc/keyfeel",
+ "page": "https://purplelink.llc/keyfeel/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://www.applevis.com/comment/196142",
+  "https://forums.macrumors.com/threads/no-longer-makes-the-noise-when-changing-speaker-volume.1074504/",
+  "https://forums.macrumors.com/threads/missing-volume-clicks.784262/"
+ ],
+ "verify": {
+  "runs": [],
+  "docs": [
+   "https://support.apple.com/guide/mac-help/mchlp2207/mac",
+   "https://support.apple.com/guide/mac-help/mchl9777ee30/mac"
+  ],
+  "notes": "GUI-only fix, no Terminal output on screen. Read 2027-01-01. Apple's 'Change the alert sounds on Mac' says a sound plays on some keyboards when you press a volume key, that 'Play feedback when volume is changed' turns it off, and that holding Shift while pressing a volume key temporarily reverses the setting. Apple's 'Change Sound settings on Mac' lists the same option in Sound settings: 'Play a sound when you change the volume so you can hear the new volume.' The AppleVis thread (September 2025) is a user whose volume keys click only with Shift held; the replies name the same switch and the Option plus volume key shortcut that opens Sound settings. In the first MacRumors thread the option was already on and a restart brought the sound back; in the second the option was off after an update. Keyfeel's page states it plays a sound each time you press a key, in any app, with 31 sounds, and that eleven shortcuts such as copy, paste, undo and save can each have a sound. Nothing on this Mac was changed."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Volume keys on a Mac",
+   "title": "No pop when you change the volume",
+   "sub": "The level moves, but silently.",
+   "narration": "If your Mac used to make a small pop when you pressed the volume keys, and now it changes the level in silence, here is how to get it back."
+  },
+  {
+   "type": "cause",
+   "text": "The pop is optional. One switch in Sound settings turns it on or off.",
+   "narration": "The pop is optional. It lets you hear the new level, and one switch in Sound settings turns it on or off. When the switch is off, the keys still work, but you hear nothing."
+  },
+  {
+   "type": "steps",
+   "label": "Quick test",
+   "lines": [
+    "Hold Shift and press a volume key",
+    "You hear a pop: the switch is off",
+    "Still silent: check the sound output"
+   ],
+   "ui": "Shift reverses the setting for as long as you hold it.",
+   "narration": "First, a quick test. Hold Shift and press a volume key. Shift reverses the setting while you hold it, so if you hear a pop now, the switch is off. If it is still silent, check which speakers or headphones your Mac is using."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "System Settings",
+   "lines": [
+    "Open System Settings, then Sound",
+    "Find Sound Effects",
+    "Turn on Play feedback when volume is changed"
+   ],
+   "ui": "Already on? Restart your Mac.",
+   "narration": "Open System Settings and click Sound. Under Sound Effects, turn on Play feedback when volume is changed. Press a volume key and you should hear the pop. If the switch was already on, restart your Mac. That brought the sound back for one person with the same problem."
+  },
+  {
+   "type": "app",
+   "name": "Keyfeel",
+   "line": "Plays a sound on each key press, in any app. Copy, paste and undo can have their own.",
+   "url": "purplelink.llc/keyfeel",
+   "img": "site/keyfeel/img/settings-shortcuts.webp",
+   "icon": "site/assets/keyfeel-icon.webp",
+   "narration": "Keyfeel does the same for the rest of the keyboard. It plays a sound each time you press a key, in any app. Shortcuts such as copy, paste and undo can each have a sound of their own."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "No pop sound?",
+   "after": "Turn on Play feedback",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Volume keys\nsilent?",
+   "lines": [
+    "No pop sound",
+    "Play feedback"
+   ],
+   "hl": "Play feedback"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Keyfeel",
+   "line": "A sound for copy, paste and undo",
+   "img": "site/keyfeel/img/settings-shortcuts.webp",
+   "icon": "site/assets/keyfeel-icon.webp",
+   "zoom": 1.1,
+   "pos": "50% 50%"
+  }
+ }
+}

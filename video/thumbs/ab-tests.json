@@ -1338,5 +1338,16 @@
   "started": "2026-12-31",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-31"
+ },
+ {
+  "video": "hEIPooZI1H0",
+  "variants": {
+   "A": "video/out/howto/no-sound-when-changing-volume/no-sound-when-changing-volume-thumb-A.jpg",
+   "B": "video/out/howto/no-sound-when-changing-volume/no-sound-when-changing-volume-thumb-B.jpg",
+   "C": "video/out/howto/no-sound-when-changing-volume/no-sound-when-changing-volume-thumb-C.jpg"
+  },
+  "started": "2027-01-01",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2027-01-01"
  }
 ]
