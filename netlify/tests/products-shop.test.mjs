@@ -189,6 +189,6 @@ test("a paid order takes only what it bought out of the cart", () => {
   assert.deepEqual(run("?session_id=cs_1", { "pl_cart": cart }), cart.apps);
   assert.equal(run("?session_id=cs_1", { "pl_cart": { apps: ["nee"], at }, "pl_cart_out": { apps: ["nee"], at } }), null);
   for (const p of ["suite", "moderntex", "modernpaper", "tapefolio", "penpause", "nee", "legroom", "panely", "summonly", "keyfeel", "lenses", "vitae/plus"]) {
-    assert.match(readFileSync(new URL(`${p}/success/index.html`, root), "utf8"), /src="\/products\/cart-done\.js"/, p);
+    assert.match(readFileSync(new URL(`${p}/success/index.html`, root), "utf8"), /src="\/products\/cart-done\.js(\?v=\w+)?"/, p);
   }
 });
