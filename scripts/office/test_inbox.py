@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import hold_trial
 import test_office as to
 from test_office import Base
 
@@ -272,4 +273,45 @@ console.log(JSON.stringify({
         self.assertEqual(p["status"], "pending")
         self.o.proposal_action("approve", "x1", role="alpha")
         self.assertEqual((p["status"], p["role"]), ("approved", "alpha"))
+
+    def _idea(self, pid, title, text=None, frm="alpha", to="alpha", **kw):
+        p = {"id": pid, "from_role": frm, "role": to, "title": title, "text": text or title, "t": time.time(),
+             "status": "pending", "root": None, **kw}
+        self.o.proposals.append(p)
+        return p
+
+    def test_the_hold_trial_labels_and_counts_but_starts_nothing(self):
+        o = self.o
+        free = self._idea("t1", "Fix the order of the export columns")
+        kept = self._idea("t2", "Upload the clip", "Upload the clip to the channel")
+        self._idea("t3", "Fix the order of the export columns", to="beta")           # another worker's: no say
+        self._idea("t4", "Tidy the notes")                                           # the live rule starts it anyway
+        self._idea("t5", "Fix the order of the export columns", owner="beta")
+        view = {x["id"]: x["trial"] for x in o.snapshot()["proposals"]}
+        self.assertEqual(view, {"t1": True, "t2": False, "t3": None, "t4": None, "t5": None})
+        self.assertFalse(o._proposal_auto(free))
+        self.assertEqual((free["status"], o.backlog("alpha")), ("pending", []))
+        o.proposal_action("reject", "t1")
+        o.proposal_action("reject", "t2")
+        self.assertEqual(kept["status"], "rejected")
+        lines = Path(o.log_path).read_text().splitlines()
+        self.assertEqual(hold_trial.tally(lines), {"approve": 0, "reject": 1, "rejected": ["t1"]})
+        self._idea("t6", "Fix the order of the export columns")
+        o.proposal_action("approve", "t6", role="beta")                              # judged before the pick moves it
+        self.assertEqual(hold_trial.tally(Path(o.log_path).read_text().splitlines())["approve"], 1)
+        late = self._idea("t7", "Fix the order of the export columns")
+        with mock.patch.object(hold_trial, "END", 0):
+            self.assertIsNone(o._hold_trial(late))
+
+    def test_the_trial_rule_judges_steps_not_words(self):
+        ok = lambda t, x=None: hold_trial.screen(t, x or t, "alpha", "alpha")[0]
+        for good in ("Add a list of shortcuts to the help page", "Write a test for the delete confirmation",
+                     "Document the release checklist", "Explain the order of steps in the setup guide"):
+            self.assertTrue(ok(good), good)
+        self.assertTrue(ok("Draft the help page", "Draft the help page. Nothing is posted without Ben."))
+        for bad in ("Delete the old drafts", "Update the payout account", "Draft the page, then publish it",
+                    "Find the old exports and delete them", "Update the privacy page", "Boost the best clip",
+                    "Decide which of the two names to keep", "Fix the nightly job", "Rotate the signing keys"):
+            self.assertFalse(ok(bad), bad)
+        self.assertFalse(hold_trial.screen("Fix the page", "Fix the page", "alpha", "beta")[0])
 

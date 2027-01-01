@@ -1529,8 +1529,10 @@
       more.push(h("div", { class: "inline" }, suggestBox(ta, "", ask), btn("Ask", "", ask)));
       return more;
     }
-    return [h("div", { class: "text" }, clip(item.p.text, 2000)), item.p.owner && item.p.owner_why ? h("p", { class: "muted small" }, `Owner: ${nameOf(item.p.owner)}, ${item.p.owner_why}`) : null, h("label", { class: "field" }, h("span", {}, "Who does it"), ownerSelect(item))];
+    return [h("div", { class: "text" }, clip(item.p.text, 2000)), item.p.owner && item.p.owner_why ? h("p", { class: "muted small" }, `Owner: ${nameOf(item.p.owner)}, ${item.p.owner_why}`) : null, h("label", { class: "field" }, h("span", {}, "Who does it"), ownerSelect(item)), trialNote(item.p)];
   }
+  // the hold-rule trial (Ben 2026-12-31): a label only, from hold_trial.py
+  function trialNote(p) { return p.trial === true ? h("p", { class: "muted small" }, "Trial: the new rule would have started this.") : null; }
 
   // Phone: swipe right approves, left rejects (with the suggested reason). The suggested side is hinted.
   function swipe(r, item) {
@@ -1947,7 +1949,7 @@
         p.text && p.text !== p.title ? h("p", { class: "dk-text" }, plain(p.text, 3000)) : null,
         h("label", { class: "field" }, h("span", {}, "Who does it"), ownerSelect(item)),
         busyAsk ? h("p", { class: "dk-note" }, `${busyAsk.name} still has a question open. Approving this closes it, so answer that one first.`) : null,
-        p.held_why ? h("p", { class: "muted small" }, `Why it came to you: ${p.held_why}`) : null],
+        p.held_why ? h("p", { class: "muted small" }, `Why it came to you: ${p.held_why}`) : null, trialNote(p)],
         main: btn(approveWord(item), "btn-good btn-big", on(() => decide([item], "approve"))), small: [no] };
     }
     if (item.type === "done") {
