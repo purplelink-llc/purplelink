@@ -108,11 +108,11 @@ export async function markUpgradeUsed(store, session, nowMs = Date.now()) {
   return "recorded";
 }
 
-// ---- Upgrade from a paid order (roadmap Q6, Ben 2027-01-01) ----
+// ---- Upgrade from a paid order (Ben 2027-01-01) ----
 //
 // A buyer of one of these apps gets the Suite for its price less what that order paid, offered on the app's success
-// page. The paid Checkout Session id is the proof, as it is for the download. An app joins this list once it reaches
-// 20 trial downloads (Ben's rule, 2026-10-11); Legroom did on 2027-01-01. ModernTex owners have the key upgrade above.
+// page. The paid Checkout Session id is the proof, as it is for the download. Ben decides which apps are
+// listed. ModernTex owners have the key upgrade above.
 // The one-use record is the same store, keyed by a hash of the session id, so one order upgrades once.
 // A Legroom refund AFTER the upgrade is not clawed back here: see docs/products/app-suite.md.
 export const SESSION_UPGRADES = Object.freeze({ "legroom": "Legroom" });
