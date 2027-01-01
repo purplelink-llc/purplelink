@@ -103,7 +103,6 @@
   var OUT_KEY = "pl_cart_out";
   var KEEP_MS = 60 * 24 * 3600 * 1000;
   var panel = document.getElementById("cart-panel");
-  var bar = document.getElementById("cart-bar");
   var chosen = [];
 
   function tierPercent(n) { return BUNDLE_PERCENT[n >= 4 ? "4" : String(n)]; }
@@ -119,13 +118,17 @@
   }
   // The piece of the summary about the next app.
   // What one more app costs, worked out by the same bundleCents() as checkout, and the Suite when it is close.
+  function nextApp(picked) {
+    var cheapest = null;
+    Object.keys(PART_PRICE).forEach(function (slug) {
+      if (picked.indexOf(slug) === -1 && (cheapest === null || PART_PRICE[slug] < PART_PRICE[cheapest])) cheapest = slug;
+    });
+    return cheapest;
+  }
   function nextAppLine(picked, price) {
     var line = "";
     if (picked.length < 10) {
-      var cheapest = null;
-      Object.keys(PART_PRICE).forEach(function (slug) {
-        if (picked.indexOf(slug) === -1 && (cheapest === null || PART_PRICE[slug] < PART_PRICE[cheapest])) cheapest = slug;
-      });
+      var cheapest = nextApp(picked);
       var more = bundleCents(picked.concat([cheapest]));
       var delta = more - price;
       var label = PART_NAME[cheapest] + " (" + money(PART_PRICE[cheapest]) + ")";
@@ -157,7 +160,7 @@
     var floored = price > Math.round(separate * (100 - tierPercent(n)) / 100);
     return { price: price, separate: separate, product: "bundle-" + (n >= 4 ? 4 : n), apps: sel.slice(),
              offLabel: research ? "Research Suite price" : floored ? "Bundle price" : "Bundle discount, " + tierPercent(n) + "%",
-             note: nextAppLine(sel, price).trim() };
+             note: nextAppLine(sel, price).trim(), next: n < 10 ? nextApp(sel) : null };
   }
 
   // What is on its way to checkout. Coming back to the store without paying forgets it.
@@ -192,13 +195,12 @@
   }
   function track(meta) { if (window.plTrack) window.plTrack("home_cta", meta); }
 
-  if (panel && bar && typeof panel.showModal === "function") {
+  if (panel && typeof panel.showModal === "function") {
     var $ = function (sel) { return panel.querySelector(sel); };
     var live = document.getElementById("cart-live");
     var status = $(".cart-status");
     var incoming = null;  // apps from a shared link or set, waiting for a choice
     var undo = null;      // the cart before the last removal
-    var inApps = true;    // the Mac section is on screen
     var cardOf = {};
     Array.prototype.forEach.call(document.querySelectorAll(".app-card[data-app]"), function (c) { cardOf[c.getAttribute("data-app")] = c; });
 
@@ -221,23 +223,10 @@
       return el;
     };
 
-    var renderBar = function () {
-      var show = chosen.length > 0 && inApps;
-      bar.hidden = !show;
-      document.documentElement.style.setProperty("--cart-bar-h", show ? bar.offsetHeight + 24 + "px" : "0px");
-      document.body.classList.toggle("cart-bar-open", show);
-    };
-
     var render = function () {
       var q = quote(chosen);
       var n = chosen.length;
-      var count = n === 1 ? "1 app" : n + " apps";
-
-      document.getElementById("cart-button").textContent = "Mac cart (" + n + ")";
-      bar.querySelector(".cart-bar-title").textContent = count + ", " + money(q.price);
-      bar.querySelector(".cart-bar-line").textContent = q.separate > q.price
-        ? "You save " + money(q.separate - q.price) + ". Buy or try them together."
-        : "Add a second app and both are " + BUNDLE_PERCENT["2"] + "% off.";
+      document.getElementById("cart-button").textContent = "Mac cart (" + n + ")" + (n ? ", " + money(q.price) : "");
 
       Object.keys(cardOf).forEach(function (slug) {
         var card = cardOf[slug];
@@ -286,7 +275,11 @@
       $(".cart-sum-off dt").textContent = q.offLabel || "";
       $(".cart-sum-off dd").textContent = "\u2212" + money(q.separate - q.price);
       $(".cart-sum-total dd").textContent = money(q.price);
-      $(".cart-note").textContent = q.note;
+      $(".cart-note span").textContent = q.note;
+      var next = $(".cart-add-next");
+      next.hidden = !q.next;
+      next.textContent = q.next ? "Add " + PART_NAME[q.next] : "";
+      next.setAttribute("data-next", q.next || "");
       $(".cart-checkout").textContent = q.suite ? "Buy all eleven apps, " + money(q.price) : "Check out, " + money(q.price);
 
       var trials = $(".cart-trial-list");
@@ -302,7 +295,6 @@
         li.appendChild(a);
         trials.appendChild(li);
       });
-      renderBar();
     };
 
     var setCart = function (next, say) {
@@ -349,6 +341,10 @@
       var before = undo; undo = null;
       setCart(before || chosen, "Put back.");
       $(".cart-close").focus();
+    });
+    $(".cart-add-next").addEventListener("click", function () {
+      add([this.getAttribute("data-next")]);
+      if (this.hidden) $(".cart-checkout").focus();
     });
     $(".cart-clear").addEventListener("click", function () {
       undo = chosen.slice();
@@ -397,11 +393,6 @@
         });
     });
 
-    // The bar belongs to the Mac section; over the other departments it would cover things that cannot go in the cart.
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) { inApps = entries[entries.length - 1].isIntersecting; renderBar(); })
-        .observe(document.getElementById("store-apps"));
-    }
     window.addEventListener("storage", function (e) { if (e.key === CART_KEY) { chosen = readCart(); render(); } });
 
     // ?set=academic (the "pairs well with" lines on the app pages) and ?cart=a,b (a shared list). They never overwrite a

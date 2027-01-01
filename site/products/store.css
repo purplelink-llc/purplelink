@@ -248,7 +248,7 @@
 }
 
 /* ── Shop: Buy rows, shelves and the Mac cart (products/shop.js) ── */
-:root { --shop-ease: cubic-bezier(0.16, 1, 0.3, 1); --cart-bar-h: 0px; }
+:root { --shop-ease: cubic-bezier(0.16, 1, 0.3, 1); }
 
 /* A sold card is one framed item: the card on top, its Buy row underneath. The frame carries the border and the lift. */
 .shop-item {
@@ -363,6 +363,13 @@
   .shop-actions .btn:active { transform: scale(0.97); }
 }
 
+/* ── The cart button, at the end of the sticky department bar, so it stays in view and covers nothing ── */
+.store-depts { display: flex; align-items: center; }
+.store-depts ul { flex: 1 1 auto; min-width: 0; }
+.store-cart { flex: none; min-height: 44px; margin-inline: 8px clamp(12px, 5vw, 72px); padding: 0 16px; border: 1.5px solid var(--purple); border-radius: 999px; background: var(--panel); color: var(--ink); font: 600 0.9rem var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.store-cart:hover { background: var(--purple-xlight); }
+.store-cart:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+
 /* ── Head ─────────────────────────────────────────────────────────── */
 .store-head { padding: clamp(28px, 4vw, 48px) clamp(20px, 5vw, 72px) 22px; }
 .store-head h1 { margin: 0 0 10px; font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
@@ -370,9 +377,8 @@
 
 /* ── Mac app grid ─────────────────────────────────────────────────── */
 .store-apps { padding: 26px clamp(20px, 5vw, 72px) clamp(40px, 6vw, 72px); }
-.store-apps-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin-bottom: 4px; }
 .store-apps > .store-offer { margin-bottom: 18px; }
-.store-apps-head h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 2.6vw, 2rem); letter-spacing: -0.015em; }
+.store-apps h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: clamp(1.5rem, 2.6vw, 2rem); letter-spacing: -0.015em; }
 .store-sub { margin: 44px 0 6px; font-family: var(--font-display); font-size: 1.35rem; }
 .store-note { margin: 0 0 16px; color: var(--muted); font-size: 0.9375rem; }
 .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
@@ -389,6 +395,7 @@
 .app-card-actions .app-card-trial { order: 4; flex: 1 0 100%; }
 .app-card-actions .cart-link { order: 3; padding: 4px 0; }
 .is-in-cart .app-card-actions { justify-content: space-between; }
+.is-in-cart .app-card-actions .btn { flex-basis: 40%; }
 .is-in-cart .app-card-actions .app-card-trial { flex: 0 1 auto; }
 .app-card-trial, .app-card-note { align-self: center; margin: 0; padding: 4px 0; font-size: 0.875rem; text-align: center; }
 .app-card-trial { color: var(--purple); text-underline-offset: 3px; }
@@ -407,17 +414,7 @@
 .shop-set-price:empty { display: none; }
 .shop-set-btn { flex: none; }
 
-/* ── Cart bar and panel ───────────────────────────────────────────── */
-.cart-bar { position: fixed; z-index: 120; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 18px; width: min(640px, calc(100vw - 32px)); padding: 12px 12px 12px 20px; border: 1px solid var(--purple-dim); border-radius: 16px; background: var(--panel); box-shadow: 0 18px 44px -18px oklch(10% 0.03 310 / 0.6); transform: translateX(-50%); }
-.cart-bar-text { display: grid; gap: 2px; min-width: 0; margin: 0; font-size: 0.875rem; }
-.cart-bar-title { font-size: 1rem; }
-.cart-bar-line { color: var(--muted); }
-.cart-bar .btn { flex: none; }
-/* Focused controls scroll clear of the bar; the chat launcher and the page's last lines sit above it. */
-html { scroll-padding-bottom: var(--cart-bar-h); }
-body.cart-bar-open main { padding-bottom: var(--cart-bar-h); }
-body.cart-bar-open .bc-launcher { bottom: calc(var(--cart-bar-h) + 8px); }
-
+/* ── Cart panel ───────────────────────────────────────────── */
 .cart-panel { box-sizing: border-box; width: min(440px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 22px clamp(18px, 5vw, 26px) 32px; overflow-y: auto; overscroll-behavior: contain; border: 0; border-left: 1px solid var(--line); background: var(--panel); color: var(--ink); }
 .cart-panel::backdrop { background: oklch(10% 0.02 310 / 0.6); }
 .cart-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
@@ -454,15 +451,13 @@ body.cart-bar-open .bc-launcher { bottom: calc(var(--cart-bar-h) + 8px); }
 .cart-clear { margin-top: 20px; }
 
 /* The display rules above would otherwise beat the hidden attribute. */
-.app-card [hidden], .shop-set [hidden], .store-apps-head [hidden], .cart-bar[hidden], .cart-panel [hidden] { display: none; }
+.app-card [hidden], .shop-set [hidden], .store-cart[hidden], .cart-panel [hidden] { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .cart-panel[open] { animation: cart-in 0.28s var(--shop-ease); }
-  .bc-launcher { transition: bottom 0.3s var(--shop-ease); }
 }
 @keyframes cart-in { from { transform: translateX(32px); opacity: 0; } }
 
 @media (max-width: 480px) {
   .cart-panel { width: 100vw; border-left: 0; }
-  .cart-bar { gap: 10px; padding-left: 16px; }
-}
+  }

@@ -108,7 +108,7 @@
     <main id="main-content" data-progress>
       <section class="store-head" aria-labelledby="store-title">
         <h1 id="store-title">Everything Purplelink makes</h1>
-        <p class="store-offer">Mac and iPhone apps, pay-per-use manuscript checks, spreadsheets, photo prints and free daily games. None of it needs an account, and all the prices are on <a href="/pricing/">one page</a>.</p>
+        <p class="store-offer">Mac and iPhone apps, pay-per-use manuscript checks, spreadsheets, photo prints and free daily games. You do not need a Purplelink account to buy any of it, and all the prices are on <a href="/pricing/">one page</a>.</p>
       </section>
 
       <nav class="store-depts" aria-label="Departments">
@@ -122,15 +122,13 @@
           <li><a href="#cat-channels">Channels</a></li>
           <li><a href="#cat-free">Free tools</a></li>
         </ul>
+        <button type="button" class="store-cart" id="cart-button" data-cart-open hidden>Mac cart (0)</button>
       </nav>
 
       <section class="store-apps" aria-labelledby="cat-mac" id="store-apps">
-        <div class="store-apps-head">
-          <h2 id="cat-mac">Mac apps</h2>
-          <button type="button" class="btn btn-ghost" id="cart-button" data-cart-open hidden>Mac cart (0)</button>
-        </div>
-        <p class="store-offer">Try any of these free for 7 days, and buy it once if you want to keep it. Two apps are 20% off, three or more are at least 30% off, and all eleven are $99.99.</p>
-        <noscript><p class="store-note">The cart and its bundle prices need JavaScript. Every Buy button below still works.</p></noscript>
+        <h2 id="cat-mac">Mac apps</h2>
+        <p class="store-offer">Try the full version of each app free for 7 days, and pay once to keep it. Two apps are 20% off, three or more are at least 30% off, and all eleven are $99.99.</p>
+        <noscript><p class="store-note">The trial links work without JavaScript. Buying, and the cart with its bundle prices, need it turned on.</p></noscript>
         <ul class="app-grid">
           <li class="app-card" data-shop-row data-app="moderntex">
             <a class="app-card-head" href="/moderntex/">
@@ -276,7 +274,7 @@
             <p class="shop-status" role="status" aria-live="polite"></p>
           </li>
           <li class="app-card app-card-suite" data-shop-row>
-            <a class="app-card-head" href="/suite/"><span class="app-card-text"><span class="app-card-name">The Mac Suite</span><span class="app-card-line">All eleven apps above in one payment. Bought separately they come to $214.</span></span></a>
+            <a class="app-card-head" href="/suite/"><span class="app-card-text"><span class="app-card-name">The Mac Suite</span><span class="app-card-line">All eleven apps above in one payment. Bought separately they come to $213.90.</span></span></a>
             <div class="app-card-actions">
               <a class="btn btn-primary shop-buy" href="/suite/#buy" data-buy="app-suite">Buy the Suite, $99.99</a>
             </div>
@@ -883,10 +881,6 @@
         </ul>
       </section>
 
-      <div class="cart-bar" id="cart-bar" role="region" aria-label="Mac cart" hidden>
-        <p class="cart-bar-text"><strong class="cart-bar-title"></strong><span class="cart-bar-line"></span></p>
-        <button type="button" class="btn btn-primary" data-cart-open>View cart</button>
-      </div>
       <p class="visually-hidden" id="cart-live" role="status" aria-live="polite"></p>
 
       <dialog class="cart-panel" id="cart-panel" aria-labelledby="cart-title">
@@ -911,7 +905,7 @@
             <div class="cart-sum-off"><dt></dt><dd></dd></div>
             <div class="cart-sum-total"><dt>Total, paid once</dt><dd></dd></div>
           </dl>
-          <p class="cart-note"></p>
+          <p class="cart-note"><span></span> <button type="button" class="cart-link cart-add-next" hidden></button></p>
           <button type="button" class="btn btn-primary cart-checkout">Check out</button>
           <p class="cart-status" role="status" aria-live="polite"></p>
           <section class="cart-trials" aria-labelledby="cart-trials-h">

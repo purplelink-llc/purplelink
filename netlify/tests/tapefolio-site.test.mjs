@@ -495,7 +495,7 @@ test("every page that names the Suite's contents names Tapefolio, and none still
       assert.match(m[0], /Tapefolio/, `${p}: ${m[0].trim()}`);
     }
   }
-  assert.match(read("products/index.html"), /Bought separately they come to \$214/);
+  assert.match(read("products/index.html"), /Bought separately they come to \$213\.90/);
   assert.doesNotMatch(read("products/index.html"), /come to \$94 the first year/);
   assert.match(read("suite/index.html"), /\$214/);
 });
