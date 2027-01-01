@@ -239,6 +239,17 @@ class OutputWatch(unittest.TestCase):
         alarms, _, _ = ow.plan_pushes(bad, st, NOW + dt.timedelta(hours=25))
         self.assertEqual(len(alarms), 1)
 
+    def test_unchecked_fails_the_run_only_after_a_day(self):
+        bad = [ow.row(YT, "unchecked", "check failed")]
+        _, _, st = ow.plan_pushes(bad, {}, NOW)
+        self.assertEqual(ow.failing(bad, {}, NOW), [])
+        self.assertEqual(ow.failing(bad, st, NOW + dt.timedelta(hours=23)), [])
+        self.assertEqual(ow.failing(bad, st, NOW + dt.timedelta(hours=25)), bad)
+
+    def test_stale_fails_the_run_at_once(self):
+        rows = [ow.row(YT, "stale", "old"), ow.row(YT, "ok", "fine"), ow.row(YT, "acked", "muted")]
+        self.assertEqual(ow.failing(rows, {}, NOW), rows[:1])
+
 
 if __name__ == "__main__":
     unittest.main()

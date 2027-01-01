@@ -345,6 +345,16 @@ def plan_pushes(rows: list[dict], state: dict, now: dt.datetime) -> tuple[list[s
     return alarms, fixed, new_state
 
 
+def failing(rows: list[dict], state: dict, now: dt.datetime) -> list[dict]:
+    """The rows that make this run exit 1: the same rule as a push. A probe that failed is a problem only once it has
+    failed for UNCHECKED_GRACE_H (2027-01-01: YouTube answered 503 for five channels, and the exit code alone sent a
+    "Needs you" email at 02:40)."""
+    def old(r):
+        first = (state.get(r["key"]) or {}).get("first")
+        return bool(first) and (now - parse_ts(first)).total_seconds() / 3600 >= UNCHECKED_GRACE_H
+    return [r for r in rows if r["status"] == "stale" or (r["status"] == "unchecked" and old(r))]
+
+
 def ntfy_cfg() -> tuple[str, str] | None:
     for p in NTFY_CFG:
         if p.exists():
@@ -405,6 +415,8 @@ def main(argv=None) -> int:
     rows = run_checks(json.loads(REGISTRY.read_text()), now)
     apply_acks(rows, load(ACK, {}), now)
     problems = [r for r in rows if r["status"] in ("stale", "unchecked")]
+    # The kill switch stops the state file too, so without it there is no age to go by: count every problem.
+    bad = problems if OFF.exists() else failing(rows, load(STATE, {}), now)
     pushed = None
     if not a.no_push and not OFF.exists():
         alarms, fixed, new_state = plan_pushes(rows, load(STATE, {}), now)
@@ -428,7 +440,7 @@ def main(argv=None) -> int:
         for r in rows:
             print(f"{r['status']:9} {r['label']:42} {r['detail']}")
         print(f"{len(problems)} problem(s); report {REPORT}")
-    return 1 if problems else 0
+    return 1 if bad else 0
 
 
 def guarded_main() -> int:
