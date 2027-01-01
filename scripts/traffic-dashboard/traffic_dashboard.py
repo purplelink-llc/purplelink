@@ -1591,6 +1591,23 @@ CWS_SLUG = "scholar-utility-belt"
 CWS_LABEL = "Scholar Utility Belt"
 
 
+def cws_users(body: str) -> str | None:
+    """The user count in a listing page. Since 2026-12-11 the page no longer prints "1,000 users"; the same rounded
+    figure is only in the data block the page's script reads (the extension's row, field 14)."""
+    m = re.search(r">([\d,]+)\+?\s*users?<", body)
+    if m:
+        return m.group(1)
+    for block in re.finditer(r"AF_initDataCallback\(\{key: 'ds:\d+'.*?data:", body):
+        try:
+            data, _ = json.JSONDecoder().raw_decode(body, block.end())
+            row = data[0]
+            if row[0] == CWS_EXTENSION_ID and type(row[14]) is int:
+                return f"{row[14]:,}"
+        except (ValueError, LookupError, TypeError):
+            continue
+    return None
+
+
 def fetch_chrome_web_store(prior: dict | None) -> dict | None:
     """The storefront's rounded user count, or the prior reading on failure."""
     url = f"https://chromewebstore.google.com/detail/{CWS_SLUG}/{CWS_EXTENSION_ID}"
@@ -1602,10 +1619,10 @@ def fetch_chrome_web_store(prior: dict | None) -> dict | None:
         try:
             with urllib.request.urlopen(req, timeout=TIMEOUT, context=_ssl_context()) as resp:
                 body = resp.read().decode("utf-8", errors="replace")
-            m = re.search(r">([\d,]+)\+?\s*users?<", body)
-            if not m:
+            users = cws_users(body)
+            if not users:
                 raise RuntimeError("users count not found in listing page")
-            return {"label": CWS_LABEL, "url": url, "users": m.group(1),
+            return {"label": CWS_LABEL, "url": url, "users": users,
                      "asOf": dt.date.today().isoformat()}
         except urllib.error.HTTPError as exc:
             if exc.code < 500 and exc.code != 429:
