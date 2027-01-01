@@ -78,7 +78,7 @@ function leave(it, text) {
     setAway(it.id, true);
     noteText = '';
     // The link must still be in the page when the browser follows it.
-    setTimeout(async () => { if (!await done) noteText = 'The copy did not work. Tap Copy again before you paste.'; render(); }, 60);
+    setTimeout(async () => { if (!await done) noteText = 'The copy did not work. Tap Copy only before you paste.'; render(); }, 60);
     flush().catch(() => {});
   };
 }
@@ -93,7 +93,7 @@ function answer(it, state) {
   noteText = '';
   here = null;
   render(true);
-  toast(state === 'posted' ? 'Posted' : state === 'skipped' ? 'Skipped' : 'Back in the list', () => {
+  toast(state === 'waiting' ? 'Back in the list' : `Previous one marked ${state}`, () => {
     change(it.id, {state: it.state});
     if (was) { away[it.id] = was; keep('away', away); }
     here = it.id;
@@ -162,7 +162,7 @@ function finished(all) {
   $('card').replaceChildren(el('div', {className: 'done-page'},
     el('h1', {tabIndex: -1, textContent: fresh ? 'All done for today' : 'Nothing new yet today'}),
     el('p', {className: 'note', textContent: all.length ? `${posted.length} posted` + (skipped ? `, ${skipped} skipped` : '') : 'New replies arrive in the morning.'}),
-    el('ul', {}, ...posted.map(row))));
+    el('ul', {}, ...posted.map(row), ...all.filter(i => i.state === 'skipped').map(row))));
   $('bar').replaceChildren();
 }
 function card(it) {
@@ -218,8 +218,8 @@ function bar(it) {
   } else if (away[it.id]) {
     const old = Date.now() - away[it.id] > 6e5;
     kids.push(el('div', {className: 'quiet'}, el('p', {textContent: old ? `Copied ${ago(away[it.id])}. Posted?` : 'Posted?'}),
-      again(post ? 'Copy title' : 'Copy again', post ? () => it.title : textNow(it)),
-      el('a', {href: post ? it.url : it.shortcut, textContent: post ? 'Open again' : 'Copy and reopen'})));
+      again(post ? 'Copy title' : 'Copy only', post ? () => it.title : textNow(it)),
+      el('a', {href: post ? it.url : it.shortcut, textContent: post ? 'Open again' : 'Reopen Reddit'})));
     kids.push(el('div', {className: 'row'}, btn('Not yet', '', () => { if (spare()) return; stopEdit(); setAway(it.id, false); noteText = ''; render(); }),
       btn(waiting().length > 1 ? 'Posted, next' : 'Posted', post ? 'wide' : 'go', () => answer(it, 'posted'))));
     if (post) kids.splice(1, 0, el('div', {className: 'row'}, again('Copy body', textNow(it))));
