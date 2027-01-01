@@ -1,5 +1,5 @@
 // The /products/ storefront (site/products/index.html + shop.js): every Buy button names a real catalog key, shows that
-// key's price, and falls back to a page that exists; the bundle tray's display tables equal the server's.
+// key's price, and falls back to a page that exists; the Mac cart's display tables equal the server's.
 //
 // Run with: node --experimental-test-module-mocks --test netlify/tests/products-shop.test.mjs
 
@@ -80,7 +80,7 @@ test("shop.js display tables equal bundles.mjs", () => {
   assert.equal(Number(shopJs.match(/var SUITE_CENTS = (\d+);/)[1]), PRODUCT_CATALOG["app-suite"].amount ?? 5999);
 });
 
-test("named sets are real bundles, priced by the tray's own code, and the app pages point to them", () => {
+test("named sets are real bundles, priced by the cart's own code, and the app pages point to them", () => {
   const sets = JSON.parse(shopJs.match(/var SETS = (\{[^;]*\});/)[1]);
   assert.deepEqual(sets, {
     "academic": ["moderntex", "modernpaper", "tapefolio"],
@@ -111,7 +111,7 @@ test("the ModernTex success page offers ModernPaper + Tapefolio as bundle-2 at t
   assert.doesNotMatch(page, /<[^>]+ style=/);
 });
 
-test("every bundle's displayed price, in the /products/ tray and the /suite/ picker, is what checkout charges", () => {
+test("every bundle's displayed price, in the /products/ cart and the /suite/ picker, is what checkout charges", () => {
   // shop.js once lacked the Research Suite's fixed price and showed $65.79 for a $59.99 order.
   const suiteJs = readFileSync(new URL("suite/bundle.js", root), "utf8");
   const slugs = lib.BUNDLE_SLUGS;
@@ -133,4 +133,62 @@ test("every bundle's displayed price, in the /products/ tray and the /suite/ pic
 test("the ModernPaper page loads site.js, which carries a buyer's code or referral into checkout", () => {
   // upsell.mjs sends ModernTex buyers to /modernpaper/?code=...; without site.js the code was dropped.
   assert.match(readFileSync(new URL("modernpaper/index.html", root), "utf8"), /<script src="\/site\.js(\?v=[^"]*)?" defer>/);
+});
+
+const cardHtml = (slug) => html.match(new RegExp(`<li class="app-card" data-shop-row data-app="${slug}">[\\s\\S]*?</li>`))?.[0];
+
+test("every cart app has a Buy link, a cart button and the trial link its own page uses", () => {
+  for (const slug of lib.BUNDLE_SLUGS) {
+    const card = cardHtml(slug);
+    assert.ok(card, `${slug} has no card`);
+    assert.match(card, new RegExp(`data-buy="${slug === "vitae-plus" ? "vitae" : slug}"`));
+    assert.match(card, new RegExp(`data-bundle="${slug}" hidden`), `${slug}: the cart button must ship hidden, for pages without JavaScript`);
+    const [, trial, page] = card.match(/href="([^"]+)" data-trial="[^"]+" data-page="([^"]+)"/);
+    const own = readFileSync(new URL(`.${page}index.html`, root), "utf8").replace(/&amp;/g, "&");
+    assert.ok(own.includes(trial), `${slug}: ${page} does not link to ${trial}`);
+    const fn = trial.match(/functions\/([a-z-]+)/);
+    if (fn) assert.ok(existsSync(new URL(`../functions/${fn[1]}.mjs`, import.meta.url)), `${slug}: no ${fn[1]}`);
+  }
+});
+
+test("the cart asks checkout for what it shows: one app as itself, 2 to 10 as a bundle, the Suite at its price", () => {
+  const slice = (from, to) => shopJs.slice(shopJs.indexOf(from), shopJs.indexOf(to, shopJs.indexOf(from)));
+  const quote = vm.runInNewContext(`${slice("var BUNDLE_PERCENT", "// The named sets")}
+    ${slice("function money", "// POST one checkout")}
+    ${slice("function tierPercent", "// What is on its way to checkout")}; quote`);
+  const slugs = lib.BUNDLE_SLUGS;
+  for (let mask = 1; mask < 2 ** slugs.length; mask++) {
+    const parts = slugs.filter((_, i) => mask & (1 << i));
+    const q = quote(parts);
+    if (parts.length === 1) {
+      assert.equal(q.product, parts[0] === "vitae-plus" ? "vitae" : parts[0]);
+      assert.equal(q.price, lib.PART_CENTS[parts[0]]);
+      continue;
+    }
+    const want = parts.length === slugs.length ? 9999 : lib.bundleCents(parts);
+    assert.equal(q.price, want, parts.join(" + "));
+    if (want >= 9999) { assert.equal(q.product, "app-suite"); assert.ok(!q.apps); }
+    else { assert.equal(lib.BUNDLES[q.product].count, Math.min(parts.length, 4)); assert.deepEqual([...q.apps], parts); }
+    assert.doesNotMatch(q.note, /undefined|NaN/);
+  }
+});
+
+test("a paid order takes only what it bought out of the cart", () => {
+  const src = readFileSync(new URL("products/cart-done.js", root), "utf8");
+  const run = (search, store) => {
+    const m = new Map(Object.entries(store).map(([k, v]) => [k, JSON.stringify(v)]));
+    const localStorage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+    vm.runInNewContext(src, { localStorage, location: { search }, URLSearchParams, Date });
+    return m.has("pl_cart") ? JSON.parse(m.get("pl_cart")).apps : null;
+  };
+  const at = Date.now();
+  const cart = { apps: ["moderntex", "keyfeel", "nee"], at };
+  const out = { apps: ["moderntex", "keyfeel"], at };
+  assert.deepEqual(run("?session_id=cs_1", { "pl_cart": cart, "pl_cart_out": out }), ["nee"]);
+  assert.deepEqual(run("", { "pl_cart": cart, "pl_cart_out": out }), cart.apps);
+  assert.deepEqual(run("?session_id=cs_1", { "pl_cart": cart }), cart.apps);
+  assert.equal(run("?session_id=cs_1", { "pl_cart": { apps: ["nee"], at }, "pl_cart_out": { apps: ["nee"], at } }), null);
+  for (const p of ["suite", "moderntex", "modernpaper", "tapefolio", "penpause", "nee", "legroom", "panely", "summonly", "keyfeel", "lenses", "vitae/plus"]) {
+    assert.match(readFileSync(new URL(`${p}/success/index.html`, root), "utf8"), /src="\/products\/cart-done\.js(\?v=\w+)?"/, p);
+  }
 });

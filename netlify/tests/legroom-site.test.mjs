@@ -175,7 +175,7 @@ test("the Terms, llms.txt and the products page carry the $99.99 Suite", () => {
   assert.match(read("terms/index.html"), /Mac Suite is one payment of \$99\.99 USD/);
   assert.match(read("terms/index.html"), /<h2>Legroom: additional terms<\/h2>/);
   assert.match(read("llms.txt"), /Mac Suite \(macOS, \$99\.99 once: ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae/);
-  assert.match(read("products/index.html"), /<span class="catalog-card-price">\$99\.99 once<\/span>/);
+  assert.match(read("products/index.html"), /data-buy="app-suite">Buy the Suite, \$99\.99<\/a>/);
   for (const p of ["llms.txt", "products/index.html", "terms/index.html", "vitae/plus/index.html", "penpause/index.html", "penpause/start/index.html", "moderntex/index.html", "legroom/index.html", "keyfeel/index.html"]) {
     assert.doesNotMatch(read(p), /(Mac Suite[^.]{0,120}\$(39|49)\b|\$(39|49)\b[^.]{0,40}Mac Suite)/, `${p} still prices the Suite at the old price`);
   }

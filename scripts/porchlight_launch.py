@@ -133,11 +133,18 @@ def listings(date: str) -> list[tuple[str, str, str, str, str]]:
          "          <div><dt>A battery percent that tells you too little</dt>",
          '          <div><dt>A message that might be a scam</dt><dd><a href="/porchlight/">Porchlight Security</a> checks a message on your Mac and says what to do '
          'next.</dd></div>\n'),
-        ("site/products/index.html", "<h3>Porchlight Security</h3>", "before", '          <a class="catalog-card" href="/batterymeter/">\n',
-         '          <a class="catalog-card" href="/porchlight/">\n            <span class="catalog-card-price">Free 7-day trial, then $49 for one year</span>\n'
-         '            <h3>Porchlight Security</h3>\n            <p>Helps you spot scams. Check a message on your Mac, turn on a warning for when you type a sign-in code, a card number or a password in the apps you choose, '
-         'and see who to call in the United States if you were scammed. One payment covers every Mac in your household and does not renew by itself. Sold on its own, not in the Mac Suite. macOS 26 or later.</p>\n'
-         '            <span class="catalog-card-cta">See Porchlight Security →</span>\n          </a>\n'),
+        ("site/products/index.html", '<span class="app-card-name">Porchlight Security</span>', "before", '          <li class="app-card" data-shop-row>\n            <a class="app-card-head" href="/batterymeter/">\n',
+         '          <li class="app-card" data-shop-row>\n'
+         '            <a class="app-card-head" href="/porchlight/">\n'
+         '              <img src="/porchlight/icon.webp" alt="" width="60" height="60" loading="lazy" decoding="async">\n'
+         '              <span class="app-card-text"><span class="app-card-name">Porchlight Security</span><span class="app-card-line">Checks a message that might be a scam</span></span>\n'
+         '            </a>\n'
+         '            <div class="app-card-actions">\n'
+         '              <a class="btn btn-ghost" href="/porchlight/">See Porchlight, $49</a>\n'
+         '            </div>\n'
+         '            <p class="app-card-note">Free 7-day trial, then $49 for one year</p>\n'
+         '            <p class="shop-status" role="status" aria-live="polite"></p>\n'
+         '          </li>\n'),
         # pricing
         ("site/pricing/index.html", 'href="/porchlight/">Porchlight Security for macOS</a>', "before",
          '          <li class="price-row">\n            <a class="price-name" href="/vitae/">',
