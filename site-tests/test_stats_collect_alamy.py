@@ -106,13 +106,13 @@ class PhotoReads(unittest.TestCase):
         class Year(FakePage):
             chosen = None
 
-            def select_option(self, sel, value):
-                self.chosen = (sel, value)
+            def select_option(self, selector, label=None):  # the signature of CdpPage, which the sweep uses
+                self.chosen = (selector, label)
                 self.body = TILES.format(6, "$4.31")
 
         page = Year(TILES.format("-", "-") + "My Portfolio\nDOWNLOADS\n2\n")
         assert sc.collect_adobe(page).items() >= ADOBE_DONE.items()
-        assert page.chosen == ("select[name=timeFrameSelect]", "total")
+        assert page.chosen == ("select[name=timeFrameSelect]", "Lifetime")
 
     def test_adobe_without_the_lifetime_choice_is_a_failed_read(self):
         sc = _load()
