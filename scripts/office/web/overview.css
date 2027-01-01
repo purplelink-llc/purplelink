@@ -69,3 +69,6 @@ body.ov-on .main { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .ov-row { transition: border-color 0.15s ease; }
 }
+/* the way into the one-at-a-time cards; the desktop opens the list from a row */
+.ov-decide { width: 100%; margin: 0 0 14px; }
+@media (min-width: 1024px) { .ov-decide { display: none; } }

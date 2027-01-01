@@ -250,6 +250,21 @@ When the signed-in plan account runs out, Ben switches the worker CLI to another
 
 The banner clears, only the `usage` holds are released, and `ev: "usage-back"` is logged with the roles.
 
+## One card at a time on a phone (2026-12-31)
+
+- Below 1024 px, everything that says something needs Ben opens one full-screen card: "Decide one at a time" on the
+  Overview, a row there, the inbox button, a push about a question. "See all" shows the list; its rows open their card.
+  From 1024 px up the list opens, with the tapped row open and in view.
+- A card shows the whole question, who asks and why. Answers are full-width buttons that send at once; approve and reject
+  stay at the bottom. Every decision has the same 5-second Undo, then the next card comes up. "Later" sends a card to
+  the back.
+- Order: questions, permissions, finished work, ideas, outward drafts. The card on screen stays until it is decided, and a
+  second tap within 350 ms of a new card does nothing.
+- An outward draft's buttons come after its text, and approving needs its last line on screen for 600 ms.
+- An idea without an owner names its proposer on the button ("Approve for Rook", `owner_suggest`) and the picker is always
+  visible. The tap is the pick: approving without one is still refused by the server.
+- Rules: `web/inbox.js` (`deck`, `ownerOf`, `prune`, `settled`), tested in `test_inbox.py`.
+
 ## Permission queue (Ben 2026-12-13: "one tap, a list of all of them that automatically go to the next one")
 
 - A yellow "Allow N" badge in the top bar opens a sheet with one card at a time. It is hidden when nothing waits. Permission pushes link to `#perms`, which opens the sheet directly.

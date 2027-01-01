@@ -98,6 +98,12 @@
     // Needs you
     const needs = card("Needs you", nb.total || 0, "ov-needs");
     const secs = sections(nb);
+    if (secs.length && o.inbox) {       // the way in on a phone: every item, one card at a time
+      const b = el("button", "btn btn-primary btn-big ov-decide", nb.total > 1 ? "Decide one at a time" : "Decide it now");
+      b.type = "button";
+      b.addEventListener("click", () => o.inbox());
+      needs.append(b);
+    }
     if (!secs.length) needs.append(el("p", "ov-empty", "Nothing is waiting for you."));
     for (const s of secs) {
       const box = el("div", "ov-sec");

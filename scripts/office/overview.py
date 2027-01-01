@@ -120,6 +120,7 @@ def _needs_ben(snap, workers):
                           "name": _name(workers, p.get("from_role")), "line": clip(p.get("title") or "Idea", 160),
                           "note": "idea waiting for your OK" + (
                               f"; owner {_name(workers, p.get('owner'))}" if p.get("owner") and p.get("owner") in workers
+                              else f"; suggested: {_name(workers, p.get('owner_suggest'))}" if p.get("owner_suggest") in workers
                               else "; pick an owner" if p.get("owner_options") or "owner" in p else ""), "rec": clip((p.get("suggest") or {}).get("action"), 40) or None,
                           "t": p.get("t"), "open": _open("inbox", key=f"p-{p.get('id')}")})
     # a task waiting for something only Ben can give: the missing item and the roles it holds up
