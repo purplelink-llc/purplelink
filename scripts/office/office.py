@@ -55,6 +55,7 @@ import bencmd  # noqa: E402
 import quiet as qt  # noqa: E402
 import swarm as sw  # noqa: E402
 import routing  # noqa: E402
+import hold_trial  # noqa: E402
 HOME = Path(os.environ.get("OFFICE_HOME", Path.home() / ".purplelink" / "office"))
 REPO = Path(os.environ.get("OFFICE_REPO", HERE.parent.parent))
 QUEUE_DIR = Path(os.environ.get("OFFICE_QUEUE_DIR", Path.home() / ".purplelink" / "queue"))
@@ -3900,7 +3901,21 @@ class Office:
             # Nobody fits clearly. The page offers the proposer by name on its button; Ben's tap is then the pick.
             # Approving without a pick is still refused.
             out["owner_suggest"] = self._proposal_owner(p, pick=p["from_role"])["owner"]
+        out["trial"] = self._hold_trial(p)
         return out
+
+    def _hold_trial(self, p):
+        """Would the trial hold rule have started this held idea? None when the trial is over or has no say: it only
+        ever releases what the live word list holds. A label and a log field; nothing starts from it."""
+        if now() >= hold_trial.END or not self.cfg.get("proposal_auto", True):
+            return None
+        args = (p["title"], p["text"], p["from_role"], p["role"])
+        if p["role"] != p["from_role"] or p["role"] not in self.roles or ap.proposal_screen(*args)[0]:
+            return None
+        owner = p.get("owner")
+        if (owner and owner != p["role"]) or routing.blocked(self.registry(), p["role"], f"{p['title']}. {p['text']}"):
+            return None
+        return hold_trial.screen(*args)[0]
 
     def _proposal_auto(self, p):
         """A safe in-role proposal goes straight into the proposing worker's backlog (gated and counted like any
@@ -4009,6 +4024,7 @@ class Office:
                 raise KeyError(f"no proposal {pid!r}")
             if p["status"] != "pending":
                 raise ValueError(f"already {p['status']}")
+            trial = self._hold_trial(p)            # before the pick changes the role
             if action == "approve":
                 res = self._proposal_owner(p, pick=role or None)
                 self.log(ev="proposal-owner", id=pid, phase="approve", owner=res["owner"], by=res["by"], why=res["why"],
@@ -4030,7 +4046,7 @@ class Office:
                 p["status"] = "rejected"
             else:
                 raise ValueError("bad action")
-        self.log(ev="proposal-" + action, id=pid)
+        self.log(ev="proposal-" + action, id=pid, **({} if trial is None else {"trial": trial}))
         if action == "approve":
             self.assign(p["role"], f"Approved by Ben (proposed by {self.roles[p['from_role']]['name']}): "
                                    f"{p['title']}. {p['text']}", origin="proposal", root=p.get("root"), pid=p["id"])

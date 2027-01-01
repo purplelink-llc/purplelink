@@ -265,6 +265,14 @@ The banner clears, only the `usage` holds are released, and `ev: "usage-back"` i
   visible. The tap is the pick: approving without one is still refused by the server.
 - Rules: `web/inbox.js` (`deck`, `ownerOf`, `prune`, `settled`), tested in `test_inbox.py`.
 
+## Hold-rule trial (Ben 2026-12-31, ends 2027-01-15)
+
+- `hold_trial.py` holds an idea for what it would do, not for a word it mentions. During the trial it starts nothing: a
+  held idea it would have released shows "Trial: the new rule would have started this."
+- Approving or rejecting an idea logs its verdict (`trial`). Count them: `python3 scripts/office/hold_trial.py`. The rule
+  is worth turning on if Ben rejected none of the ideas it would have started.
+- It has no say on ideas for another worker, or on what the live rule already starts. After the end date the label goes.
+
 ## Permission queue (Ben 2026-12-13: "one tap, a list of all of them that automatically go to the next one")
 
 - A yellow "Allow N" badge in the top bar opens a sheet with one card at a time. It is hidden when nothing waits. Permission pushes link to `#perms`, which opens the sheet directly.
