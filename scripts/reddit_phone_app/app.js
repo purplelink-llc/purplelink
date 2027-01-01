@@ -142,6 +142,7 @@ function render(moved) {
   $('count').textContent = left.length ? `${left.length} left` : 'All items';
   $('progress').setAttribute('aria-label', `${left.length} left. Show all`);
   notice();
+  document.body.classList.toggle('editing', editing && !!it);
   if (!it) { finished(all); } else { $('card').replaceChildren(...card(it)); bar(it); }
   if (moved) {
     scrollTo(0, 0);
@@ -185,7 +186,8 @@ function card(it) {
     const back = el('button', {textContent: 'Restore', 'aria-label': 'Restore the original text', hidden: it.body === first,
       onclick: () => { t.value = first; t.dispatchEvent(new Event('input')); t.focus(); }});
     t.addEventListener('input', () => { size(); back.hidden = t.value === first; if (t.value.trim()) change(it.id, {body: t.value}); });
-    head.append(el('span', {}, back, el('button', {textContent: 'Done', onclick: () => { stopEdit(); render(); flush().catch(() => {}); }})));
+    // The keyboard covers the thumb bar, so its button moves up here.
+    head.replaceChildren(el('button', {textContent: 'Done', onclick: () => { stopEdit(); render(); flush().catch(() => {}); }}), back, it.video ? '' : goLink(it));
     page.append(t);
     requestAnimationFrame(size);
   } else {
@@ -198,7 +200,7 @@ function card(it) {
       }}));
     // What was copied is what gets recorded: no edits between the copy and the answer.
     if (it.state === 'waiting' && !away[it.id]) tools.append(el('button', {textContent: 'Edit', onclick: () => {
-      const y = scrollY; $('toast').hidden = true; noteText = ''; editing = true; render(); $('edit').focus({preventScroll: true}); scrollTo(0, y); }}));
+      $('toast').hidden = true; noteText = ''; editing = true; render(); $('edit').focus({preventScroll: true}); scrollTo(0, 0); }}));
     head.append(tools);
     page.append(el('p', {className: 'text', textContent: it.body}));
   }
@@ -206,7 +208,13 @@ function card(it) {
     el('input', {id: 'posted-url', inputMode: 'url', autocomplete: 'off', value: it.link || ''})));
   return [thread, page];
 }
+function goLink(it) {
+  const post = it.kind === 'post';
+  return el('a', {className: 'act go', href: it.url, target: '_blank', rel: 'noreferrer', textContent: post ? 'Copy title and open' : 'Copy and open',
+    onclick: leave(it, post ? () => it.title : textNow(it))});
+}
 function bar(it) {
+  if (editing) return $('bar').replaceChildren();
   const post = it.kind === 'post', kids = [];
   const btn = (text, cls, onclick) => el('button', {className: 'act ' + cls, textContent: text, onclick});
   const again = (text, what) => { const b = el('button', {textContent: text, onclick: async () => {
@@ -226,9 +234,8 @@ function bar(it) {
     if (post) { kids[1].firstChild.className = 'act go'; kids[1].classList.add('step'); }
   } else {
     const go = post && it.video && navigator.canShare ? share(it)
-      : el('a', {className: 'act go', href: it.url, target: '_blank', rel: 'noreferrer', textContent: post ? 'Copy title and open' : 'Copy and open',
-        onclick: leave(it, post ? () => it.title : textNow(it))});
-    kids.push(el('div', {className: 'row'}, !editing && btn('Skip', '', () => answer(it, 'skipped')), go));
+      : goLink(it);
+    kids.push(el('div', {className: 'row'}, btn('Skip', '', () => answer(it, 'skipped')), go));
   }
   $('bar').replaceChildren(...kids);
 }
@@ -322,14 +329,9 @@ function showPush() {
   if (at && (['install', 'off'].includes(push) || (push !== 'on' && push && at.matches('.done-page')))) { const o = el('div', {className: 'setup offer'}); fill(o); at.append(o); }
 }
 
-// ---- keeping the bar on the thumb
+// ---- room for the bar
 
 function measure() { document.documentElement.style.setProperty('--bar', $('dock').offsetHeight + 'px'); showPush(); }
-const vv = window.visualViewport;
-const lift = () => { const up = Math.max(0, innerHeight - vv.height - vv.offsetTop);
-  $('dock').style.transform = editing && up > 80 ? `translateY(${-up}px)` : ''; };
-vv?.addEventListener('resize', lift);
-vv?.addEventListener('scroll', lift);
 addEventListener('resize', () => measure());
 addEventListener('online', () => sync());
 document.addEventListener('visibilitychange', () => {
