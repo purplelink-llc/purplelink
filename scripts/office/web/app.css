@@ -1,0 +1,120 @@
+/* The Office as a phone app (2026-12-31): the tab bar, Home on one screen, the end of the deck, the alerts card and the
+   offline page. Below 1024 px only; from there up the page is unchanged. Tokens come from office.css. */
+.tabs { display: none; }
+.app-card[hidden] { display: none; }
+
+@media (max-width: 1023px) {
+  :root { --tab-h: 58px; }
+  body { display: flex; flex-direction: column; padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); overscroll-behavior-y: contain; }
+  body > * { flex: none; }
+  .top { order: 0; } .signout { order: 1; } .dock { order: 2; } .ov, .main { order: 3; }
+
+  .tabs { position: fixed; inset: auto 0 0; z-index: 41; display: grid; grid-template-columns: repeat(4, 1fr); min-height: var(--tab-h);
+    padding: 0 max(6px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px, env(safe-area-inset-left));
+    background: var(--panel); border-top: 1px solid var(--line); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .tab { min-height: var(--tab-h); display: grid; justify-items: center; align-content: center; gap: 3px; padding: 0; border: 0; background: transparent;
+    color: var(--muted); font: inherit; font-size: 12px; font-weight: 650; line-height: 1.2; cursor: pointer; transition: color 140ms, transform 140ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .tab:active { transform: scale(0.94); transition-duration: 60ms; }
+  .tab[aria-current] { color: var(--ink); }
+  .tab-ico { position: relative; width: 56px; height: 30px; display: grid; place-items: center; border-radius: 15px; transition: background-color 180ms; }
+  .tab[aria-current] .tab-ico { background: color-mix(in oklch, var(--purple) 34%, var(--panel)); }
+  .tab .ico { width: 23px; height: 23px; stroke-width: 1.9; }
+  .tab .badge { position: absolute; top: -5px; left: 33px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 12px; border-color: var(--panel); }
+
+  /* inside the sheet the bar belongs to the deck only */
+  #sheet-tabs { display: none; }
+  .sheet[data-kind="deck"] #sheet-tabs { display: grid; position: static; flex: none; }
+  .sheet[data-kind="deck"] .dk-acts { padding-bottom: 12px; }
+  .sheet[data-kind="deck"] .sheet-head .icon-btn { display: none; }
+  .sheet[data-kind="deck"] .toast { right: 12px; }
+
+  /* Team: the rooms and the plus sit on top, the inbox button is the Decide tab now */
+  .dock { position: static; min-height: 0; padding-block: 2px 8px; background: transparent; border-top: 0; }
+  .dock-inbox, .floors > div:has(.floor-overview) { display: none; }
+  body.ov-on .dock { display: none; }
+  .top #btn-chats, .top #btn-perms, body.ov-on #chip-desks, body.ov-on #chip-usage { display: none; }
+  .top .log-btn { margin-left: auto; }
+  body.ov-on .top { padding-bottom: 0; }
+
+  /* Chats keeps the bar, except inside one conversation, where the reply box needs the room */
+  .chats { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); }
+  #chats-close { display: none; }
+  .chats:has(.chats-body[data-section="chats"][data-view="detail"]) { padding-bottom: 0; }
+  .chats:not([hidden]):has(.chats-body[data-section="chats"][data-view="detail"]) ~ .tabs,
+  body:has(.chats:not([hidden]) .chats-body[data-section="chats"][data-view="detail"]) #tabs { display: none; }
+
+  /* ---------- Home ---------- */
+  .ov { display: grid; gap: 24px; padding: 4px max(20px, env(safe-area-inset-right)) 28px max(20px, env(safe-area-inset-left)); grid-template-columns: minmax(0, 1fr); }
+  .hm-top h2 { font-size: 1.75rem; line-height: 1.18; letter-spacing: -0.015em; }
+  .hm-top p { margin-top: 2px; color: var(--muted); }
+  .hm-hero { position: relative; isolation: isolate; overflow: hidden; width: 100%; min-height: 168px; display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 8px;
+    align-items: center; padding: 20px 14px 20px 20px; border: 1px solid color-mix(in oklch, var(--purple) 38%, var(--panel)); border-radius: 24px; text-align: left; color: var(--ink);
+    font: inherit; cursor: pointer; background: radial-gradient(280px 220px at 82% 62%, color-mix(in oklch, var(--purple) 30%, transparent), transparent 72%), var(--raise);
+    box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.1), 0 10px 28px -10px color-mix(in oklch, var(--purple) 42%, transparent); transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1); }
+  button.hm-hero:active { transform: scale(0.98); transition-duration: 70ms; }
+  .hm-say { display: grid; gap: 6px; justify-items: start; }
+  .hm-say strong { font: 650 1.45rem/1.18 "Fraunces", Georgia, serif; letter-spacing: -0.01em; text-wrap: balance; }
+  .hm-kinds { color: var(--muted); font-size: 15px; line-height: 1.4; }
+  .hm-kinds:empty { display: none; }
+  .hm-go { margin-top: 8px; min-height: 44px; display: inline-grid; place-items: center; padding: 0 24px; border-radius: 22px; background: var(--purple); color: var(--purple-ink); font-weight: 750; }
+  .hm-hero .app-dog { justify-self: center; width: auto; max-width: 104px; height: 150px; object-fit: contain; filter: drop-shadow(0 8px 12px oklch(0% 0 0 / 0.3)); }
+  .hm-calm { min-height: 132px; cursor: default; background: var(--panel); border-color: var(--line); box-shadow: none; }
+  .hm-calm .app-dog { height: 112px; }
+
+  .hm-block > h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 650 1.12rem/1.3 "Fraunces", Georgia, serif; }
+  .hm-block .ov-n { margin-left: 0; }
+  .hm-block .ov-list { gap: 0; }
+  .hm-block .ov-list > li + li { border-top: 1px solid color-mix(in oklch, var(--line) 60%, transparent); }
+  .ov .hm-block .ov-row { min-height: 60px; padding: 10px 0; border: 0; border-radius: 0; background: transparent; }
+  .ov .hm-block .ov-row:active { opacity: 0.7; }
+  .ov .hm-block .ov-row.bad .ov-meta { color: var(--bad); }
+  .ov-row.hm-faced { grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; }
+  .ov-row.hm-faced > * { grid-column: 2; }
+  .ov-row.hm-faced > .portrait { grid-column: 1; grid-row: 1 / span 3; border-radius: 10px; }
+  .hm-block .ov-line { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .hm-fold > summary { min-height: 44px; display: flex; align-items: center; gap: 8px; color: var(--purple); font-size: 15px; font-weight: 650; cursor: pointer; list-style: none; }
+  .hm-fold > summary::-webkit-details-marker { display: none; }
+  .hm-fold > summary::after { content: ""; width: 7px; height: 7px; margin-top: -3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 160ms; }
+  .hm-fold[open] > summary::after { margin-top: 3px; transform: rotate(225deg); }
+  .ov > .hm-fold > * + * { margin-top: 12px; }
+  .ov .ov-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ov .ov-tile:has([open]), .ov .ov-tile[open] { grid-column: 1 / -1; }
+
+  .app-card { display: grid; gap: 8px; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
+  .app-card h3 { margin: 0; font: 650 1.12rem/1.3 "Fraunces", Georgia, serif; }
+  .app-card .btn { margin-top: 4px; }
+  .app-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+
+  /* ---------- the deck ---------- */
+  .dk-stage { --pull: 0; }
+  .dk-more::after { inset: 10px 0 4px; opacity: calc(0.72 + 0.28 * var(--pull)); transform: scale(calc(0.965 + 0.035 * var(--pull))); transform-origin: 50% 100%; }
+  .dk-stage::before { content: ""; position: absolute; z-index: 0; inset: -24px -16px; pointer-events: none; opacity: calc(0.34 * var(--pull)); background: var(--wash, transparent); }
+  .dk-stage[data-tone="yes"]::before { --wash: radial-gradient(120% 70% at 100% 50%, var(--good), transparent 70%); }
+  .dk-stage[data-tone="no"]::before { --wash: radial-gradient(120% 70% at 0% 50%, var(--bad), transparent 70%); }
+  .dk-stage[data-tone="later"]::before { --wash: radial-gradient(120% 70% at 0% 50%, var(--cream), transparent 70%); }
+  .dk-card { box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.07), 0 12px 30px -14px oklch(0% 0 0 / 0.55); }
+}
+.dk-end { flex: 1 1 auto; display: grid; justify-items: center; align-content: center; gap: 8px; padding: 0 4px 24px; text-align: center; }
+.sheet[data-kind="deck"] .sheet-body > .dk-end { flex: 1 1 auto; }
+.dk-end .app-dog { height: 180px; width: auto; margin-bottom: 12px; }
+.dk-end h3 { margin: 0; font: 650 1.55rem/1.2 "Fraunces", Georgia, serif; }
+.dk-end .btn { margin-top: 16px; }
+
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .dk-stage:not(:has(.dragging))::before, .dk-stage:not(:has(.dragging))::after { transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .sheet[data-kind="deck"][open] { animation: hm-in 180ms cubic-bezier(0.22, 1, 0.36, 1); }      /* a tab, not a drawer */
+  .ov.enter > * { animation: hm-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .ov.enter > :nth-child(2) { animation-delay: 40ms; }
+  .ov.enter > :nth-child(3) { animation-delay: 80ms; }
+  .ov.enter > :nth-child(n + 4) { animation-delay: 120ms; }
+  .dk-end .app-dog { animation: hm-in 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@keyframes hm-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- the offline page ---------- */
+.off { display: grid; place-items: center; min-height: 100dvh; padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); }
+.off-main { display: grid; justify-items: center; gap: 12px; max-width: 34ch; text-align: center; }
+.off-main h1 { font-size: 1.6rem; line-height: 1.2; }
+.off-main .btn { margin-top: 12px; width: 100%; }
+
+#sheet-body:focus { outline: none; }

@@ -413,14 +413,29 @@
     const sig = JSON.stringify(Object.assign({}, state.overview || null, { t: 0 })) + ovSince + Math.floor(Date.now() / 60000);
     if (sig === ovSig) return;
     ovSig = sig;
-    Overview.render(ovHost, state.overview, { open: ovOpen, inbox: () => openNeeds(), since: ovSince });
+    const faceOf = (rid, size) => { const w = workerOf(rid); return w ? portrait(w, size) : null; };
+    Overview.render(ovHost, state.overview, { open: ovOpen, inbox: () => openNeeds(), since: ovSince, phone: PHONE.matches, face: faceOf,
+      dog: () => dogPic(), app: OfficeApp.box, appOn: OfficeApp.mode() === "on" });
+  }
+  // One of the office's dogs, sitting: whoever needs Ben, or is at work, or the first on the list.
+  function dogPic() {
+    const w = state.workers.find((x) => x.perm_request || x.needs_ben) || state.workers.find((x) => x.status === "working") || state.workers[0];
+    return w ? h("img", { src: `${ARTDIR}${breedOf(w)}-sit.webp`, alt: "", class: "app-dog" }) : null;
+  }
+  const tops1 = {};               // how far each tab was scrolled, so going back lands where it was left
+  function homeEnter() {          // the blocks settle in once per visit, never on a live update
+    ovHost.classList.add("enter");
+    setTimeout(() => ovHost.classList.remove("enter"), 600);
   }
   function goOverview() {
     if (view === "overview") return;
+    tops1[view] = scrollY;
     view = "overview";
     ovSince = ovSeen(); ovSig = "";
     history.replaceState(null, "", "#overview");
     render();
+    scrollTo(0, tops1.overview || 0);
+    homeEnter();
     $("announce").textContent = "Overview";
   }
   document.addEventListener("visibilitychange", () => {
@@ -442,6 +457,8 @@
     badge.hidden = !ceo;
     $("btn-inbox").setAttribute("aria-label", ceo ? `Inbox, ${ceo} waiting` : "Inbox");
     permBadge();
+    OfficeApp.badge(ceo);
+    renderTabs();
 
     renderFloors();
     if (room === "hq") {
@@ -611,6 +628,8 @@
   function goFloor(id) {
     if (id === room && view === "floor") return;
     if (view === "overview") ovSeen(true);       // leaving the overview counts as looking
+    const back = view === "overview" && id === room;
+    tops1[view] = scrollY;
     view = "floor";
     room = id;
     history.replaceState(null, "", `#${id}`);
@@ -618,8 +637,49 @@
     $("roster").dataset.sig = "";
     $("stage").scrollLeft = 0;
     render();
+    if (PHONE.matches) scrollTo(0, back ? tops1.floor || 0 : 0);
     $("announce").textContent = roomName(id);
   }
+
+  // ---------- the tab bar on a phone: Home, Decide, Team, Chats ----------
+  // It is drawn twice: once on the page and once inside the sheet, because an open dialog covers everything else.
+  const TABS = [
+    ["home", "Home", "M4 11.5L12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"],
+    ["decide", "Decide", "M8 4h10a2 2 0 0 1 2 2v10M4 9.5A1.5 1.5 0 0 1 5.5 8h9A1.5 1.5 0 0 1 16 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 18.5z M7 14l2.2 2.2L13 12"],
+    ["team", "Team", "M9 11a3.2 3.2 0 1 0 0-6.4a3.2 3.2 0 1 0 0 6.4z M3 19.5c.4-3.3 2.8-5.3 6-5.3s5.6 2 6 5.3 M16 5a3 3 0 0 1 0 5.8 M17.5 14.5c2 .6 3.2 2.3 3.5 5"],
+    ["chats", "Chats", "M5 5h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 16h-7l-4.5 3.8V16H5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 5 5z"],
+  ];
+  const chatsNow = { open: false, unread: 0 };
+  const tabNow = () => (chatsNow.open ? "chats" : sheet.kind === "deck" ? "decide" : view === "overview" ? "home" : "team");
+  function goTab(t) {
+    if (chatsNow.open) { if (t !== "chats") OfficeChats.close(() => goTab(t)); return; }
+    if (t === "decide") { if (sheet.kind !== "deck") openNeeds(); return; }
+    sheet.back = null;                       // the tab is where the focus goes, not what opened the sheet
+    closeSheet();
+    if (t === "chats") OfficeChats.open("chats");
+    else if (t === tabNow()) scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
+    else if (t === "home") goOverview();
+    else goFloor(room);
+  }
+  function renderTabs() {
+    const at = tabNow(), n = { decide: state ? inboxItems().length : 0, chats: chatsNow.unread };
+    const sig = at + JSON.stringify(n);
+    for (const nav of [$("tabs"), $("sheet-tabs")]) {
+      if (nav.dataset.sig === sig) continue;
+      const had = nav.contains(document.activeElement) ? document.activeElement.dataset.tab : null;
+      nav.dataset.sig = sig;
+      nav.replaceChildren(...TABS.map(([id, label, d]) => h("button", { type: "button", class: "tab", "data-tab": id, "aria-current": id === at ? "page" : null,
+        "aria-label": n[id] ? `${label}, ${n[id]} ${id === "chats" ? "unread" : "waiting"}` : null, on: { click: () => goTab(id) } },
+        h("span", { class: "tab-ico" }, svgIcon(d), n[id] ? h("span", { class: "badge", "aria-hidden": "true" }, n[id] > 99 ? "99+" : String(n[id])) : null),
+        h("span", { class: "tab-name" }, label))));
+      if (had) nav.querySelector(`[data-tab="${had}"]`).focus({ preventScroll: true });
+    }
+  }
+  window.addEventListener("office-chats", (e) => {
+    chatsNow.open = e.detail.open;
+    if (e.detail.unread !== undefined) chatsNow.unread = e.detail.unread;
+    renderTabs();
+  });
 
   // ---------- partner threads ----------
   // An ASK or HANDOFF between two workers is a dashed line between the two dogs. When the other dog is on another
@@ -712,15 +772,18 @@
     $("sheet-body").replaceChildren();
     renderSheet();
     if (!dlg.open) dlg.showModal();
+    if (kind === "deck") $("sheet-body").focus({ preventScroll: true });      // the card, not the first button in the bar
     document.documentElement.classList.add("locked");
     $("sheet-body").scrollTop = 0;
+    renderTabs();
   }
   function closeSheet() { if (dlg.open) dlg.close(); }
   dlg.addEventListener("close", () => {
     flushUndo();          // leaving the inbox is the next action: a waiting approval goes through now
     sheet.kind = null; sheet.confirm = null; sheet.reject = null;
     document.documentElement.classList.remove("locked");
-    if (sheet.back && sheet.back.isConnected) sheet.back.focus();
+    if (sheet.back && sheet.back.isConnected) sheet.back.focus({ preventScroll: true });
+    renderTabs();
   });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) closeSheet(); });   // the backdrop
 
@@ -762,9 +825,10 @@
   const PHONE = window.matchMedia("(max-width: 1023px)");
   const needKey = (w) => (w.perm_request ? `perm-${w.id}-${w.perm_request.id}` : `ask-${w.id}`);
   function openNeeds(key) {
-    if (PHONE.matches && deckItems(null).length) openDeck(key);
+    if (PHONE.matches && (deckItems(null).length || !key)) openDeck(key);
     else openInbox(key);
   }
+  PHONE.addEventListener("change", () => { ovSig = ""; render(); });
   function openAdd(tab, floor) {
     grow = null;   // floors and desks change: never fill the form from an old answer
     openSheet("add", floor || room, tab || "worker");
@@ -1330,6 +1394,8 @@
     sheet.sig = ""; renderSheet();
   }
   window.addEventListener("pagehide", flushUndo);
+  // An iPhone freezes an app that is left, often without a pagehide: what was decided goes out now.
+  document.addEventListener("visibilitychange", () => { if (document.hidden && PHONE.matches) flushUndo(); });
 
   function toast(text, onUndo, more) {          // more: [label, what it does], a second button
     const t = $("toast");
@@ -1883,12 +1949,7 @@
       btn("See all", "", () => { flushUndo(); openInbox(); }));
     $("sheet-title").classList.add("vh");
     const bar = h("progress", { class: "dk-bar", max: Math.max(total, 1), value: done, "aria-label": "Decided" });
-    if (!item) {
-      dk.shown = null;
-      return [bar, h("div", { class: "clear" }, svgIcon("M5 12.5l4.5 4.5L19 7.5"), h("p", {}, "All clear"),
-        h("span", { class: "small" }, done === 1 ? "1 decided" : `${done} decided`)),
-        btn("Close", "btn-wide", closeSheet)];
-    }
+    if (!item || dk.late1) return deckEnd(bar, item, done);
     dk.cur = item.key;
     const fresh = dk.shown !== deckId(item);
     if (fresh) {
@@ -1923,6 +1984,29 @@
           v.no === later || later.need ? null : btn("Later", "dk-later", on(() => { deckFly(-1); deckLater(item); })),
           y.btn ? side(y, 1, "btn-good dk-yes") : null]))];
   }
+  // Nothing left to decide, or an alert about something that was decided meanwhile (dk.late1). It says what is still open,
+  // and another card only comes up on a tap, so nobody decides the wrong thing.
+  function deckEnd(bar, item, done) {
+    const dk = sheet.dk, hands = ((state.overview || {}).needs_ben || {}).inputs_n || 0;
+    dk.shown = null;
+    const at = nextRound(((state.attn || {}).windows || ""), new Date());
+    const lines = dk.late1 ? [] : [done ? `${done} decided just now.` : "", at ? `The next round of questions comes at ${at}.` : ""].filter(Boolean);
+    return [bar, h("div", { class: "dk-end" }, dogPic(), h("h3", {}, dk.late1 ? "That one is already decided" : done ? "All decided" : "Nothing to decide"),
+      ...lines.map((t) => h("p", { class: "muted" }, t)),
+      dk.late1 && item ? btn("Next decision", "btn-primary btn-big btn-wide", () => { dk.late1 = false; sheet.sig = ""; renderSheet(); })
+        : hands ? btn(`${hands} step${hands === 1 ? "" : "s"} need${hands === 1 ? "s" : ""} your hands`, "btn-primary btn-big btn-wide", () => {
+          goTab("home");
+          const s = ovHost.querySelector(".hm-hands");
+          if (s) s.scrollIntoView({ block: "start" });
+        }) : btn("Home", "btn-big btn-wide", () => goTab("home")))];
+  }
+  function nextRound(spec, d) {
+    const now1 = d.getHours() * 60 + d.getMinutes();
+    const all = String(spec).split(",").map((s) => s.split(":").map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite));
+    if (!all.length) return "";
+    const [hh, mm] = all.find((p) => p[0] * 60 + p[1] > now1) || all[0];
+    return new Date(2000, 0, 1, hh, mm).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
   // The decided card leaves by the side it was sent to. It is a copy, so the next card is there at once.
   function deckFly(dir) {
     const c = $("sheet-body").querySelector(".dk-card");
@@ -1950,11 +2034,15 @@
       stamp.dataset.side = s.need ? "locked" : dx > 0 ? "yes" : s.kind || "no";
       stamp.classList.toggle("armed", !s.need && !!Inbox.swiped(dx, w, 0, false));
       stamp.style.opacity = Math.min(1, Math.abs(dx) / 48);
+      pull(s.need ? 0 : Math.min(1, Math.abs(dx) / (w * 0.42)), stamp.dataset.side);
     };
+    // How far the card is from going, 0 to 1: the next card rises behind it and the edge takes the colour of the answer.
+    const pull = (x, tone) => { const s = card.parentNode; if (!s) return; s.style.setProperty("--pull", x.toFixed(3)); if (tone) s.dataset.tone = tone; };
     const settle = (back) => {
       const was = card.style.transform;
       p = null; dk.drag = false;
       card.classList.remove("dragging"); stamp.style.opacity = 0;
+      if (back) pull(0);
       if (!back) return;
       card.style.transform = "";
       if (!calm() && card.animate) card.animate([{ transform: was }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
@@ -2496,7 +2584,7 @@
   const homeAddr = () => (view === "overview" ? "#overview" : `#${room}`);
   function takeRoute() {
     const hsh = decodeURIComponent((location.hash || "").slice(1));
-    if (/^(dog|swarm)=[\w-]+$/.test(hsh) || hsh === "inbox" || hsh === "perms") route = hsh;
+    if (/^(dog|swarm)=[\w-]+$/.test(hsh) || /^card=[\w-]+$/.test(hsh) || hsh === "inbox" || hsh === "perms") route = hsh;
   }
   function followRoute() {
     if (!route || !state) return;
@@ -2511,6 +2599,13 @@
       openSwarm(r.slice(6));
       return;
     }
+    if (r.startsWith("card=")) {               // an alert about one worker's question or permission
+      history.replaceState(null, "", homeAddr());
+      const a = workerOf(r.slice(5));
+      if (a && (a.perm_request || a.needs_ben)) { if (PHONE.matches) openDeck(needKey(a)); else openDog(a.id); }
+      else if (PHONE.matches) { openDeck(); sheet.dk.late1 = true; sheet.sig = ""; renderSheet(); }
+      return;
+    }
     const w = state.workers.find((x) => x.id === r.slice(4));
     if (!w) { history.replaceState(null, "", homeAddr()); return; }
     if (view === "floor" && roomOf(w) !== room) goFloor(roomOf(w));
@@ -2519,12 +2614,20 @@
   }
   window.addEventListener("hashchange", () => {
     takeRoute();
-    if (route) { followRoute(); return; }
+    if (route) { if (live1) live1.fresh(); return; }      // followed once the state of now is here, not an old one
     const id = (location.hash || "").slice(1);
     if (id === "overview" || !id) goOverview();
     else if (state && state.rooms && state.rooms.some((x) => x.id === id)) goFloor(id);
   });
 
+  let live1 = null, cold = false, hidAt = 0;
+  // Back in the app: an iPhone may have frozen it for hours, so ask for the state again before anything is decided.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hidAt = Date.now(); return; }
+    OfficeApp.seen();
+    if (live1 && hidAt && Date.now() - hidAt > 3000) live1.fresh();
+  });
+  window.addEventListener("pageshow", (e) => { if (e.persisted && live1) live1.fresh(); });
   function connect() {
     const message = (m) => {
       const d = JSON.parse(m.data);
@@ -2533,10 +2636,13 @@
         for (const w of state.workers) if (w.events && !events[w.id]) events[w.id] = w.events;
         render();
         settlePending();
+        if (route) cold = false;
         followRoute();
+        if (cold && sheet.kind === null && !chatsNow.open && deckItems(null).length) openDeck();     // opened from its icon: straight to the first card
+        cold = false;
       } else if (d.type === "event") onEvent(d.role, d.event);
     };
-    OfficeLive.stream("/api/stream", { message, up: () => { $("chip-conn").hidden = true; }, down: () => { $("chip-conn").hidden = false; } });
+    live1 = OfficeLive.stream("/api/stream", { message, up: () => { $("chip-conn").hidden = true; }, down: () => { $("chip-conn").hidden = false; } });
   }
 
   $("btn-inbox").addEventListener("click", () => openNeeds());
@@ -2552,9 +2658,12 @@
     view = route || !hsh0 || hsh0 === "overview" ? "overview" : "floor";
     room = view === "overview" ? "hq" : hsh0;
     if (view === "overview") ovSince = ovSeen();
+    cold = !hsh0 && OfficeApp.standalone && PHONE.matches;
     drawRoom();
     setInterval(tickClock, 20000);
     connect();
+    if (view === "overview") homeEnter();
+    OfficeApp.start({ api, changed: () => { ovSig = ""; if (state) renderOverview(); } });
     loadHours();
     setInterval(loadHours, 5 * 60 * 1000);
     requestAnimationFrame(step);

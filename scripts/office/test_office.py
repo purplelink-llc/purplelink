@@ -27,6 +27,7 @@ os.environ["OFFICE_WORKTREES"] = str(TMP / "_worktrees")
 os.environ["OFFICE_REPO_RO"] = ""     # tests never run the real repo-ro.sh; PullTests use a fake one
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
+import attention  # noqa: E402
 import office  # noqa: E402
 import bencmd
 import quiet as qt
@@ -177,6 +178,10 @@ def wait(cond, t=8.0):
             return True
         time.sleep(0.05)
     return False
+
+
+# The suite runs at any hour: quiet nights are off here, and NightTests (test_attention.py) puts them back.
+REAL_QUIET, attention.DEFAULT_QUIET = attention.DEFAULT_QUIET, "off"
 
 
 class Base(unittest.TestCase):

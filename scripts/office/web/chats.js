@@ -60,16 +60,19 @@
     if (window.matchMedia("(min-width: 900px)").matches) $("chats-search").focus(); else $("chats-heading").focus();
     st.inerted = [];
     for (const n of document.body.children) {      // everything behind the workspace, whatever the page adds
-      if (n === root || n.tagName === "SCRIPT" || n.tagName === "DIALOG" || n.id === "toast" || n.inert) continue;
+      if (n === root || n.tagName === "SCRIPT" || n.tagName === "DIALOG" || n.id === "toast" || n.id === "tabs" || n.inert) continue;
       n.inert = true; st.inerted.push(n);
     }
+    told();
   }
   // Browser history: opening Chats adds one entry and (on a phone) opening a conversation adds another, so the
   // back gesture steps conversation -> list -> page instead of leaving the Office.
   const isPhone = () => !window.matchMedia("(min-width: 900px)").matches;
   function push(v) { history.pushState({ oc: v }, "", "#chats"); st.pushed = (st.pushed || 0) + 1; }
-  function close() {
-    if (!st.open) return;
+  // then: what to do once it is closed. Closing steps back through the browser history, which is not instant.
+  function close(then) {
+    st.then = typeof then === "function" ? then : null;
+    if (!st.open) { if (st.then) st.then(); return; }
     if (st.pushed) history.go(-st.pushed);      // popstate then closes the workspace
     else closeUi();
   }
@@ -94,6 +97,14 @@
     st.inerted = [];
     clearInterval(st.timer);
     if (st.opener && st.opener.focus) st.opener.focus();
+    const then = st.then;
+    st.then = null;
+    told();
+    if (then) then();
+  }
+  // The tab bar on a phone draws itself from this (office.js).
+  function told(unread) {
+    window.dispatchEvent(new CustomEvent("office-chats", { detail: { open: st.open, unread } }));
   }
   function tick() {
     if (!st.open || document.hidden) return;
@@ -136,6 +147,7 @@
     const unread = st.list.filter((c) => c.unread).length;
     const b = $("btn-chats-count");
     if (b) { b.textContent = String(waiting || unread || ""); b.hidden = !(waiting || unread); }
+    told(unread);
     $("btn-chats").setAttribute("aria-label", `Chats and roles${waiting ? `, ${waiting} waiting on you` : unread ? `, ${unread} unread` : ""} (Ctrl or Command K)`);
   }
   function matches(c) {
