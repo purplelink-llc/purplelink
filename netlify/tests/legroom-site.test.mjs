@@ -147,12 +147,12 @@ test("the Suite page sells eleven apps at $99.99 and no longer says $39 or $49",
 
 test("the Suite's separate prices are the real ones, and the first-year total adds up", () => {
   const html = read("suite/index.html");
-  for (const row of ["ModernTex</span><span class=\"suite-row-price\">$19.99 once", "Penpause</span><span class=\"suite-row-price\">$29.99 once",
+  for (const row of ["ModernTex</span><span class=\"suite-row-price\">$19.99 once", "Penpause</span><span class=\"suite-row-price\">$14.99 once",
                      "Legroom</span><span class=\"suite-row-price\">$9.99 once", "Keyfeel</span><span class=\"suite-row-price\">$9.99 once", "Tapefolio</span><span class=\"suite-row-price\">$29.99 once", "Panely</span><span class=\"suite-row-price\">$9.99 once", "Summonly</span><span class=\"suite-row-price\">$9.99 once", "Née</span><span class=\"suite-row-price\">$14.99 once", "Lenses</span><span class=\"suite-row-price\">$4.99 once", "ModernPaper</span><span class=\"suite-row-price\">$49 once", "Vitae</span><span class=\"suite-row-price\">$24.99 once"]) {
     assert.ok(html.includes(row), row);
   }
-  // 19.99 + 29.99 + 9.99 + 9.99 + 29.99 + 9.99 + 9.99 + 14.99 + 4.99 + 49 + 24.99 = 213.90; the page rounds to $214.
-  assert.match(html, /<del class="suite-sum-amount"><span class="visually-hidden">Regular price <\/span>\$214<\/del>/);
+  // 19.99 + 14.99 + 9.99 + 9.99 + 29.99 + 9.99 + 9.99 + 14.99 + 4.99 + 49 + 24.99 = 198.90; the page rounds to $199.
+  assert.match(html, /<del class="suite-sum-amount"><span class="visually-hidden">Regular price <\/span>\$199<\/del>/);
 });
 
 test("the Suite's first-year total is the sum of the prices listed beside it, rounded to whole dollars", () => {
@@ -160,7 +160,7 @@ test("the Suite's first-year total is the sum of the prices listed beside it, ro
   const rows = [...html.matchAll(/suite-row-price">\$([\d.]+) (?:once|a year)</g)].map((m) => Math.round(parseFloat(m[1]) * 100));
   assert.equal(rows.length, 11);
   const sumCents = rows.reduce((a, b) => a + b, 0);
-  assert.equal(sumCents, 21390, "the listed prices sum to $213.90");
+  assert.equal(sumCents, 19890, "the listed prices sum to $198.90");
   const shown = html.match(/suite-sum-amount"><span class="visually-hidden">Regular price <\/span>\$(\d+)</)[1];
   assert.equal(Number(shown), Math.round(sumCents / 100));
   // Tapefolio joining did not move the Suite's price.
@@ -168,7 +168,7 @@ test("the Suite's first-year total is the sum of the prices listed beside it, ro
   // "Save N%" is the true saving against the listed prices, rounded down so it never overstates it.
   const pct = Math.floor(((sumCents - 9999) / sumCents) * 100);
   assert.match(html, new RegExp(`<p class="suite-save">Save ${pct}%</p>`));
-  assert.equal(pct, 53);
+  assert.equal(pct, 49);
 });
 
 test("the Terms, llms.txt and the products page carry the $99.99 Suite", () => {

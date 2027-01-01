@@ -39,7 +39,7 @@ const MAC_APPS = {
   "bundle-2": { body: { apps: ["moderntex", "keyfeel"] }, cents: bundleCents(["moderntex", "keyfeel"]) },
   "bundle-3": { body: { apps: ["moderntex", "keyfeel", "panely"] }, cents: bundleCents(["moderntex", "keyfeel", "panely"]) },
   "moderntex-seats": { body: { seats: 5 }, cents: seatUnitCents(5) },
-  "outbound-veil": { body: {}, cents: null },
+  "outbound-veil": { body: {}, cents: 1499 },
   "legroom": { body: {}, cents: null },
 };
 

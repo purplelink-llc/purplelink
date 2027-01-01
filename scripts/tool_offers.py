@@ -37,7 +37,7 @@ APPS = {
     "outbound-veil": {
         "name": "Penpause",
         "href": "/penpause/",
-        "meta": "Free for 7 days, then $29.99 once. Needs macOS 14 or later.",
+        "meta": "Free for 7 days, then $14.99 once. Needs macOS 14 or later.",
     },
     "lenscrib": {
         "name": "Lenscrib",

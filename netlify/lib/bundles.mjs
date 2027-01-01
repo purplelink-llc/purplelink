@@ -33,7 +33,7 @@ export const BUNDLE_SLUGS = BUNDLE_PARTS.map((p) => p.slug);
 
 /** What each part costs on its own, in cents (Vitae is its one-time price since 2026-12-19; the slug stays "vitae-plus" because shipped code and Stripe metadata use it). */
 export const PART_CENTS = {
-  "moderntex": 1999, "outbound-veil": 2999, "legroom": 999, "keyfeel": 999, "tapefolio": 2999,
+  "moderntex": 1999, "outbound-veil": 1499, "legroom": 999, "keyfeel": 999, "tapefolio": 2999,
   "panely": 999, "summonly": 999, "nee": 1499, "lenses": 499, "modernpaper": 4900, "vitae-plus": 2499,
 };
 

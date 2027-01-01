@@ -7,7 +7,7 @@ Last checked: 2026-12-19. Prices are in US dollars. Each Mac app is one download
 | Product | Price | Trial | Requires | What it does |
 |---|---|---|---|---|
 | ModernTex | $19.99 once | 7 days | macOS 14 or later | Native LaTeX editor: multi-file projects, synced PDF preview, BibTeX completion, works offline. https://purplelink.llc/moderntex/ |
-| Penpause | $29.99 once; team licence by quote | 7 days | macOS 14 or later | Menu-bar app that checks what you type, in any app, for personal information before you send. On-device, no analytics apart from trial counts. Not a compliance product. https://purplelink.llc/penpause/ |
+| Penpause | $14.99 once; team licence by quote | 7 days | macOS 14 or later | Menu-bar app that checks what you type, in any app, for personal information before you send. On-device, no analytics apart from trial counts. Not a compliance product. https://purplelink.llc/penpause/ |
 | Legroom | $9.99 once | 7 days | macOS 14 or later | Menu-bar free-space readout, low-space alerts, Automatic Cleaning rules you approve from a preview, and Remove Apps. The readout and alerts stay free after the trial. https://purplelink.llc/legroom/ |
 | Keyfeel | $9.99 once | 7 days | macOS 13 or later | Menu-bar app that plays recorded keyboard-switch sounds as you type, with click sounds, scroll ticks and optional trackpad haptics. https://purplelink.llc/keyfeel/ |
 | Tapefolio | $29.99 once | 7 days | macOS 26 or later, Apple silicon | Transcribes audio and reads scans and PDFs on the Mac, labels speakers, and replaces identifying details with codes (it misses some; read every transcript). https://purplelink.llc/tapefolio/ |

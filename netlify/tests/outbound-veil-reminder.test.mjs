@@ -104,7 +104,7 @@ test("the daily run sends due reminders, deletes their records, and leaves the r
   const result = await sendDueReminders();
   assert.equal(result.sent, 1);
   assert.deepEqual(mails().map((m) => m.to[0]), ["due@example.org"]);
-  assert.match(mails()[0].text, /\$29\.99 once/);
+  assert.match(mails()[0].text, /\$14\.99 once/);
   assert.match(mails()[0].text, /Enter license key\u2026/);
   assert.match(mails()[0].text, /purplelink\.llc\/recover\//);
   assert.match(mails()[0].html, /Enter license key\u2026/);

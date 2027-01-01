@@ -9,7 +9,8 @@
  * the catalog in checkout.mjs; the Price only names the product, and it must match that amount to be used.
  *
  * ModernPaper and the Mac Suite joined on 2026-12-07 (student discount); scripts/student_discount_coupon.mjs makes theirs.
- * Apps with an env Price (Penpause, Legroom, Lenses) already have a fixed product and are not listed here.
+ * Apps with an env Price (Legroom, Lenses) already have a fixed product and are not listed here. Penpause's amount is in
+ * the catalog since 2027-01-01, and productOfPrice() below reads its product from its env Price.
  * Any lookup failure, a missing Price or an amount mismatch gives null, and the checkout is exactly what it was.
  */
 export const APP_PRODUCT_SLUGS = Object.freeze(["moderntex", "keyfeel", "tapefolio", "lenscrib", "nee", "panely", "summonly", "modernpaper"]);
@@ -23,7 +24,8 @@ const CACHE_MS = 5 * 60 * 1000;
 export const appLookupKey = (slug) => `app_${slug}`;
 
 let cache = { at: 0, key: "", map: null };
-export function resetAppProductCache() { cache = { at: 0, key: "", map: null }; }
+const priceProducts = new Map(); // `${key}:${priceId}` -> { at, product }
+export function resetAppProductCache() { cache = { at: 0, key: "", map: null }; priceProducts.clear(); }
 
 /**
  * The fixed Stripe product id for a single Mac app sold at `cents`, or null. Never throws. `fetchFn` is injectable
@@ -54,6 +56,30 @@ export async function appProductId(secretKey, slug, cents, { fetchFn = fetch, no
     }
     const hit = cache.map[slug];
     return hit && hit.cents === cents ? hit.product : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
+ * The product a saved Price belongs to, or null. For an app whose amount is in the catalog but whose coupons are limited
+ * to the product of its old Price. Never throws: null means the checkout uses an inline product at the same amount.
+ */
+export async function productOfPrice(secretKey, priceId, { fetchFn = fetch, now = Date.now() } = {}) {
+  try {
+    if (!secretKey || !/^price_\w+$/.test(priceId || "")) return null;
+    const id = `${secretKey}:${priceId}`;
+    const hit = priceProducts.get(id);
+    if (hit && now - hit.at <= CACHE_MS) return hit.product;
+    const r = await fetchFn(`https://api.stripe.com/v1/prices/${priceId}?expand[]=product`, {
+      headers: { Authorization: `Bearer ${secretKey}` },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!r.ok) return null;
+    const product = (await r.json())?.product;
+    if (product?.active !== true || !/^prod_/.test(product.id || "")) return null;
+    priceProducts.set(id, { at: now, product: product.id });
+    return product.id;
   } catch (_) {
     return null;
   }

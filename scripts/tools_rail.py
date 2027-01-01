@@ -96,7 +96,7 @@ APPS = {
                   "$29.99 once, after a free 7-day trial."),
     "outbound-veil": ("Penpause", "/penpause/", "/assets/outbound-veil-icon.webp",
                       "Checks what you type for personal information before you send it.",
-                      "$29.99 once, after a free 7-day trial."),
+                      "$14.99 once, after a free 7-day trial."),
     "vitae": ("Vitae", "/vitae/", "/assets/vitae-icon.webp",
               "Tracks submissions, grants and co-authors on your Mac, then builds your CV.",
               "Free for 7 days, then $24.99 once."),

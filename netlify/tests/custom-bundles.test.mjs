@@ -74,20 +74,20 @@ test("three tiers, and the eleven parts are the Suite's eleven", () => {
   assert.equal(lib.SUITE_CENTS, 9999);
   assert.deepEqual(lib.BUNDLE_SLUGS, ["moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "panely", "summonly", "nee", "lenses", "modernpaper", "vitae-plus"]);
   assert.deepEqual(Object.keys(lib.PART_CENTS), lib.BUNDLE_SLUGS);
-  // The eleven parts add up to the Suite's own first-year price stack ($213.90, shown as "$214" on /suite/).
-  assert.equal(Object.values(lib.PART_CENTS).reduce((a, b) => a + b, 0), 21390);
+  // The eleven parts add up to the Suite's own first-year price stack ($198.90, shown as "$199" on /suite/).
+  assert.equal(Object.values(lib.PART_CENTS).reduce((a, b) => a + b, 0), 19890);
   assert.ok(Object.values(lib.PART_CENTS).reduce((a, b) => a + b, 0) > 9999, "the Suite is cheaper than the parts");
 });
 
 test("bundleCents: a pair is 20% off the two prices, a triple 30% off the three, four or more 30% off up to the Suite", () => {
-  assert.equal(lib.bundleCents(["moderntex", "outbound-veil"]), 3998, "$49.98 less 20% = 39.984");
-  assert.equal(lib.bundleCents(["outbound-veil", "moderntex"]), 3998, "order does not matter");
-  assert.equal(lib.bundleCents(["moderntex", "outbound-veil", "tapefolio"]), 5598, "$79.97 less 30% = 55.979");
+  assert.equal(lib.bundleCents(["moderntex", "outbound-veil"]), 2798, "$34.98 less 20% = 27.984");
+  assert.equal(lib.bundleCents(["outbound-veil", "moderntex"]), 2798, "order does not matter");
+  assert.equal(lib.bundleCents(["moderntex", "outbound-veil", "tapefolio"]), 4548, "$64.97 less 30% = 45.479");
   assert.equal(lib.bundleCents(["legroom", "keyfeel", "lenses"]), 1748, "$24.97 less 30% = 17.479");
   assert.equal(lib.bundleCents(["moderntex", "modernpaper", "tapefolio"]), 6929, "the Academic set, $98.98 less 30%");
-  assert.equal(lib.bundleCents(["modernpaper", "outbound-veil", "tapefolio", "vitae-plus"]), 9378, "four dear apps: $133.97 less 30%, just under the Suite");
+  assert.equal(lib.bundleCents(["modernpaper", "outbound-veil", "tapefolio", "vitae-plus"]), 8328, "four dear apps: $118.97 less 30%, under the Suite");
   assert.equal(lib.bundleCents(["legroom", "keyfeel", "panely", "lenses"]), 2447, "four cheap apps: $34.96 less 30% = 24.472");
-  assert.equal(lib.bundleCents(["modernpaper", "outbound-veil", "tapefolio", "vitae-plus", "moderntex"]), 9999, "30% off $153.96 is $107.77: capped at the Suite price");
+  assert.equal(lib.bundleCents(["modernpaper", "outbound-veil", "tapefolio", "vitae-plus", "moderntex", "nee"]), 9999, "30% off $153.95 is $107.77: capped at the Suite price");
 });
 
 test("bundleCents: a cheap pair the old fixed price blocked is now sold", () => {
@@ -198,7 +198,7 @@ test("checkout prices a bundle from the chosen parts, names the discount and the
   const res = await post({ product: "bundle-2", apps: ["outbound-veil", "moderntex"], amount: 1, unit_amount: 1 });
   assert.equal(res.status, 200);
   const p = stripeParams();
-  assert.equal(p.get("line_items[0][price_data][unit_amount]"), "3998");
+  assert.equal(p.get("line_items[0][price_data][unit_amount]"), "2798");
   assert.equal(p.get("line_items[0][quantity]"), "1");
   assert.equal(p.get("metadata[product]"), "bundle-2");
   assert.equal(p.get("metadata[apps]"), "moderntex,outbound-veil");
@@ -208,7 +208,7 @@ test("checkout prices a bundle from the chosen parts, names the discount and the
 });
 
 test("a pick-3 is 30% off the three chosen prices, so it follows the parts", async () => {
-  const sets = [[["keyfeel", "legroom", "moderntex"], 2798], [["outbound-veil", "tapefolio", "vitae-plus"], 5948], [["moderntex", "outbound-veil", "tapefolio"], 5598]];
+  const sets = [[["keyfeel", "legroom", "moderntex"], 2798], [["outbound-veil", "tapefolio", "vitae-plus"], 4898], [["moderntex", "outbound-veil", "tapefolio"], 4548]];
   for (const [i, [apps, cents]] of sets.entries()) {
     calls = [];
     assert.equal((await post({ product: "bundle-3", apps }, `198.51.100.${i + 1}`)).status, 200);
@@ -225,8 +225,8 @@ test("a price sent by the client is ignored, and a cheap pair the old fixed pric
 });
 
 test("a bundle of 4 to 10 parts is bundle-4: 30% off up to the Suite price, priced and recorded from the parts", async () => {
-  const sets = [[["legroom", "keyfeel", "panely", "lenses"], 2447], [["modernpaper", "outbound-veil", "tapefolio", "vitae-plus"], 9378],
-    [["modernpaper", "outbound-veil", "tapefolio", "vitae-plus", "moderntex"], 9999]];
+  const sets = [[["legroom", "keyfeel", "panely", "lenses"], 2447], [["modernpaper", "outbound-veil", "tapefolio", "vitae-plus"], 8328],
+    [["modernpaper", "outbound-veil", "tapefolio", "vitae-plus", "moderntex", "nee"], 9999]];
   for (const [i, [apps, cents]] of sets.entries()) {
     calls = [];
     assert.equal((await post({ product: "bundle-4", apps, amount: 1 }, `198.51.101.${i + 1}`)).status, 200);
@@ -443,13 +443,13 @@ test("the picker: nothing or one part cannot be bought, and one part names the d
 test("the picker: a pair shows the struck-through separate total, the price, the dollars saved and the exact cost of one more app", async () => {
   const pair = runPicker(["moderntex", "outbound-veil"]);
   assert.equal(pair.buy.disabled, false);
-  assert.equal(pair.buy.textContent, "Buy these 2, $39.98");
-  assert.ok(pair.summary.textContent.startsWith("2 apps: ~~$49.98~~ $39.98, 20% off, you save $10.00."), pair.summary.textContent);
+  assert.equal(pair.buy.textContent, "Buy these 2, $27.98");
+  assert.ok(pair.summary.textContent.startsWith("2 apps: ~~$34.98~~ $27.98, 20% off, you save $7.00."), pair.summary.textContent);
   assert.equal(pair.summary.children.filter((c) => c.tag === "s").length, 1);
   assert.ok(pair.summary.children.every((c) => c.nodeType === 3 || c.tag === "s"));
-  // Lenses ($4.99) is the lowest-priced app left; the three cost $38.48, so adding it lowers the total by $1.50.
-  assert.match(pair.summary.textContent, /Add Lenses \(\$4\.99\) and your total drops by \$1\.50\./);
-  assert.doesNotMatch(pair.summary.textContent, /Suite/, "the Suite is $60.01 away: not promoted");
+  // Lenses ($4.99) is the lowest-priced app left; the three cost $27.98 too, so adding it is free.
+  assert.match(pair.summary.textContent, /Add Lenses \(\$4\.99\) at no extra cost\./);
+  assert.doesNotMatch(pair.summary.textContent, /Suite/, "the Suite is $72.01 away: not promoted");
   pair.click();
   await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(pair.sent[0], ["/.netlify/functions/checkout", { product: "bundle-2", ref: "", apps: ["moderntex", "outbound-veil"] }]);
@@ -471,8 +471,8 @@ test("the picker: the floor is said in plain words", () => {
 
 test("the picker: a triple shows 30% off, the dollars saved and what a fourth app adds", () => {
   const triple = runPicker(["moderntex", "outbound-veil", "vitae-plus"]);
-  assert.equal(triple.buy.textContent, "Buy these 3, $52.48");
-  assert.equal(triple.summary.textContent, "3 apps: ~~$74.97~~ $52.48, 30% off, you save $22.49. Add Lenses ($4.99) for $3.49 more.");
+  assert.equal(triple.buy.textContent, "Buy these 3, $41.98");
+  assert.equal(triple.summary.textContent, "3 apps: ~~$59.97~~ $41.98, 30% off, you save $17.99. Add Lenses ($4.99) for $3.49 more.");
 });
 
 test("the picker: four or more are 30% off up to the Suite, and the Suite is promoted only when it is under $15 more", async () => {
@@ -483,21 +483,21 @@ test("the picker: four or more are 30% off up to the Suite, and the Suite is pro
   cheap.click();
   await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(cheap.sent[0], ["/.netlify/functions/checkout", { product: "bundle-4", ref: "", apps: ["legroom", "keyfeel", "panely", "lenses"] }]);
-  const near = runPicker(["modernpaper", "outbound-veil", "tapefolio", "vitae-plus"]);
-  assert.equal(near.buy.textContent, "Buy these 4, $93.78");
-  assert.match(near.summary.textContent, /you save \$40\.19\./);
-  assert.match(near.summary.textContent, /The Suite, all eleven apps, is only \$6\.21 more\.$/);
-  const exact = runPicker(["moderntex", "outbound-veil", "tapefolio", "modernpaper"]);
-  assert.match(exact.summary.textContent, /only \$9\.71 more\./);
+  const near = runPicker(["modernpaper", "moderntex", "tapefolio", "vitae-plus"]);
+  assert.equal(near.buy.textContent, "Buy these 4, $86.78");
+  assert.match(near.summary.textContent, /you save \$37\.19\./);
+  assert.match(near.summary.textContent, /The Suite, all eleven apps, is only \$13\.21 more\.$/);
+  const exact = runPicker(["modernpaper", "outbound-veil", "tapefolio", "vitae-plus", "keyfeel"]);
+  assert.match(exact.summary.textContent, /only \$9\.72 more\./);
   const far = runPicker(["moderntex", "outbound-veil", "tapefolio", "keyfeel"]);
   assert.doesNotMatch(far.summary.textContent, /only \$/, "the Suite is more than $15 away: not promoted");
 });
 
 test("the picker: a selection whose price reaches the Suite's is sent to the Suite", async () => {
-  const big = runPicker(["modernpaper", "outbound-veil", "tapefolio", "vitae-plus", "moderntex"]);
+  const big = runPicker(["modernpaper", "outbound-veil", "tapefolio", "vitae-plus", "moderntex", "nee"]);
   assert.equal(big.buy.disabled, false);
   assert.equal(big.buy.textContent, "Buy the Suite, $99.99");
-  assert.equal(big.summary.textContent, "5 apps come to $153.96 at list. At the Suite's $99.99 you get all eleven, saving $53.97.");
+  assert.equal(big.summary.textContent, "6 apps come to $153.95 at list. At the Suite's $99.99 you get all eleven, saving $53.96.");
   big.click();
   await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(big.sent[0], ["/.netlify/functions/checkout", { product: "app-suite", ref: "" }]);
