@@ -402,6 +402,15 @@
 .app-card-note { color: var(--muted); }
 .app-card-suite { background: var(--purple-xlight); border-color: var(--purple-dim); }
 .app-card .shop-status { text-align: center; }
+/* Sold on its own, below the apps the cart takes: one full-width row. */
+.app-card-solo { grid-column: 1 / -1; }
+@media (min-width: 760px) {
+  .app-card-solo { flex-direction: row; align-items: center; gap: 24px; }
+  .app-card-solo .app-card-head { flex: 1 1 auto; align-items: center; }
+  .app-card-solo .app-card-actions { flex-wrap: nowrap; gap: 20px; margin: 0; }
+  .app-card-solo .app-card-actions .btn, .app-card-solo .app-card-actions .app-card-trial { flex: none; order: 0; }
+  .app-card-solo .shop-status { display: none; }
+}
 
 .cart-link { padding: 6px 2px; border: 0; background: none; color: var(--purple); font: inherit; font-size: 0.875rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .app-card-head:focus-visible, .app-card-trial:focus-visible, .cart-link:focus-visible, .cart-remove:focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
