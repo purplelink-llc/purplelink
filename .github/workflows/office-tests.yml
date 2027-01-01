@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.11"
       # Only the phone alerts need it (webpush.py); their tests skip without it.
-      - run: python -m pip install --only-binary :all: cryptography==50.0.2
+      - run: "python -m pip install --only-binary :all: cryptography==50.0.2"
       # A fake claude CLI stands in for the real one: no model calls.
       # Every test_*.py in the folder, so a new test file cannot be left out.
       - run: python -m unittest discover -s scripts/office -p "test_*.py" -v
