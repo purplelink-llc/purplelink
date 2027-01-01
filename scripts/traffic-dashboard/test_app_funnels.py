@@ -210,3 +210,10 @@ def test_vitae_is_compared_with_the_other_apps_by_clicks_not_files_served(capsys
     vitae, summonly, total = printed(rows(dt.date(2027, 1, 7)))     # no archive at all: nothing is a zero, the total included
     assert "our site n/a (0 of 7 days measured" in vitae and "our site n/a (0 of 7 days measured)" in summonly
     assert "Mac apps incl. Vitae: n/a from our site" in total
+
+
+def test_porchlight_trial_clicks_count_from_its_first_whole_day():
+    by_day = {"2027-01-01": {"porchTrialDownloads": 9}, "2027-01-02": {"porchTrialDownloads": 2}, "2027-01-03": {"porchTrialDownloads": 1}}
+    h = {"sites": {"purplelink": {"byDay": by_day}}}
+    row = {r["app"]: r for r in td.downloads_all_sources(h, dt.date(2027, 1, 4))}["Porchlight Security"]
+    assert row["site7"] == 3 and row["siteFrom"] == "2027-01-02"

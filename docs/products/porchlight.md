@@ -1,7 +1,7 @@
 # porchlight: store runbook
 
 "porchlight" is the slug and code name. The product name is **Porchlight Security** ("for macOS" may stand beside it, never inside it: Apple trademark rules).
-**On sale** since January 2, 2027: pages and guides listed, checkout open.
+**On sale** since January 1, 2027, 18:15 Eastern: pages and guides listed, checkout open.
 
 A macOS 26+ app that helps people spot scams. Free 7 days with no payment details, then $49 for one year for every Mac in
 a household. One payment; it does not renew by itself. When the year ends, plus 14 days, the warning before you send and

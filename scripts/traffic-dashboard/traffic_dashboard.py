@@ -74,6 +74,8 @@ METRIC_START_OVERRIDES = {
     ("purplelink", "wallpaperSignups"): "2026-10-31",
     # Vitae's download link had no click event until the 2026-12-30 evening build; stats.mjs fills earlier days with zeros.
     ("purplelink", "vtTrialDownloads"): "2026-12-31",
+    # Porchlight Security was listed on the site at 18:15 Eastern on 2027-01-01 (23:15 UTC).
+    ("purplelink", "porchTrialDownloads"): "2027-01-02",
 }
 
 # The wallpaper test's stop rule (log_change 03653cc186): fewer than WALLPAPER_STOP_MIN downloads in the
@@ -230,6 +232,7 @@ SITES = [
                         ("pnTrialDownloads", "Panely trial downloads"),
                         ("smTrialDownloads", "Summonly trial downloads"),
                         ("vtTrialDownloads", "Vitae trial downloads"),
+                        ("porchTrialDownloads", "Porchlight Security trial downloads"),
                         ("vitaeDownloads", "Vitae files served"),
                         ("wallpaperDownloads", "wallpaper downloads"),
                         ("wallpaperSignups", "wallpaper-list signups"),
@@ -1120,13 +1123,13 @@ def buddy_github_summary(entry: dict | None, today: dt.date | None = None) -> di
 # Our own download counters per app (beacon trial clicks per day), for the all-sources view.
 SITE_DOWNLOAD_METRICS = {"moderntex": "trialDownloads", "outbound-veil": "ovTrialDownloads", "legroom": "lgTrialDownloads",
                          "keyfeel": "kfTrialDownloads", "tapefolio": "tfTrialDownloads", "lenscrib": "lcbTrialDownloads", "nee": "neeTrialDownloads", "lenses": "lensesTrialDownloads", "modernpaper": "mpTrialDownloads", "panely": "pnTrialDownloads",
-                         "summonly": "smTrialDownloads", "vitae": "vtTrialDownloads"}
+                         "summonly": "smTrialDownloads", "vitae": "vtTrialDownloads", "porchlight": "porchTrialDownloads"}
 # First whole UTC day a click counter was live, where that is recent enough to matter. Vitae had no click event before, so its
 # row held the server's count of files handed out. That count is broader (scripts, link checkers), so it did not compare.
-SITE_DOWNLOAD_STARTS = {"vtTrialDownloads": METRIC_START_OVERRIDES[("purplelink", "vtTrialDownloads")]}
+SITE_DOWNLOAD_STARTS = {m: METRIC_START_OVERRIDES[("purplelink", m)] for m in ("vtTrialDownloads", "porchTrialDownloads")}
 APP_LABELS = {"moderntex": "ModernTex", "outbound-veil": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel",
               "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "vitae": "Vitae",
-              "modernpaper": "ModernPaper", "barroom": "Barroom"}
+              "modernpaper": "ModernPaper", "barroom": "Barroom", "porchlight": "Porchlight Security"}
 
 
 def downloads_all_sources(history: dict, today: dt.date | None = None) -> list[dict]:
