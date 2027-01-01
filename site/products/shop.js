@@ -1,9 +1,9 @@
-// The /products/ storefront: a Buy button on every product sold here, and an "Add to bundle" tray for the Mac apps.
-// Checkout takes one product per Stripe session, so there is no mixed cart. Each Buy link points at the product's own
-// page and works without JavaScript; with it, the click goes straight to Stripe Checkout. The tray builds the same
-// pick-your-own bundle as /suite/ (2 apps 20% off, 3 apps 30% off, 4 to 10 apps 30% off up to the Suite's price). The server prices every
-// order (netlify/lib/bundles.mjs); the tables below are only for showing the price, and a test keeps them equal to the
-// server's and to site/suite/bundle.js.
+// The /products/ storefront: a Buy button on every product sold here, and a cart for the eleven Mac apps.
+// Each Buy link points at the product's own page and works without JavaScript; with it, the click goes straight to
+// Stripe Checkout. Checkout takes one product per session, so only the Mac apps, which the server sells as one bundle
+// (2 apps 20% off, 3 apps 30% off, 4 to 10 apps 30% off up to the Suite's price), can go in the cart. The server prices
+// every order (netlify/lib/bundles.mjs); the tables below are only for showing the price, and a test keeps them equal to
+// the server's and to site/suite/bundle.js.
 (function () {
   var BUNDLE_PERCENT = {"2":20,"3":30,"4":30};
   var SUITE_NEAR_CENTS = 1500; // the Suite is promoted only when it is under $15 more
@@ -83,6 +83,8 @@
     var status = statusFor(btn);
     if (status) { status.textContent = ""; status.classList.remove("shop-error"); }
     setBusy(btn, true);
+    var card = btn.closest("[data-app]");
+    markOut(card ? [card.getAttribute("data-app")] : btn.getAttribute("data-buy") === "app-suite" ? Object.keys(PART_PRICE) : []);
     startCheckout({ product: btn.getAttribute("data-buy"), ref: referralCode, src: "store" })
       .then(function (url) { window.location.assign(url); })
       .catch(function (err) {
@@ -94,9 +96,14 @@
       });
   });
 
-  // ---- Bundle tray -----------------------------------------------------------------------------------------------
-  var tray = document.getElementById("shop-tray");
-  var addButtons = Array.prototype.slice.call(document.querySelectorAll("button[data-bundle]"));
+  // ---- The Mac cart ----------------------------------------------------------------------------------------------
+  // One app checks out as that app, 2 to 10 as a bundle, and the Suite takes over once the price reaches it. The list of
+  // apps is kept in this browser only. /products/cart-done.js takes the bought apps out after a paid order.
+  var CART_KEY = "pl_cart";
+  var OUT_KEY = "pl_cart_out";
+  var KEEP_MS = 60 * 24 * 3600 * 1000;
+  var panel = document.getElementById("cart-panel");
+  var bar = document.getElementById("cart-bar");
   var chosen = [];
 
   function tierPercent(n) { return BUNDLE_PERCENT[n >= 4 ? "4" : String(n)]; }
@@ -110,15 +117,7 @@
     if (isResearchSuite(slugs)) price = Math.min(price, RESEARCH_SUITE_CENTS);
     return Math.max(price, top);
   }
-  // The piece of the summary with the separate total struck through: [text, {s: "$49.98"}, text, ...].
-  function priceLine(n, separate, price, chosen) {
-    if (chosen && isResearchSuite(chosen) && price === RESEARCH_SUITE_CENTS) {
-      return ["The Research Suite (ModernTex, ModernPaper and Vitae): ", { s: money(separate) }, " " + money(price) + ", you save " + money(separate - price) + "."];
-    }
-    var pct = tierPercent(n);
-    var floored = price > Math.round(separate * (100 - pct) / 100);
-    return [n + " apps: ", { s: money(separate) }, " " + money(price) + (floored ? ", the priciest app's price, " : ", " + pct + "% off, ") + "you save " + money(separate - price) + "."];
-  }
+  // The piece of the summary about the next app.
   // What one more app costs, worked out by the same bundleCents() as checkout, and the Suite when it is close.
   function nextAppLine(picked, price) {
     var line = "";
@@ -139,151 +138,287 @@
     if (gap > 0 && gap < SUITE_NEAR_CENTS) line += " The Suite, all eleven apps, is only " + money(gap) + " more.";
     return line;
   }
-  function state() {
-    var sel = chosen.slice();
+  function dollars(slugs) { return slugs.reduce(function (t, slug) { return t + PART_PRICE[slug]; }, 0); }
+  // Everything the panel shows for a selection, and what checkout is asked for.
+  function quote(sel) {
     var n = sel.length;
-    var separate = sel.reduce(function (sum, slug) { return sum + (PART_PRICE[slug] || 0); }, 0);
-    if (n === 0) return { parts: ["Choose two or more apps."], product: null, label: "Choose your apps" };
-    if (n === 1) return { parts: ["Choose one more. Two apps are " + BUNDLE_PERCENT["2"] + "% off, three are " + BUNDLE_PERCENT["3"] + "% off, and four or more are " + BUNDLE_PERCENT["4"] + "% off, never more than the Suite's " + money(SUITE_CENTS) + "."], product: null, label: "Choose one more" };
+    var separate = dollars(sel);
+    if (n === 0) return { price: 0, separate: 0, note: "" };
+    if (n === 1) {
+      return { price: separate, separate: separate, product: sel[0] === "vitae-plus" ? "vitae" : sel[0],
+               note: "Add a second app and both are " + BUNDLE_PERCENT["2"] + "% off. With three or more, every app is at least " + BUNDLE_PERCENT["3"] + "% off." };
+    }
     var price = n >= 11 ? SUITE_CENTS : bundleCents(sel);
     if (price >= SUITE_CENTS) {
-      return { parts: [n + " apps come to " + money(separate) + " at list. At the Suite's " + money(SUITE_CENTS) + " you get all eleven" + (separate > SUITE_CENTS ? ", saving " + money(separate - SUITE_CENTS) : "") + "."],
-               product: "app-suite", label: "Buy the Suite, " + money(SUITE_CENTS) };
+      return { price: SUITE_CENTS, separate: separate, product: "app-suite", suite: true, offLabel: "Suite price",
+               note: n >= 11 ? "This is the whole Mac Suite." : "At this price you get the whole Mac Suite: these " + n + " apps and the other " + (11 - n) + "." };
     }
-    var parts = priceLine(n, separate, price, sel);
-    var more = nextAppLine(sel, price);
-    if (more) parts.push(more);
-    return { parts: parts, product: "bundle-" + (n >= 4 ? 4 : n), label: "Buy these " + n + ", " + money(price), apps: sel.slice() };
+    var research = isResearchSuite(sel) && price === RESEARCH_SUITE_CENTS;
+    var floored = price > Math.round(separate * (100 - tierPercent(n)) / 100);
+    return { price: price, separate: separate, product: "bundle-" + (n >= 4 ? 4 : n), apps: sel.slice(),
+             offLabel: research ? "Research Suite price" : floored ? "Bundle price" : "Bundle discount, " + tierPercent(n) + "%",
+             note: nextAppLine(sel, price).trim() };
   }
 
-  if (tray && addButtons.length) {
-    var chipList = tray.querySelector(".shop-tray-chips");
-    var summary = tray.querySelector(".shop-tray-summary");
-    var trayBuy = tray.querySelector(".shop-tray-buy");
-    var clearBtn = tray.querySelector(".shop-tray-clear");
-    var trayStatus = tray.querySelector(".shop-tray-status");
-    var countEl = tray.querySelector(".shop-tray-count");
+  // What is on its way to checkout. Coming back to the store without paying forgets it.
+  function markOut(apps) {
+    try {
+      if (apps.length) localStorage.setItem(OUT_KEY, JSON.stringify({ apps: apps, at: Date.now() }));
+      else localStorage.removeItem(OUT_KEY);
+    } catch (e) { /* private window */ }
+  }
+  markOut([]);
 
-    // Keep the chat launcher above the tray while the tray is open.
-    var syncHeight = function () {
-      document.documentElement.style.setProperty("--shop-tray-h", tray.offsetHeight + "px");
+  function readCart() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(CART_KEY) || "null");
+      if (!saved || !Array.isArray(saved.apps) || !(Date.now() - saved.at < KEEP_MS)) return [];
+      return known(saved.apps);
+    } catch (e) { return []; }
+  }
+  function saveCart() {
+    try {
+      if (chosen.length) localStorage.setItem(CART_KEY, JSON.stringify({ apps: chosen, at: Date.now() }));
+      else localStorage.removeItem(CART_KEY);
+    } catch (e) { /* private window: the cart lasts as long as the page */ }
+  }
+  // Only apps sold today, each once.
+  function known(list) {
+    return list.filter(function (slug, i) { return Object.prototype.hasOwnProperty.call(PART_PRICE, slug) && list.indexOf(slug) === i; });
+  }
+  function names(slugs) {
+    var n = slugs.map(function (s) { return PART_NAME[s]; });
+    return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1];
+  }
+  function track(meta) { if (window.plTrack) window.plTrack("home_cta", meta); }
+
+  if (panel && bar && typeof panel.showModal === "function") {
+    var $ = function (sel) { return panel.querySelector(sel); };
+    var live = document.getElementById("cart-live");
+    var status = $(".cart-status");
+    var incoming = null;  // apps from a shared link or set, waiting for a choice
+    var undo = null;      // the cart before the last removal
+    var inApps = true;    // the Mac section is on screen
+    var cardOf = {};
+    Array.prototype.forEach.call(document.querySelectorAll(".app-card[data-app]"), function (c) { cardOf[c.getAttribute("data-app")] = c; });
+
+    // A disk image is no use on a phone or a PC: there the trial link opens the app's page, which can send it to a Mac.
+    var nav = window.navigator;
+    var onMac = /Macintosh|Mac OS X/.test(nav.userAgent || "") && !/iPhone|iPad|iPod/.test(nav.userAgent || "") && !(nav.maxTouchPoints > 1);
+    var trialHref = {};
+    Array.prototype.forEach.call(document.querySelectorAll("a[data-trial]"), function (a) {
+      trialHref[a.getAttribute("data-trial")] = a.getAttribute("href");
+      if (!onMac) a.setAttribute("href", a.getAttribute("data-page"));
+    });
+    $(".cart-trials-mac").hidden = !onMac;
+    $(".cart-trial-list").hidden = !onMac;
+    $(".cart-trials-away").hidden = onMac;
+
+    var node = function (tag, cls, text) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text) el.textContent = text;
+      return el;
     };
-    if ("ResizeObserver" in window) new ResizeObserver(syncHeight).observe(tray);
 
-    var renderTray = function () {
-      var s = state();
-      var open = chosen.length > 0;
-      tray.classList.toggle("is-open", open);
-      tray.setAttribute("aria-hidden", open ? "false" : "true");
-      tray.inert = !open;
-      document.body.classList.toggle("shop-tray-open", open);
-      if (countEl) countEl.textContent = chosen.length === 1 ? "1 app" : chosen.length + " apps";
+    var renderBar = function () {
+      var show = chosen.length > 0 && inApps;
+      bar.hidden = !show;
+      document.documentElement.style.setProperty("--cart-bar-h", show ? bar.offsetHeight + 24 + "px" : "0px");
+      document.body.classList.toggle("cart-bar-open", show);
+    };
 
-      chipList.textContent = "";
-      chosen.forEach(function (slug) {
-        var li = document.createElement("li");
-        var chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "shop-chip";
-        chip.setAttribute("data-remove", slug);
-        chip.setAttribute("aria-label", "Remove " + PART_NAME[slug] + " from the bundle");
-        chip.textContent = PART_NAME[slug];
-        li.appendChild(chip);
-        chipList.appendChild(li);
-      });
+    var render = function () {
+      var q = quote(chosen);
+      var n = chosen.length;
+      var count = n === 1 ? "1 app" : n + " apps";
 
-      summary.textContent = "";
-      s.parts.forEach(function (piece) {
-        if (typeof piece === "string") {
-          summary.appendChild(document.createTextNode(piece));
-        } else {
-          var el = document.createElement("s");
-          el.textContent = piece.s;
-          summary.appendChild(el);
+      document.getElementById("cart-button").textContent = "Mac cart (" + n + ")";
+      bar.querySelector(".cart-bar-title").textContent = count + ", " + money(q.price);
+      bar.querySelector(".cart-bar-line").textContent = q.separate > q.price
+        ? "You save " + money(q.separate - q.price) + ". Buy or try them together."
+        : "Add a second app and both are " + BUNDLE_PERCENT["2"] + "% off.";
+
+      Object.keys(cardOf).forEach(function (slug) {
+        var card = cardOf[slug];
+        var on = chosen.indexOf(slug) !== -1;
+        var buy = card.querySelector(".shop-buy");
+        var add = card.querySelector(".shop-add");
+        card.classList.toggle("is-in-cart", on);
+        card.querySelector(".app-card-view").hidden = !on;
+        if (!buy.classList.contains("is-busy")) {
+          if (!buy.dataset.price) buy.dataset.price = buy.textContent.replace("Buy, ", "");
+          buy.textContent = (on ? "Buy alone, " : "Buy, ") + buy.dataset.price;
+          delete buy.dataset.label;
         }
+        buy.classList.toggle("btn", !on);
+        buy.classList.toggle("btn-primary", !on);
+        buy.classList.toggle("cart-link", on);
+        add.textContent = on ? "Remove" : "Add to cart";
+        add.setAttribute("aria-label", on ? "Remove " + PART_NAME[slug] + " from the cart" : "Add " + PART_NAME[slug] + " to the cart");
       });
-      trayBuy.textContent = s.label;
-      trayBuy.disabled = !s.product;
 
-      addButtons.forEach(function (b) {
-        var on = chosen.indexOf(b.getAttribute("data-bundle")) !== -1;
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-        b.textContent = on ? "In your bundle" : "Add to bundle";
+      var items = $(".cart-items");
+      items.textContent = "";
+      chosen.forEach(function (slug) {
+        var li = node("li");
+        var icon = node("img");
+        icon.src = cardOf[slug].querySelector("img").getAttribute("src");
+        icon.alt = ""; icon.width = 40; icon.height = 40;
+        var x = node("button", "cart-remove", "\u00d7");
+        x.type = "button";
+        x.setAttribute("data-remove", slug);
+        x.setAttribute("aria-label", "Remove " + PART_NAME[slug] + " from the cart");
+        li.append(icon, node("span", "cart-item-name", PART_NAME[slug]), node("span", "cart-item-price", money(PART_PRICE[slug])), x);
+        items.appendChild(li);
       });
-      syncHeight();
+
+      $(".cart-empty").hidden = n > 0 || !!incoming;
+      $(".cart-full").hidden = n === 0;
+      $(".cart-undo").hidden = !undo;
+      $(".cart-incoming").hidden = !incoming;
+      if (incoming) $(".cart-incoming p").textContent = "This link brings " + names(incoming) + ". Your cart already has " + names(chosen) + ".";
+
+      var saves = q.separate > q.price;
+      $(".cart-sum-separate").hidden = !saves;
+      $(".cart-sum-off").hidden = !saves;
+      $(".cart-sum-separate dd").textContent = money(q.separate);
+      $(".cart-sum-off dt").textContent = q.offLabel || "";
+      $(".cart-sum-off dd").textContent = "\u2212" + money(q.separate - q.price);
+      $(".cart-sum-total dd").textContent = money(q.price);
+      $(".cart-note").textContent = q.note;
+      $(".cart-checkout").textContent = q.suite ? "Buy all eleven apps, " + money(q.price) : "Check out, " + money(q.price);
+
+      var trials = $(".cart-trial-list");
+      var got = {};
+      Array.prototype.forEach.call(trials.querySelectorAll(".is-got"), function (a) { got[a.getAttribute("data-get")] = true; });
+      trials.textContent = "";
+      chosen.forEach(function (slug) {
+        var li = node("li");
+        var a = node("a", "btn btn-ghost" + (got[slug] ? " is-got" : ""), "Download " + PART_NAME[slug]);
+        a.href = trialHref[slug];
+        a.setAttribute("data-get", slug);
+        a.setAttribute("aria-label", "Download " + PART_NAME[slug] + ", free trial" + (got[slug] ? ", already started" : ""));
+        li.appendChild(a);
+        trials.appendChild(li);
+      });
+      renderBar();
     };
 
-    var toggle = function (slug) {
-      if (!PART_PRICE[slug]) return;
-      var i = chosen.indexOf(slug);
-      if (i === -1) chosen.push(slug); else chosen.splice(i, 1);
-      trayStatus.textContent = "";
-      trayStatus.classList.remove("shop-error");
-      renderTray();
+    var setCart = function (next, say) {
+      chosen = known(next);
+      status.textContent = "";
+      status.classList.remove("shop-error");
+      saveCart();
+      render();
+      if (say) live.textContent = say + (chosen.length ? " Total " + money(quote(chosen).price) + "." : " Your cart is empty.");
+    };
+    var openCart = function () {
+      if (!panel.open) { panel.showModal(); track("cart-open"); }
+    };
+    var remove = function (slug) {
+      undo = chosen.slice();
+      $(".cart-undo span").textContent = PART_NAME[slug] + " removed.";
+      setCart(chosen.filter(function (s) { return s !== slug; }), PART_NAME[slug] + " removed.");
+    };
+    var add = function (list) {
+      undo = null;
+      var fresh = list.filter(function (s) { return chosen.indexOf(s) === -1; });
+      setCart(chosen.concat(fresh), fresh.length ? names(fresh) + " added." : "Already in your cart.");
     };
 
-    addButtons.forEach(function (b) {
-      b.addEventListener("click", function () { toggle(b.getAttribute("data-bundle")); });
+    // The buttons ship hidden, so a page without JavaScript shows only what works there.
+    Array.prototype.forEach.call(document.querySelectorAll(".shop-add, .shop-set-btn, #cart-button"), function (b) { b.hidden = false; });
+
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-bundle], button[data-set], [data-cart-open]");
+      if (!b) return;
+      if (b.hasAttribute("data-cart-open")) { openCart(); return; }
+      if (b.hasAttribute("data-set")) { add(SETS[b.getAttribute("data-set")] || []); openCart(); return; }
+      var slug = b.getAttribute("data-bundle");
+      if (chosen.indexOf(slug) === -1) { add([slug]); track("cart-add-" + slug); } else remove(slug);
     });
-    chipList.addEventListener("click", function (e) {
-      var chip = e.target.closest("[data-remove]");
-      if (!chip) return;
-      var slug = chip.getAttribute("data-remove");
-      toggle(slug);
-      // Removing a chip destroys the focused button; move focus somewhere that still exists.
-      var next = chipList.querySelector(".shop-chip") || trayBuy;
-      if (!chosen.length) {
-        var origin = document.querySelector('button[data-bundle="' + slug + '"]');
-        if (origin) origin.focus();
-      } else if (next) {
-        next.focus();
-      }
+
+    $(".cart-items").addEventListener("click", function (e) {
+      var x = e.target.closest("[data-remove]");
+      if (!x) return;
+      remove(x.getAttribute("data-remove"));
+      $(".cart-undo-btn").focus(); // the pressed button is gone; Undo is the next useful thing
     });
-    clearBtn.addEventListener("click", function () {
-      var first = chosen[0];
-      chosen = [];
-      trayStatus.textContent = "";
-      renderTray();
-      var origin = first && document.querySelector('button[data-bundle="' + first + '"]');
-      if (origin) origin.focus();
+    $(".cart-undo-btn").addEventListener("click", function () {
+      var before = undo; undo = null;
+      setCart(before || chosen, "Put back.");
+      $(".cart-close").focus();
     });
-    trayBuy.addEventListener("click", function () {
-      var s = state();
-      if (!s.product) return;
-      trayBuy.disabled = true;
-      trayStatus.classList.remove("shop-error");
-      trayStatus.textContent = "Opening checkout…";
-      var payload = { product: s.product, ref: referralCode, src: "store" };
-      if (s.apps) payload.apps = s.apps;
+    $(".cart-clear").addEventListener("click", function () {
+      undo = chosen.slice();
+      $(".cart-undo span").textContent = "Cart emptied.";
+      setCart([], "Cart emptied.");
+      $(".cart-undo-btn").focus();
+    });
+    $(".cart-close").addEventListener("click", function () { panel.close(); });
+    panel.addEventListener("click", function (e) { if (e.target === panel) panel.close(); });
+    panel.addEventListener("close", function () { undo = null; incoming = null; render(); });
+    $(".cart-trial-list").addEventListener("click", function (e) {
+      var a = e.target.closest("[data-get]");
+      if (a) { a.classList.add("is-got"); a.setAttribute("aria-label", a.getAttribute("aria-label").replace(", already started", "") + ", already started"); }
+    });
+
+    $(".cart-in-add").addEventListener("click", function () { var l = incoming; incoming = null; add(l); $(".cart-close").focus(); });
+    $(".cart-in-replace").addEventListener("click", function () { var l = incoming; incoming = null; undo = null; setCart(l, "Cart replaced."); $(".cart-close").focus(); });
+    $(".cart-in-skip").addEventListener("click", function () { incoming = null; render(); $(".cart-close").focus(); });
+
+    $(".cart-share").addEventListener("click", function () {
+      var url = location.origin + "/products/?cart=" + chosen.join(",");
+      var copied = function () { status.textContent = "Link copied. Open it on your Mac."; };
+      track("cart-share");
+      if (nav.share) { nav.share({ title: "Mac app trials from Purplelink", url: url }).catch(function () {}); return; }
+      var manual = function () { status.textContent = "Open this on your Mac: " + url; };
+      if (nav.clipboard) nav.clipboard.writeText(url).then(copied, manual); else manual();
+    });
+
+    $(".cart-checkout").addEventListener("click", function () {
+      var q = quote(chosen);
+      var btn = this;
+      if (!q.product || btn.disabled) return;
+      btn.disabled = true;
+      status.classList.remove("shop-error");
+      status.textContent = "Opening checkout\u2026";
+      track("cart-checkout-" + chosen.length);
+      var payload = { product: q.product, ref: referralCode, src: "store" };
+      if (q.apps) payload.apps = q.apps;
+      markOut(q.suite ? Object.keys(PART_PRICE) : chosen);
       startCheckout(payload)
         .then(function (url) { window.location.assign(url); })
         .catch(function (err) {
-          trayStatus.textContent = (err && err.detail) || "Could not start checkout.";
-          trayStatus.classList.add("shop-error");
-          renderTray();
+          btn.disabled = false;
+          status.textContent = (err && err.detail) || "Could not start checkout.";
+          status.classList.add("shop-error");
         });
     });
 
-    // Set buttons: fill the tray with the set's parts (replacing what was there). ?set=academic does the same on load,
-    // which is how the "pairs well with" lines on the app pages link here.
-    var applySet = function (key) {
-      var parts = SETS[key];
-      if (!parts) return false;
-      chosen = parts.slice();
-      trayStatus.textContent = "";
-      trayStatus.classList.remove("shop-error");
-      renderTray();
-      return true;
-    };
-    Array.prototype.forEach.call(document.querySelectorAll("button[data-set]"), function (b) {
-      b.addEventListener("click", function () {
-        applySet(b.getAttribute("data-set"));
-        trayBuy.focus();
-      });
-    });
-    var wanted = new URLSearchParams(window.location.search).get("set");
-    renderTray();
-    if (wanted) applySet(wanted);
+    // The bar belongs to the Mac section; over the other departments it would cover things that cannot go in the cart.
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) { inApps = entries[entries.length - 1].isIntersecting; renderBar(); })
+        .observe(document.getElementById("store-apps"));
+    }
+    window.addEventListener("storage", function (e) { if (e.key === CART_KEY) { chosen = readCart(); render(); } });
+
+    // ?set=academic (the "pairs well with" lines on the app pages) and ?cart=a,b (a shared list). They never overwrite a
+    // cart that is already there: the panel asks.
+    chosen = readCart();
+    var params = new URLSearchParams(window.location.search);
+    var wanted = known(SETS[params.get("set")] || (params.get("cart") || "").split(","));
+    if (wanted.length) {
+      if (!chosen.length) setCart(wanted);
+      else if (wanted.some(function (s) { return chosen.indexOf(s) === -1; })) incoming = wanted;
+      // A reload must not ask again.
+      params.delete("set"); params.delete("cart");
+      var rest = params.toString();
+      history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+    }
+    render();
+    if (wanted.length) openCart();
   }
 
   // The price line on each set card: separate total struck through, the bundle price, the percent off and the dollars saved.
@@ -301,12 +436,11 @@
   // Coming back from Stripe with the Back button restores the page from the cache, busy labels and all.
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;
+    markOut([]);
     Array.prototype.forEach.call(document.querySelectorAll("a[data-buy].is-busy"), function (b) { setBusy(b, false); });
-    if (tray) {
-      var b = tray.querySelector(".shop-tray-buy");
-      var st = tray.querySelector(".shop-tray-status");
-      if (st) st.textContent = "";
-      if (b) b.disabled = chosen.length < 2;
-    }
+    var out = document.querySelector(".cart-checkout");
+    if (out) out.disabled = false;
+    var st = document.querySelector(".cart-status");
+    if (st) st.textContent = "";
   });
 })();
