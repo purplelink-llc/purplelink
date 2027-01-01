@@ -1,0 +1,130 @@
+{
+ "id": "howto-pdf-hidden-javascript-attachments",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "PDF rejected for JavaScript or attachments? Fix it on Mac (free)",
+ "short_title": "PDF rejected for JavaScript? Fix it on Mac",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://community.adobe.com/questions-9/how-to-remove-active-content-from-pdf-document-1241102",
+  "https://community.adobe.com/questions-9/remove-executable-code-from-pdf-1248429",
+  "https://www.tned.uscourts.gov/node/523052"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "grep -a -o -E '/(OpenAction|JavaScript|EmbeddedFile)' \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-hidden-javascript-attachments/statement.pdf\" | sort -u",
+    "output": "/EmbeddedFile\n/JavaScript\n/OpenAction"
+   },
+   {
+    "cmd": "strings \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-hidden-javascript-attachments/statement.pdf\" | grep -o 'draft-notes.txt' | sort -u",
+    "output": "draft-notes.txt"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"AppKit\"); ObjC.import(\"PDFKit\"); $.NSApplication.sharedApplication; var d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-hidden-javascript-attachments/statement.pdf\"'\")); var i = $.NSPrintInfo.alloc.init; i.jobDisposition = $.NSPrintSaveJob; i.dictionary.setObjectForKey($.NSURL.fileURLWithPath(\"'\"$PWD/howto-js-printed.pdf\"'\"), $.NSPrintJobSavingURL); var o = d.printOperationForPrintInfoScalingModeAutoRotate(i, 0, false); o.showsPrintPanel = false; o.showsProgressPanel = false; \"printed \" + o.runOperation'; grep -a -c -E '/(OpenAction|JavaScript|EmbeddedFile)' howto-js-printed.pdf; grep -a -c ObjStm howto-js-printed.pdf",
+    "output": "printed true\n0\n0"
+   },
+   {
+    "cmd": "grep -a -c -E '/(OpenAction|JavaScript|EmbeddedFile)' \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-hidden-javascript-attachments/statement-clean.pdf\"; grep -a -c ObjStm \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-hidden-javascript-attachments/statement-clean.pdf\"",
+    "output": "0\n0"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"AppKit\"); ObjC.import(\"PDFKit\"); $.NSApplication.sharedApplication; var d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-hidden-javascript-attachments/statement-clean.pdf\"'\")); d.pageCount + \" pages\\n\" + d.pageAtIndex(0).string.js.split(\"\\n\")[0]'",
+    "output": "2 pages\nStatement of Dana Whitlock"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/mac-help/save-a-document-as-a-pdf-on-mac-mchlp1531/mac",
+   "https://www.nmd.uscourts.gov/node/995"
+  ],
+  "notes": "Run 2027-01-01 on macOS 27.3.1; scripts/howto_gate.py re-runs every command. statement.pdf is an invented two-page statement with a harmless script (an alert that says 'Please sign page 2') set to run when the file opens, and an attached text file, draft-notes.txt. Run 1 finds the entries for the open action, the script and the attachment; run 2 finds the attachment's name. Run 3 is the free route: macOS's own PDF print operation, saved to a file with no panel, gives a copy with none of those entries. Preview itself was not driven; its steps are from Apple's Mac guide (File > Print, the PDF menu, Save as PDF), and the District of New Mexico and the Eastern District of Tennessee both tell filers to print to a new PDF. Run 4 reads statement-clean.pdf, which ModernPaper 1.4.0 (build 353, the release DMG) wrote through the call its Save Clean Copy command makes, run by the --qpdf-check launch option on a throwaway llc.purplelink.modernpaper.howtocap.handtest copy in the background. Its report: 'clean true nothing_left true pages true', 'done'. The ObjStm counts of 0 in runs 3 and 4 show that neither copy packs its entries into compressed object streams, where grep could not see them. Run 5: both pages and their text are still there. Both copies also pass qpdf --check with no warnings (not in the runs, because qpdf is not part of macOS). Picture: page.jpg is the top of statement-clean.pdf itself, drawn on white and cropped to 1800x1012. It is the file the app wrote, not a picture of the app's window: the screen was locked during the run and macOS refuses window captures then. App claims are from the live page (Version 1.4.0, read 2027-01-01): save a copy that is clean of hidden properties, attachments and scripts, and a seven-day trial. The video does not say that any one site will accept the copy. Sources, read 2027-01-01: a user whose upload is refused for active content, with the rule against JavaScript and attached objects quoted in the error; a user whose PDF is still rejected for executable code; and a US district court's list of what its filing system rejects. Topic 5 (preview-annotations-disappear) was passed over again for the reason in its skip_note. Topics 28 and 29 were skipped because no real user thread was found, only vendor pages."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF rejected",
+   "title": "The upload says your PDF has active content",
+   "sub": "It found JavaScript or an attachment.",
+   "narration": "You upload a PDF, and the site refuses it. It found JavaScript or an attachment inside. The pages look normal to you."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal: look inside the file",
+   "lines": [
+    "$ grep -a -o -E '/(OpenAction|JavaScript|EmbeddedFile)' statement.pdf | sort -u",
+    "/EmbeddedFile",
+    "/JavaScript",
+    "/OpenAction"
+   ],
+   "narration": "Look inside the file, and there it is. An embedded file, a script, and an action that runs when the PDF opens."
+  },
+  {
+   "type": "cause",
+   "text": "A PDF can carry scripts and attached files that never show on the page. Many upload sites refuse both.",
+   "narration": "A PDF can carry scripts and attached files that never show on the page. Many upload sites refuse both, and United States court filing is one of them. The free fix is to print the file to a new PDF."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Preview",
+   "lines": [
+    "Open the PDF in Preview",
+    "File > Print",
+    "PDF menu > Save as PDF",
+    "Save it under a new name"
+   ],
+   "ui": "Keep the original. The copy has no form fields to fill in.",
+   "narration": "Open the PDF in Preview. Choose File, Print. In the print window, open the PDF menu and pick Save as PDF. Save it under a new name, and upload that copy. Keep the original, because the copy has no form fields to fill in."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Save a copy clean of hidden properties, attachments and scripts.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/pdf-hidden-javascript-attachments/page.jpg",
+   "narration": "ModernPaper is a PDF reader that can save a clean copy, without the hidden properties, attachments and scripts. This is the copy it saved from the same file. Try it free for seven days."
+  },
+  {
+   "type": "check",
+   "label": "Terminal: the clean copy",
+   "ok": "No scripts, no attachment",
+   "lines": [
+    "$ grep -a -c -E '/(OpenAction|JavaScript|EmbeddedFile)' statement-clean.pdf",
+    "0",
+    "$ osascript -l JavaScript -e '…pageCount…' statement-clean.pdf",
+    "2 pages"
+   ],
+   "narration": "Search that copy for the same three things, and the count is zero. Both pages are still there."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "PDF rejected",
+   "before": "/JavaScript",
+   "after": "PDF menu > Save as PDF"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Hidden script\nin your\nPDF?",
+   "lines": [
+    "/JavaScript"
+   ],
+   "hl": "/JavaScript"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Save a clean copy",
+   "img": "video/assets/howto/modernpaper/pdf-hidden-javascript-attachments/page.jpg",
+   "zoom": 1.2,
+   "pos": "0% 0%"
+  }
+ }
+}

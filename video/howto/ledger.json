@@ -2658,5 +2658,38 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-pdf-hidden-javascript-attachments",
+  "app": "modernpaper",
+  "date": "2027-01-01",
+  "title": "PDF rejected for JavaScript or attachments? Fix it on Mac (free)",
+  "long_id": "SjLd1jEjJQA",
+  "short_id": "MVqJ9XYA_2s",
+  "link_arm": "A",
+  "link_utm_content": "howto-pdf-hidden-javascript-attachments",
+  "short_utm_content": "howto-pdf-hidden-javascript-attachments-short",
+  "affiliate": null,
+  "sources": [
+   "https://community.adobe.com/questions-9/how-to-remove-active-content-from-pdf-document-1241102",
+   "https://community.adobe.com/questions-9/remove-executable-code-from-pdf-1248429",
+   "https://www.tned.uscourts.gov/node/523052"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "SjLd1jEjJQA",
+    "caption_id": "AUieDaa-mVbPFSTgE-fHaadrYLQ0zQj50IQoVe9iuLIJ4GF4lFHXpNjI"
+   },
+   "short": {
+    "video_id": "MVqJ9XYA_2s",
+    "caption_id": "AUieDabmWA2PNH14P1ERGpmgCvKNFFE1sNe6tfzNqCEmLC2barR2oXUH"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-pdf-hidden-javascript-attachments-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]

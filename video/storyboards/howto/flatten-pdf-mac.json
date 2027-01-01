@@ -1,0 +1,125 @@
+{
+ "id": "howto-flatten-pdf-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Flatten a PDF form on Mac so the fields can't be edited (free)",
+ "short_title": "Flatten a PDF form on Mac (free, in Preview)",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://community.adobe.com/questions-9/saving-filled-forms-1308396",
+  "https://community.adobe.com/questions-18/i-really-can-t-print-to-pdf-on-mac-591323",
+  "https://community.adobe.com/questions-9/how-to-flatten-or-make-lines-text-uneditable-in-a-pdf-1291890"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); var d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO/video/howto/fixtures/modernpaper/flatten-pdf-mac/volunteer-form.pdf\"'\")); var w = d.pageAtIndex(0).annotations.js; w.length + \" fields\\n\" + w.filter(a => a.fieldName.js == \"name\").map(a => \"Name: \" + a.widgetStringValue.js)[0]'",
+    "output": "6 fields\nName: Dana Whitlock"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); var d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO/video/howto/fixtures/modernpaper/flatten-pdf-mac/volunteer-form.pdf\"'\")); var w = d.pageAtIndex(0).annotations.js; w.filter(a => a.fieldName.js == \"name\")[0].widgetStringValue = \"Someone Else\"; d.writeToFile(\"'\"$PWD/howto-flat-changed.pdf\"'\"); var e = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$PWD/howto-flat-changed.pdf\"'\")); e.pageAtIndex(0).annotations.js.filter(a => a.fieldName.js == \"name\").map(a => \"Name: \" + a.widgetStringValue.js)[0]'",
+    "output": "Name: Someone Else"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"AppKit\"); $.NSApplication.sharedApplication; ObjC.import(\"PDFKit\"); var d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO/video/howto/fixtures/modernpaper/flatten-pdf-mac/volunteer-form.pdf\"'\")); var i = $.NSPrintInfo.alloc.init; i.jobDisposition = $.NSPrintSaveJob; i.dictionary.setObjectForKey($.NSURL.fileURLWithPath(\"'\"$PWD/howto-flat-printed.pdf\"'\"), $.NSPrintJobSavingURL); var o = d.printOperationForPrintInfoScalingModeAutoRotate(i, 0, false); o.showsPrintPanel = false; o.showsProgressPanel = false; o.runOperation; var e = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$PWD/howto-flat-printed.pdf\"'\")); \"printed copy: \" + e.pageAtIndex(0).annotations.js.length + \" fields\\n\" + e.pageAtIndex(0).string.js.split(\"\\n\").filter(l => l == \"Dana Whitlock\")[0]'",
+    "output": "printed copy: 0 fields\nDana Whitlock"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); var d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO/video/howto/fixtures/modernpaper/flatten-pdf-mac/volunteer-form-flat.pdf\"'\")); var w = d.pageAtIndex(0).annotations.js; w.length + \" fields\\n\" + d.pageAtIndex(0).string.js.split(\"\\n\").filter(l => l == \"Dana Whitlock\")[0]'",
+    "output": "0 fields\nDana Whitlock"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/preview/prvw11580/mac"
+  ],
+  "notes": "Run 2027-01-01 on macOS 27.3.1; scripts/howto_gate.py re-runs every command. volunteer-form.pdf is an invented library volunteer form (five text fields and a checkbox), drawn with reportlab, then filled and saved by ModernPaper 1.4.0 (build 353, the release DMG). Run 1 counts its form fields and reads one answer. Run 2 changes that answer with PDFKit, writes a new file and reads it back, so the saved answer is still editable. Run 3 is the free route: macOS's own PDF print operation, saved to a file with no panel, gives a copy with 0 fields and the answer as page text. Preview itself was not driven; its steps (File > Print, then Save as PDF, which flattens) are from Apple's Preview guide, which says this of annotations, and run 3 shows the print route does the same to form fields. Run 4 reads volunteer-form-flat.pdf, which ModernPaper 1.4.0 wrote through the call its Save Flattened Copy command makes, run by the --forms-check launch option on a throwaway llc.purplelink.modernpaper.howtocap.handtest copy in the background. Its report: 'widgets 6 toggles 1', 'saved true', 'can_flatten true', 'flat ok'. That option ticks the checkbox and types Zq7 in the first text field, which is why the invented badge code is Zq7. Picture: page.jpg is the top of volunteer-form-flat.pdf itself, drawn on white and cropped to 1800x1012. It is the file the app wrote, not a picture of the app's window: the screen was locked during the run and macOS refuses window captures then. App claims are from the live page (Version 1.4.0, read 2027-01-01): fill in forms, save a copy that is flattened, and a seven-day trial. Sources, read 2027-01-01: a Mac user whose client's filled form can still be edited and who wants the answers locked; a Mac user who needs a filled form as a clean PDF without the fields; a Mac user who uses Preview's print route to fix markup lines and callouts in place (a marked-up drawing, not a form). The developer.apple.com thread in the topic bank now sends scripted clients to a human check, so it is not cited. Topic 5 (preview-annotations-disappear) was passed over again for the reason in its skip_note."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Filled PDF form",
+   "title": "Anyone can still change your answers",
+   "sub": "A saved form keeps its fields.",
+   "narration": "You filled in a PDF form and saved it. Whoever you send it to can click a field and change what you wrote."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal: a filled, saved form",
+   "lines": [
+    "$ osascript -l JavaScript -e '…annotations…' volunteer-form.pdf",
+    "6 fields",
+    "Name: Dana Whitlock",
+    "$ osascript -l JavaScript -e '…widgetStringValue = …'",
+    "Name: Someone Else"
+   ],
+   "narration": "Here is a filled form. It still has six live fields, and the name is Dana Whitlock. One command later, the name is someone else."
+  },
+  {
+   "type": "cause",
+   "text": "Form answers sit in fields on top of the page. Flattening draws them into the page and removes the fields.",
+   "narration": "The answers sit in fields on top of the page. Flattening draws them into the page, and removes the fields. Your Mac can do that for free."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Preview",
+   "lines": [
+    "Open the filled form in Preview",
+    "File > Print",
+    "PDF menu > Save as PDF",
+    "Save it under a new name"
+   ],
+   "ui": "Keep the original. A flattened copy has no fields left to fill in.",
+   "narration": "Open the filled form in Preview. Choose File, Print. In the print window, open the PDF menu and pick Save as PDF. Give the copy a new name. Keep the original, because the flattened copy has no fields left to fill in."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Fill in the form, then save a flattened copy.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/flatten-pdf-mac/page.jpg",
+   "narration": "ModernPaper is a PDF reader that does both parts. Fill in the form, then save a flattened copy. This is the page it saved from the same form. Try it free for seven days."
+  },
+  {
+   "type": "check",
+   "label": "Terminal: the flattened copy",
+   "ok": "The answer stays, the fields are gone",
+   "lines": [
+    "$ osascript -l JavaScript -e '…annotations…' volunteer-form-flat.pdf",
+    "0 fields",
+    "Dana Whitlock"
+   ],
+   "narration": "Count the fields in that copy, and there are none. The name is still there, as part of the page. Flattening is not a password, so protect the file too if it is private."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Flatten PDF",
+   "before": "6 fields",
+   "after": "0 fields"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Filled form\nstill\neditable?",
+   "lines": [
+    "Name: Someone Else"
+   ],
+   "hl": "Someone Else"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Save a flattened copy",
+   "img": "video/assets/howto/modernpaper/flatten-pdf-mac/page.jpg",
+   "zoom": 1.2,
+   "pos": "0% 0%"
+  }
+ }
+}
