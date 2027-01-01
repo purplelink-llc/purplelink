@@ -5,8 +5,24 @@
   <link href="https://purplelink.llc/changelog/feed.xml" rel="self"/>
   <link href="https://purplelink.llc/changelog/"/>
   <id>https://purplelink.llc/changelog/</id>
-  <updated>2026-12-31T12:00:00Z</updated>
+  <updated>2027-01-02T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>Update: Penpause 1.11.2</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2027-01-02-penpause-1-11-2</id>
+    <published>2027-01-02T12:00:00Z</published>
+    <updated>2027-01-02T12:00:00Z</updated>
+    <summary>Penpause is now $14.99 once, down from $29.99. The app shows the new price.</summary>
+  </entry>
+  <entry>
+    <title>Launch: Porchlight Security</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2027-01-01-porchlight-security</id>
+    <published>2027-01-01T12:00:00Z</published>
+    <updated>2027-01-01T12:00:00Z</updated>
+    <summary>A Mac app that helps you spot scams. Check a message, turn on a warning for when you type a sign-in code, a card number or a password in the apps you choose, and see who to call in the United States if you were scammed. Messages are checked on your Mac. Free for 7 days, then $49 for one year for every Mac in your household. It does not renew by itself. It needs macOS 26 or later. See Porchlight ...</summary>
+  </entry>
   <entry>
     <title>Update: Penpause 1.11.1</title>
     <link href="https://purplelink.llc/changelog/"/>
@@ -470,21 +486,5 @@
     <published>2026-11-27T12:00:00Z</published>
     <updated>2026-11-27T12:00:00Z</updated>
     <summary>ModernPaper is a PDF reader and editor for academic papers and books. Highlight, underline and comment and save the marks into the PDF; have a paper read aloud with citations skipped; move, merge and extract pages; fill forms; redact text so it is gone from the saved copy; and ask the Claude panel about the open paper with your own API key. It is $49 once after a free 7-day trial, and reading ...</summary>
-  </entry>
-  <entry>
-    <title>Update: Vitae 1.13.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-25-vitae-1-13-0</id>
-    <published>2026-11-25T12:00:00Z</published>
-    <updated>2026-11-25T12:00:00Z</updated>
-    <summary>Your ORCID iD is printed as a link to orcid.org in PDF and Word CVs. The one-page CV now includes Other Information, such as languages and citizenship, and non-English CVs translate that heading and its labels. Settings has a Get beta updates switch, off by default, and the app is about 5 MB smaller. Vitae</summary>
-  </entry>
-  <entry>
-    <title>Update: Penpause 1.8.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-25-penpause-1-8-0</id>
-    <published>2026-11-25T12:00:00Z</published>
-    <updated>2026-11-25T12:00:00Z</updated>
-    <summary>Settings has a History tab that shows how many details Penpause caught this week and over the last 30 days, by kind and by what you did with each. The menu bar has a This week count. Only the counts are kept, on your Mac, for 90 days, and no text is stored. You can turn the tally off or clear it. Penpause</summary>
   </entry>
 </feed>
