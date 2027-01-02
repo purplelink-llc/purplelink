@@ -64,3 +64,16 @@ def test_a_replaced_item_is_superseded_even_when_the_replacement_is_done(tmp_pat
 def test_an_empty_value_does_not_swallow_the_next_line(tmp_path):
     item(tmp_path, "q-1", needs_ben="", job="website-wren")
     assert ur.find(tmp_path, today=TODAY)[0]["job"] == "website-wren"
+
+
+def test_a_replacement_still_pending_supersedes_the_original(tmp_path):
+    item(tmp_path, "q-old")
+    item(tmp_path, "q-new", folder="pending", status="pending", replaces="q-old")
+    assert got(tmp_path) == {"q-old": "SUPERSEDED"}
+
+
+def test_a_stale_pending_copy_does_not_hide_the_approved_item(tmp_path):
+    item(tmp_path, "q-1")
+    stale = (tmp_path / "approved" / "q-1.md").read_text().replace("status: approved", "status: pending")
+    (tmp_path / "approved" / "a-first-copy.md").write_text(stale)
+    assert got(tmp_path) == {"q-1": "ROUTE"}

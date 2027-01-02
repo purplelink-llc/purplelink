@@ -58,8 +58,10 @@ def find(queue=None, today=None):
     done = logged_done(queue)
     approved = [(p, p.read_text(errors="replace")) for p in sorted((queue / "approved").glob("*.md"))]
     replaced = {}
-    done_files = [p.read_text(errors="replace") for p in sorted((queue / "done").glob("*.md"))]
-    for text in [t for _, t in approved] + done_files:
+    # A replacement counts while it is still waiting for approval too: the same run may approve it.
+    others = [p.read_text(errors="replace") for folder in ("done", "pending", "snoozed")
+              for p in sorted((queue / folder).glob("*.md"))]
+    for text in [t for _, t in approved] + others:
         fm = front(text)
         if fm.get("replaces"):
             replaced[fm["replaces"]] = fm.get("id", "?")
@@ -69,9 +71,9 @@ def find(queue=None, today=None):
         qid, kind = fm.get("id"), fm.get("kind", "")
         if not qid or qid in seen or qid in done or qid in routed:
             continue
-        seen.add(qid)
         if fm.get("status") not in (None, "", "approved", "edited"):
-            continue
+            continue      # a stale pending copy must not hide the approved one
+        seen.add(qid)
         if (fm.get("expires") or "9999")[:10] < today:
             continue
         if "## Decision note" in text and MARK in text.split("## Decision note")[-1]:
