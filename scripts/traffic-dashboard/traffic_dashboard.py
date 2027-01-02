@@ -6628,7 +6628,8 @@ def print_revenue_sources(sales, appstore, market_rows, admob, ledger_rows: list
     getty_est = series["getty_est"].get(now_m, 0.0)
     est = total(now_m, True) + getty_est
     print(f"\n  Revenue, all sources, {dt.datetime.strptime(now_m, '%Y-%m').strftime('%B')} so far: ${total(now_m):,.2f} "
-          f"(${total(now_m, False) - getty_est:,.2f} received or sold, ${est:,.2f} estimated); last month ${total(prev):,.2f}")
+          f"(${total(now_m, False) - getty_est:,.2f} received or sold, ${est:,.2f} estimated); last month ${total(prev):,.2f}. "
+          "Sales on our site, Etsy, Gumroad, Payhip and the extension are before fees.")
     bits = [f"{label} ${series[k].get(now_m, 0.0):,.2f}" for k, label, _c in REVENUE_SOURCES if series[k].get(now_m, 0.0) > 0]
     print("   " + ("; ".join(bits) if bits else "nothing yet"))
 

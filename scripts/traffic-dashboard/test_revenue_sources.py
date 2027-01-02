@@ -131,6 +131,7 @@ class Sources(unittest.TestCase):
             text = out.getvalue()
             self.assertIn("$8.20 (", text)
             self.assertIn("$3.00 received or sold, $5.20 estimated", text)
+            self.assertIn("are before fees.", text)
             self.assertIn("Chrome extension (ExtensionPay) $3.00", text)
             self.assertIn("Ad revenue (est.) $0.20", text)
             self.assertIn("TikTok Creator Rewards (est.) $5.00", text)
