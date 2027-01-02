@@ -2691,5 +2691,37 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-macbook-stops-charging-at-80",
+  "app": "batterymeter",
+  "date": "2027-01-02",
+  "title": "MacBook stops charging at 80%? Charge to Full Now, or change the limit",
+  "long_id": "i__BvZcRj0s",
+  "short_id": "ldJAQvccbKY",
+  "link_arm": "A",
+  "link_utm_content": "howto-macbook-stops-charging-at-80",
+  "short_utm_content": "howto-macbook-stops-charging-at-80-short",
+  "affiliate": null,
+  "sources": [
+   "https://osxdaily.com/2026/07/30/why-macbook-stops-charging-at-80-and-how-to-fix-it/",
+   "https://discussions.apple.com/thread/256128472"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "i__BvZcRj0s",
+    "caption_id": "AUieDabEx0E8YSnn2XQDsRMNTi8ZIn6l_YLSwsBMV_L0NtAx1kruGFjy"
+   },
+   "short": {
+    "video_id": "ldJAQvccbKY",
+    "caption_id": "AUieDab_PYUBU5f6X_ttCq7WWffT3MCBfE0wbh0OsIMdpTR59taifTM4"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-macbook-stops-charging-at-80-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]

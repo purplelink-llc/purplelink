@@ -1360,5 +1360,16 @@
   "started": "2027-01-01",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2027-01-01"
+ },
+ {
+  "video": "i__BvZcRj0s",
+  "variants": {
+   "A": "video/out/howto/macbook-stops-charging-at-80/macbook-stops-charging-at-80-thumb-A.jpg",
+   "B": "video/out/howto/macbook-stops-charging-at-80/macbook-stops-charging-at-80-thumb-B.jpg",
+   "C": "video/out/howto/macbook-stops-charging-at-80/macbook-stops-charging-at-80-thumb-C.jpg"
+  },
+  "started": "2027-01-02",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2027-01-02"
  }
 ]
