@@ -4,6 +4,9 @@
 .porch-guide .porch-now { padding: 24px 28px; border-radius: 16px; background: color-mix(in oklch, var(--purple) 14%, var(--bg)); margin: 0 0 32px; }
 .post-body .porch-now p:last-child, .post-body .porch-now ul:last-child { margin-bottom: 0; }
 .porch-guide .porch-source { font-size: 1rem !important; }
+/* Tables: near the size of the text, and the first column names the row. */
+.porch-guide .u-table-wide { font-size: 1.0625rem; }
+.porch-guide .u-table-wide tbody th { min-width: 8.5em; font-weight: 600; overflow-wrap: normal; }
 .porch-choose { list-style: none; padding: 0 !important; }
 .porch-choose a { display: inline-block; padding-block: 8px; font-weight: 600; }
 /* No scroll fade-in here: a worried reader, a saved copy or a printout must always show every heading. */

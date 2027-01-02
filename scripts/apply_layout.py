@@ -378,7 +378,11 @@ CHAT_EXCLUDED_DIRS = {"checkout", "success", "upload", "manage", "recover", "acc
 # People may paste a doubtful message on these pages, and an AI must not judge it (docs/products/porchlight.md).
 CHAT_EXCLUDED_PAGES = {"porchlight/index.html", "porchlight/buy/index.html", "guides/i-think-i-was-scammed/index.html",
                        "guides/porchlight-getting-started/index.html", "guides/porchlight-allow-the-warning/index.html",
-                       "guides/porchlight-advanced-tools/index.html"}
+                       "guides/porchlight-advanced-tools/index.html",
+                       "guides/remove-personal-information-from-internet/index.html",
+                       "guides/data-removal-services-vs-diy/index.html",
+                       "guides/best-scam-protection-apps-mac/index.html",
+                       "guides/protect-parents-mac-from-scams/index.html"}
 CHAT_TAG = '    <script src="/buddy-chat/loader.js" defer></script>\n'
 # Pages built before 2026-11-03 also carried chat.css in <head>. loader.js now adds it itself, so it never holds up
 # rendering; with_chat takes the old tag off.
