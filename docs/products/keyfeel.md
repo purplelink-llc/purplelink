@@ -124,8 +124,10 @@ Released: 1.0.0 (build 15), 2026-10-07.
 - The page shows no screenshots of the app; the hero and the four pictures are illustrations from
   `Keyfeel/assets/brand/` and are labelled as such. Replace them with captures when there are any. There is no video.
 - Behaviour claims on the page that only the app can confirm: that the paid app's only network use is the update check
-  and the trial has none; that Keyfeel only listens (does not alter or block keys); what the haptics do on a Mac without a
-  haptic trackpad is not stated on the page and should be checked.
+  and the trial has none; that Keyfeel only listens (does not alter or block keys).
+- Haptics without a Force Touch trackpad: `/keyfeel/` says haptics need one. The app's Settings text says a Mac without
+  one has no haptics at all, and the haptics switches stay visible (read from the Keyfeel source at the 1.13.2 release
+  record, `f2d80b2`). Not yet tried on such a Mac.
 - Optional trial emails (2026-10-08): `keyfeel-reminder.mjs` + `keyfeel-reminder-send.mjs` (daily 14:20 UTC), shared engine
   `netlify/lib/trial-reminder.mjs`, form wired by `site/trial-reminder.js`. Blobs `kf-trial-reminders`, `kf-trial-reminder-tokens`.
   The setup email links `/keyfeel/` because there is no `/keyfeel/start/` first-run page (the Input Monitoring steps are in the
