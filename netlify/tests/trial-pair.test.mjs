@@ -78,6 +78,8 @@ test("the page: the pair sits after the buy buttons, hidden by default, tracked,
   assert.ok(m, "trial-pair block missing");
   assert.match(m[1], /id="trial-pair-buy" data-track="home_cta" data-track-meta="trial-pair"/);
   assert.doesNotMatch(m[1], / style=|\$\d/);
+  // The label in the raw HTML is what crawlers and answer engines read, so it must state the server's percent too.
+  assert.ok(m[1].includes(`${lib.BUNDLES["bundle-2"].percent}% off`), "static label must match the bundle-2 percent");
   assert.ok(page.indexOf('id="checkout-btn"') < page.indexOf("trial-pair:start"));
   assert.ok(page.indexOf("trial-pair:end") < page.indexOf('class="buy-assurance"'));
   assert.match(page, /<button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="moderntex">Buy ModernTex, \$19\.99<\/button>/);
