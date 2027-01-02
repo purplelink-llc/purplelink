@@ -53,6 +53,9 @@ separate record; to join them, move the order key by hand.
 - `/porchlight/`, `/porchlight/buy/`, `/porchlight/success/`. Help has a stable address: `/porchlight/#help`.
 - `/guides/i-think-i-was-scammed/`, `/guides/porchlight-getting-started/`, `/guides/porchlight-allow-the-warning/`,
   `/guides/porchlight-advanced-tools/`. Nothing on them depends on a key, so they stay open after a year ends.
+- Privacy and scam guides (2027-01-02): `/guides/remove-personal-information-from-internet/`, `/guides/data-removal-services-vs-diy/`,
+  `/guides/best-scam-protection-apps-mac/`, `/guides/protect-parents-mac-from-scams/`. Prices of other companies were read on their own pages
+  on 2027-01-01. Reread them every few months.
 - Pictures come from the app's own test screens with made-up data. Retake the ones on a page when its app screen changes.
 - Every phone number, address and security step in the guides links its source. Reread those sources twice a year.
 - Button names were compared with the app source at commit `15e5155` (2026-12-31).

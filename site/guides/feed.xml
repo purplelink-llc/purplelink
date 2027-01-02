@@ -5,8 +5,80 @@
   <link href="https://purplelink.llc/guides/feed.xml" rel="self"/>
   <link href="https://purplelink.llc/guides/"/>
   <id>https://purplelink.llc/guides/</id>
-  <updated>2026-12-26T12:00:00Z</updated>
+  <updated>2027-01-02T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>How to remove your personal information from the internet, for free</title>
+    <link href="https://purplelink.llc/guides/remove-personal-information-from-internet/"/>
+    <id>https://purplelink.llc/guides/remove-personal-information-from-internet/</id>
+    <published>2027-01-02T12:00:00Z</published>
+    <updated>2027-01-02T12:00:00Z</updated>
+    <summary>Free steps to check for leaks, hide your address and phone number in Google, and opt out of people search sites, plus one request that covers data brokers in California.</summary>
+  </entry>
+  <entry>
+    <title>How to protect a parent's Mac from scams</title>
+    <link href="https://purplelink.llc/guides/protect-parents-mac-from-scams/"/>
+    <id>https://purplelink.llc/guides/protect-parents-mac-from-scams/</id>
+    <published>2027-01-02T12:00:00Z</published>
+    <updated>2027-01-02T12:00:00Z</updated>
+    <summary>Six free steps to do together: update the Mac, turn on Apple's warnings, check for remote control, fix passwords, call the bank and freeze their credit.</summary>
+  </entry>
+  <entry>
+    <title>Data removal services compared with doing it yourself</title>
+    <link href="https://purplelink.llc/guides/data-removal-services-vs-diy/"/>
+    <id>https://purplelink.llc/guides/data-removal-services-vs-diy/</id>
+    <published>2027-01-02T12:00:00Z</published>
+    <updated>2027-01-02T12:00:00Z</updated>
+    <summary>What DeleteMe, Incogni, Optery, EasyOptOuts and others cost a year, what a Consumer Reports study found, and when opting out by hand for free makes more sense.</summary>
+  </entry>
+  <entry>
+    <title>Best scam protection apps for Mac, compared</title>
+    <link href="https://purplelink.llc/guides/best-scam-protection-apps-mac/"/>
+    <id>https://purplelink.llc/guides/best-scam-protection-apps-mac/</id>
+    <published>2027-01-02T12:00:00Z</published>
+    <updated>2027-01-02T12:00:00Z</updated>
+    <summary>What ten choices do about scams on a Mac, from the free warnings built into macOS to Norton, Malwarebytes and Porchlight, with first-year and second-year prices.</summary>
+  </entry>
+  <entry>
+    <title>Get started with Porchlight Security</title>
+    <link href="https://purplelink.llc/guides/porchlight-getting-started/"/>
+    <id>https://purplelink.llc/guides/porchlight-getting-started/</id>
+    <published>2026-12-30T12:00:00Z</published>
+    <updated>2026-12-30T12:00:00Z</updated>
+    <summary>Install Porchlight Security on your Mac, answer four short questions, check your first message and enter your key. Each step has a picture.</summary>
+  </entry>
+  <entry>
+    <title>Allow the warning in Mail, Messages and Safari</title>
+    <link href="https://purplelink.llc/guides/porchlight-allow-the-warning/"/>
+    <id>https://purplelink.llc/guides/porchlight-allow-the-warning/</id>
+    <published>2026-12-30T12:00:00Z</published>
+    <updated>2026-12-30T12:00:00Z</updated>
+    <summary>How to let Porchlight Security warn you before you send a code, a card number or a password. Eight steps on macOS 27.3, with pictures, and the shorter way on macOS 26.</summary>
+  </entry>
+  <entry>
+    <title>The advanced tools in Porchlight Security</title>
+    <link href="https://purplelink.llc/guides/porchlight-advanced-tools/"/>
+    <id>https://purplelink.llc/guides/porchlight-advanced-tools/</id>
+    <published>2026-12-30T12:00:00Z</published>
+    <updated>2026-12-30T12:00:00Z</updated>
+    <summary>Block websites you choose in Safari, see which programs use the internet, look at your Wi-Fi and find programs that start by themselves. What each tool shows and what it cannot do.</summary>
+  </entry>
+  <entry>
+    <title>What to do if you think you were scammed</title>
+    <link href="https://purplelink.llc/guides/i-think-i-was-scammed/"/>
+    <id>https://purplelink.llc/guides/i-think-i-was-scammed/</id>
+    <published>2026-12-30T12:00:00Z</published>
+    <updated>2026-12-30T12:00:00Z</updated>
+    <summary>You sent money, gave a code or let someone use your computer. Who to call first and what to do next, step by step, with links to the FTC and other US sources.</summary>
+  </entry>
+  <entry>
+    <title>Time Machine local snapshots: how big they are and how to delete them</title>
+    <link href="https://purplelink.llc/guides/time-machine-local-snapshots/"/>
+    <id>https://purplelink.llc/guides/time-machine-local-snapshots/</id>
+    <published>2026-12-27T12:00:00Z</published>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>How often a Mac makes Time Machine local snapshots, where to see their size, three ways to delete them and how to stop them. Checked December 27, 2026.</summary>
+  </entry>
   <entry>
     <title>FT50, UTD24 and ABS journal lists for Hong Kong researchers</title>
     <link href="https://purplelink.llc/guides/ft50-utd24-abs-journal-lists-hong-kong/"/>
@@ -20,7 +92,7 @@
     <link href="https://purplelink.llc/guides/ios-files-mac-storage/"/>
     <id>https://purplelink.llc/guides/ios-files-mac-storage/</id>
     <published>2026-12-22T12:00:00Z</published>
-    <updated>2026-12-22T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>Apple says iOS files in Mac storage holds iOS backups and firmware. How to tell backups apart, delete or archive one with Apple’s steps, and what to check first.</summary>
   </entry>
   <entry>
@@ -28,7 +100,7 @@
     <link href="https://purplelink.llc/guides/journal-rankings-in-google-scholar/"/>
     <id>https://purplelink.llc/guides/journal-rankings-in-google-scholar/</id>
     <published>2026-12-20T12:00:00Z</published>
-    <updated>2026-12-26T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>Google Scholar shows a venue name, not a ranking. Which list to check (SJR, ABDC, AJG, FT50, UTD24, CORE, h5-index), how to look a journal up by hand, and how to get badges beside every result.</summary>
   </entry>
   <entry>
@@ -36,7 +108,7 @@
     <link href="https://purplelink.llc/guides/mac-keyboard-sound-apps-compared/"/>
     <id>https://purplelink.llc/guides/mac-keyboard-sound-apps-compared/</id>
     <published>2026-12-19T12:00:00Z</published>
-    <updated>2026-12-19T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>Klack, Klakk, Thock, Thlick, Mechvibes and Keyfeel side by side: price, open source, offline use, permissions, macOS version and sound packs, from what each developer publishes. Nothing was installed or measured.</summary>
   </entry>
   <entry>
@@ -44,7 +116,7 @@
     <link href="https://purplelink.llc/guides/open-source-home-robotics/"/>
     <id>https://purplelink.llc/guides/open-source-home-robotics/</id>
     <published>2026-12-18T12:00:00Z</published>
-    <updated>2026-12-23T12:00:00Z</updated>
+    <updated>2026-12-30T12:00:00Z</updated>
     <summary>A living, step-by-step guide to home robotics with open-source parts and software: where to start by budget, safety, arm kits and printed parts, Mac support, LeRobot training, open VLA models, datasets, off-the-shelf robots, Home Assistant and a glossary. Every source dated and re-checked weekly.</summary>
   </entry>
   <entry>
@@ -52,7 +124,7 @@
     <link href="https://purplelink.llc/guides/3d-printing-robot-parts/"/>
     <id>https://purplelink.llc/guides/3d-printing-robot-parts/</id>
     <published>2026-12-18T12:00:00Z</published>
-    <updated>2026-12-25T12:00:00Z</updated>
+    <updated>2027-01-01T12:00:00Z</updated>
     <summary>A living guide to 3D printing parts for home robots: which open robots are printed and what you still buy, load and torque checks, filament datasheet values, printing functional parts on a Bambu Lab P2S, joints, inserts and fits, printed gearboxes, grippers, CAD to URDF, iteration and safety. Every source dated and re-checked weekly.</summary>
   </entry>
   <entry>
@@ -60,7 +132,7 @@
     <link href="https://purplelink.llc/guides/3d-printing-and-ai-models/"/>
     <id>https://purplelink.llc/guides/3d-printing-and-ai-models/</id>
     <published>2026-12-18T12:00:00Z</published>
-    <updated>2026-12-24T12:00:00Z</updated>
+    <updated>2026-12-31T12:00:00Z</updated>
     <summary>A living, step-by-step guide to home filament 3D printing and to making printable models with AI: where to start by budget, safety, a first print on a Bambu Lab P2S, file formats, slicers, materials, design rules, CAD tools, AI-written CAD code, open and hosted image-to-3D models and their licences, mesh repair, model licences, costs, troubleshooting and a glossary. Every source dated and re-checked weekly.</summary>
   </entry>
   <entry>
@@ -68,7 +140,7 @@
     <link href="https://purplelink.llc/guides/purgeable-space-mac/"/>
     <id>https://purplelink.llc/guides/purgeable-space-mac/</id>
     <published>2026-12-14T12:00:00Z</published>
-    <updated>2026-12-14T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>What purgeable space means on a Mac, where to see it, why you cannot remove it by hand, and why a nearly full disk should not count on it. Checked against Apple's pages on December 14, 2026.</summary>
   </entry>
   <entry>
@@ -84,7 +156,7 @@
     <link href="https://purplelink.llc/guides/icloud-drive-taking-up-space-on-mac/"/>
     <id>https://purplelink.llc/guides/icloud-drive-taking-up-space-on-mac/</id>
     <published>2026-12-14T12:00:00Z</published>
-    <updated>2026-12-14T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>iCloud Drive keeps a copy of your files on the Mac. What Optimize Mac Storage promises, how Remove Download frees space, and why deleting is different.</summary>
   </entry>
   <entry>
@@ -92,7 +164,7 @@
     <link href="https://purplelink.llc/guides/cleanmymac-alternative-one-time-price/"/>
     <id>https://purplelink.llc/guides/cleanmymac-alternative-one-time-price/</id>
     <published>2026-12-14T12:00:00Z</published>
-    <updated>2026-12-14T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>CleanMyMac, DaisyDisk, Mole and Legroom compared on price, trial, how each one deletes and what each one does, checked on December 14, 2026. Which Mac cleaners sell a one-time license, and what you give up.</summary>
   </entry>
   <entry>
@@ -148,7 +220,7 @@
     <link href="https://purplelink.llc/guides/migration-assistant-not-enough-space/"/>
     <id>https://purplelink.llc/guides/migration-assistant-not-enough-space/</id>
     <published>2026-12-07T12:00:00Z</published>
-    <updated>2026-12-07T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>Migration Assistant says there is not enough space, even on a bigger new Mac. What it counts, what to rule out on the old Mac, and what to do, least risky first.</summary>
   </entry>
   <entry>
@@ -236,7 +308,7 @@
     <link href="https://purplelink.llc/guides/mac-storage-full-after-deleting-files/"/>
     <id>https://purplelink.llc/guides/mac-storage-full-after-deleting-files/</id>
     <published>2026-11-16T12:00:00Z</published>
-    <updated>2026-12-14T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>Free space did not return after you deleted files. Five causes (Trash, local snapshots, APFS clones, purgeable space) and a read-only check for each.</summary>
   </entry>
   <entry>
@@ -244,7 +316,7 @@
     <link href="https://purplelink.llc/guides/find-intel-apps-on-mac/"/>
     <id>https://purplelink.llc/guides/find-intel-apps-on-mac/</id>
     <published>2026-11-13T12:00:00Z</published>
-    <updated>2026-12-22T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>Rosetta stays available through macOS 27. Three ways to find the apps on your Mac that still need it, and what to do with each one.</summary>
   </entry>
   <entry>
@@ -260,7 +332,7 @@
     <link href="https://purplelink.llc/guides/keyboard-sounds-on-mac/"/>
     <id>https://purplelink.llc/guides/keyboard-sounds-on-mac/</id>
     <published>2026-11-10T12:00:00Z</published>
-    <updated>2026-12-21T12:00:00Z</updated>
+    <updated>2026-12-29T12:00:00Z</updated>
     <summary>macOS has one built-in key click, hidden in Slow Keys, and it delays every key. How to turn it on, why most people use an app instead, and how to set one up.</summary>
   </entry>
   <entry>
@@ -292,7 +364,7 @@
     <link href="https://purplelink.llc/guides/is-it-safe-to-email-social-security-number/"/>
     <id>https://purplelink.llc/guides/is-it-safe-to-email-social-security-number/</id>
     <published>2026-11-04T12:00:00Z</published>
-    <updated>2026-12-19T12:00:00Z</updated>
+    <updated>2026-12-30T12:00:00Z</updated>
     <summary>Plain email is a poor place for a Social Security number. Safer ways to send one from a Mac, mostly free, and what to do if you already sent it.</summary>
   </entry>
   <entry>
@@ -316,7 +388,7 @@
     <link href="https://purplelink.llc/guides/free-audio-transcription-mac/"/>
     <id>https://purplelink.llc/guides/free-audio-transcription-mac/</id>
     <published>2026-10-30T12:00:00Z</published>
-    <updated>2026-10-30T12:00:00Z</updated>
+    <updated>2026-12-25T12:00:00Z</updated>
     <summary>Free transcription tools with a time limit usually send your audio to a server. Buzz and MacWhisper's free version run on the Mac with no cap. Includes how to transcribe a Zoom recording saved to your computer, as of October 30, 2026.</summary>
   </entry>
   <entry>
@@ -380,7 +452,7 @@
     <link href="https://purplelink.llc/guides/pre-submission-checklist-before-submitting/"/>
     <id>https://purplelink.llc/guides/pre-submission-checklist-before-submitting/</id>
     <published>2026-10-22T12:00:00Z</published>
-    <updated>2026-12-14T12:00:00Z</updated>
+    <updated>2026-12-28T12:00:00Z</updated>
     <summary>A walkthrough of the twelve checks to run on a manuscript before submission, in the order that avoids rework, with the free and paid tool for each one.</summary>
   </entry>
   <entry>
@@ -412,7 +484,7 @@
     <link href="https://purplelink.llc/guides/otter-ai-research-interviews/"/>
     <id>https://purplelink.llc/guides/otter-ai-research-interviews/</id>
     <published>2026-10-16T12:00:00Z</published>
-    <updated>2026-10-16T12:00:00Z</updated>
+    <updated>2026-12-25T12:00:00Z</updated>
     <summary>What several universities say about Otter.ai, what to ask your IRB, and transcription options that keep the file on your computer.</summary>
   </entry>
   <entry>
@@ -436,7 +508,7 @@
     <link href="https://purplelink.llc/guides/submit-latex-source-to-journal-zip/"/>
     <id>https://purplelink.llc/guides/submit-latex-source-to-journal-zip/</id>
     <published>2026-10-15T12:00:00Z</published>
-    <updated>2026-12-16T12:00:00Z</updated>
+    <updated>2026-12-31T12:00:00Z</updated>
     <summary>Package LaTeX source for Elsevier, Springer Nature or arXiv: one flat folder, the .bbl file, fixed figure paths, a checklist, and Overleaf and Mac steps.</summary>
   </entry>
   <entry>
@@ -484,7 +556,7 @@
     <link href="https://purplelink.llc/guides/delete-mac-app-and-leftover-files/"/>
     <id>https://purplelink.llc/guides/delete-mac-app-and-leftover-files/</id>
     <published>2026-10-13T12:00:00Z</published>
-    <updated>2026-12-16T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>Dragging a Mac app to the Trash leaves preferences, caches and support folders. Find them by bundle ID, see which are safe to remove, and free tools.</summary>
   </entry>
   <entry>
@@ -516,7 +588,7 @@
     <link href="https://purplelink.llc/guides/mac-system-data-huge/"/>
     <id>https://purplelink.llc/guides/mac-system-data-huge/</id>
     <published>2026-10-12T12:00:00Z</published>
-    <updated>2026-12-16T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>What macOS System Data is, how to see what fills it, and which folders are safe to remove (caches, snapshots, device backups) and which to leave alone.</summary>
   </entry>
   <entry>
@@ -532,7 +604,7 @@
     <link href="https://purplelink.llc/guides/what-ai-tools-leave-on-your-mac/"/>
     <id>https://purplelink.llc/guides/what-ai-tools-leave-on-your-mac/</id>
     <published>2026-10-11T12:00:00Z</published>
-    <updated>2026-12-16T12:00:00Z</updated>
+    <updated>2026-12-28T12:00:00Z</updated>
     <summary>Measured on one developer Mac: about 10.5 GB in Claude Code session logs, Docker, Xcode builds and package caches. Where each lives and how to clear it.</summary>
   </entry>
   <entry>
@@ -564,7 +636,7 @@
     <link href="https://purplelink.llc/guides/best-mac-apps-transcription-text-to-speech-ocr/"/>
     <id>https://purplelink.llc/guides/best-mac-apps-transcription-text-to-speech-ocr/</id>
     <published>2026-10-09T12:00:00Z</published>
-    <updated>2026-10-30T12:00:00Z</updated>
+    <updated>2026-12-25T12:00:00Z</updated>
     <summary>Mac apps for speech to text, text to speech and OCR compared by price, on-device or cloud, and what each does not do, with a disclosure about Tapefolio.</summary>
   </entry>
   <entry>
@@ -572,7 +644,7 @@
     <link href="https://purplelink.llc/guides/show-free-disk-space-mac-menu-bar/"/>
     <id>https://purplelink.llc/guides/show-free-disk-space-mac-menu-bar/</id>
     <published>2026-10-08T12:00:00Z</published>
-    <updated>2026-12-16T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>macOS has no menu bar item for free disk space. This guide covers the built-in views and compares twelve menu-bar apps as of November 28, 2026 by price, App Store listing, readout and updates, with a plain disclosure about Purplelink's own Legroom.</summary>
   </entry>
   <entry>
@@ -580,7 +652,7 @@
     <link href="https://purplelink.llc/guides/mechvibes-sound-packs-on-mac/"/>
     <id>https://purplelink.llc/guides/mechvibes-sound-packs-on-mac/</id>
     <published>2026-10-08T12:00:00Z</published>
-    <updated>2026-12-23T12:00:00Z</updated>
+    <updated>2026-12-29T12:00:00Z</updated>
     <summary>How to import a classic or Mechvibes 3 (V2) sound pack into Keyfeel on a Mac, what does not carry over, why an import can fail, and which apps can play packs.</summary>
   </entry>
   <entry>
@@ -612,7 +684,7 @@
     <link href="https://purplelink.llc/guides/best-chrome-extensions-for-google-scholar/"/>
     <id>https://purplelink.llc/guides/best-chrome-extensions-for-google-scholar/</id>
     <published>2026-10-04T12:00:00Z</published>
-    <updated>2026-12-16T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>An honest comparison of the Chrome extensions researchers use with Google Scholar, including what each one cannot do.</summary>
   </entry>
   <entry>
@@ -636,7 +708,7 @@
     <link href="https://purplelink.llc/guides/overleaf-alternative-mac/"/>
     <id>https://purplelink.llc/guides/overleaf-alternative-mac/</id>
     <published>2026-09-24T12:00:00Z</published>
-    <updated>2026-12-19T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>An honest comparison of offline LaTeX editors for Mac as alternatives to Overleaf: TeXShop, TeXstudio, Texifier, VS Code with LaTeX Workshop, Emacs or Vim, and ModernTex, with steps for moving a project off Overleaf and a hybrid workflow for co-authored papers.</summary>
   </entry>
   <entry>
@@ -644,7 +716,7 @@
     <link href="https://purplelink.llc/guides/methodology-problems-peer-reviewers-flag/"/>
     <id>https://purplelink.llc/guides/methodology-problems-peer-reviewers-flag/</id>
     <published>2026-09-24T12:00:00Z</published>
-    <updated>2026-12-16T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>Fifteen methodology problems peer reviewers flag, from p-hacking and underpowered samples to test-set leakage and unregistered trials: what each looks like in a manuscript and how to fix it.</summary>
   </entry>
   <entry>
@@ -652,7 +724,7 @@
     <link href="https://purplelink.llc/guides/get-feedback-on-a-paper-before-submitting/"/>
     <id>https://purplelink.llc/guides/get-feedback-on-a-paper-before-submitting/</id>
     <published>2026-09-24T12:00:00Z</published>
-    <updated>2026-12-16T12:00:00Z</updated>
+    <updated>2026-12-28T12:00:00Z</updated>
     <summary>Colleagues, reading groups, writing centers, editing services, AI chat assistants, preprints and AI paper review tools compared on cost, turnaround, what each catches and what it misses.</summary>
   </entry>
   <entry>
@@ -660,7 +732,7 @@
     <link href="https://purplelink.llc/guides/ai-policy-checking-your-own-manuscript/"/>
     <id>https://purplelink.llc/guides/ai-policy-checking-your-own-manuscript/</id>
     <published>2026-09-24T12:00:00Z</published>
-    <updated>2026-09-24T12:00:00Z</updated>
+    <updated>2026-12-28T12:00:00Z</updated>
     <summary>Elsevier, Springer Nature, Wiley, Taylor &amp; Francis, IEEE, ACM, ICMJE, COPE, NeurIPS and ICML on authors using AI tools before submission: what is allowed, what to disclose and where, and why the upload ban applies to reviewers.</summary>
   </entry>
   <entry>
@@ -668,7 +740,7 @@
     <link href="https://purplelink.llc/guides/track-academic-cv-tenure-case/"/>
     <id>https://purplelink.llc/guides/track-academic-cv-tenure-case/</id>
     <published>2026-09-22T12:00:00Z</published>
-    <updated>2026-12-13T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>A comparison of the ways faculty keep their academic record: Interfolio, Watermark Faculty Success, ORCID, Google Scholar, a LaTeX or Word CV, Notion, Zotero, Vitae and more.</summary>
   </entry>
   <entry>
@@ -676,7 +748,7 @@
     <link href="https://purplelink.llc/guides/check-revisions-addressed-findings/"/>
     <id>https://purplelink.llc/guides/check-revisions-addressed-findings/</id>
     <published>2026-09-03T12:00:00Z</published>
-    <updated>2026-09-03T12:00:00Z</updated>
+    <updated>2026-12-28T12:00:00Z</updated>
     <summary>Researchers who have revised a manuscript after a Paper Review use the Revision Review tool to verify which original findings were fixed, which remain open, and whether the revision introduced new problems.</summary>
   </entry>
   <entry>
@@ -684,7 +756,7 @@
     <link href="https://purplelink.llc/guides/build-bibtex-from-dois/"/>
     <id>https://purplelink.llc/guides/build-bibtex-from-dois/</id>
     <published>2026-08-20T12:00:00Z</published>
-    <updated>2026-12-18T12:00:00Z</updated>
+    <updated>2026-12-27T12:00:00Z</updated>
     <summary>Researchers collecting references for a LaTeX paper use BibTeX Builder to convert a list of DOIs and arXiv IDs into a ready-to-use .bib file in under a minute.</summary>
   </entry>
   <entry>
@@ -692,7 +764,7 @@
     <link href="https://purplelink.llc/guides/check-response-letter-before-resubmitting/"/>
     <id>https://purplelink.llc/guides/check-response-letter-before-resubmitting/</id>
     <published>2026-08-06T12:00:00Z</published>
-    <updated>2026-08-06T12:00:00Z</updated>
+    <updated>2026-12-28T12:00:00Z</updated>
     <summary>Researchers resubmitting a manuscript use the Response to Reviewers tool to catch hand-waved answers, missing responses, and tone problems before the editor reads the reply letter.</summary>
   </entry>
   <entry>
@@ -748,7 +820,7 @@
     <link href="https://purplelink.llc/guides/use-paper-review-before-submitting/"/>
     <id>https://purplelink.llc/guides/use-paper-review-before-submitting/</id>
     <published>2026-06-25T12:00:00Z</published>
-    <updated>2026-06-25T12:00:00Z</updated>
+    <updated>2026-12-28T12:00:00Z</updated>
     <summary>Purplelink's Paper Review runs a four-layer pre-submission check on academic manuscripts. This guide walks through the upload, the report structure, and how to act on each section.</summary>
   </entry>
   <entry>
