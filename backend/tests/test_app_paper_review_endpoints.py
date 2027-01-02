@@ -2692,3 +2692,53 @@ def test_a_late_sweep_after_the_deadline_sends_nothing(client, monkeypatch):
     assert sent == [] and not out.get("deadline_week")
     out = backend_app.lifecycle_email_sweep.local()
     assert sent == []  # marked as handled, not retried
+
+
+# ---- multi-review orders: one link reaches only its own review ------------------------------------------------
+
+def _pack(http, backend_app, monkeypatch, product="paper-review-pack-5", session_id="cs_pack5"):
+    monkeypatch.setenv("BACKEND_WEBHOOK_SECRET", "correct-secret")
+    monkeypatch.setenv("SUBSCRIBE_SECRET", "test-secret")
+    r = http.post("/paper-review/register-token", headers={"x-webhook-secret": "correct-secret"}, json={
+        "session_id": session_id, "product": product, "email": "",
+        "amount_paid": backend_app.PAID_PRODUCTS[product]["amount"]})
+    assert r.status_code == 200, r.text
+    return r.json()["tokens"]
+
+
+@pytest.mark.parametrize("product", ["paper-review-pack-5", "paper-review-pack-20"])
+def test_pack_link_redeems_submits_and_reports_only_its_own_review(client, monkeypatch, product):
+    http, backend_app = client
+    tokens = _pack(http, backend_app, monkeypatch, product)
+    mine = tokens[3]
+
+    got = http.post("/paper-review/redeem-session", json={"token": mine}).json()
+    assert (got["token"], got["tokens"], got["unused_tokens"]) == (mine, [mine], [mine])
+    assert "cs_pack5" not in str(got) and not any(t in str(got) for t in tokens if t != mine)
+
+    r = http.post("/paper-review/submit", data={"token": got["token"]},
+                  files={"file": ("p.pdf", io.BytesIO(PDF_BYTES), "application/pdf")})
+    assert r.status_code == 200, r.text
+    assert backend_app.paper_tokens_dict["cs_pack5"]["consumed_tokens"] == [mine]
+
+    used = http.post("/paper-review/redeem-session", json={"token": mine})
+    assert used.status_code == 409 and used.json()["status_url"].endswith("?token=" + mine)
+
+    backend_app.paper_jobs_dict[mine] = {"status": "done", "result_md": "# report"}
+    done = http.get("/paper-review/status", params={"token": mine}).json()
+    assert done["status"] == "done" and "session_id" not in done and "cs_pack5" not in str(done)
+
+    # The buyer's session id still shows the whole pack.
+    buyer = http.post("/paper-review/redeem-session", json={"session_id": "cs_pack5"}).json()
+    assert buyer["tokens"] == tokens and buyer["unused_tokens"] == [t for t in tokens if t != mine]
+
+
+def test_publication_pack_token_never_reports_the_order_session(client, monkeypatch):
+    http, backend_app = client
+    _pack(http, backend_app, monkeypatch, "publication-pack", "cs_pub")
+    for key in ("cs_pub", "cs_pub#revision", "cs_pub#draft"):
+        token = backend_app.paper_tokens_dict[key]["tokens"][0]
+        backend_app.paper_jobs_dict[token] = {"status": "done", "result_md": "# report"}
+        assert "cs_pub" not in http.get("/paper-review/status", params={"token": token}).text
+        backend_app.paper_jobs_dict[token] = {"status": "error", "replacement_token": token}
+        assert "cs_pub" not in http.get("/paper-review/status", params={"token": token}).text
