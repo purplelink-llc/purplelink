@@ -1,29 +1,25 @@
-# Listing approved `needs_ben` emails that were never sent (updated 2026-12-29)
+# Listing approved items the dispatch would otherwise never act on (updated 2027-01-02)
 
-Problem: `queue-auto-approve-dispatch` (`~/.claude/scheduled-tasks/queue-auto-approve-dispatch/SKILL.md`) sends approved
-emails itself, but its step 1 listing drops every `needs_ben: true` item. One that Ben approves from the office page
-stays in `~/.purplelink/queue/approved/`, and no later reply mentions it.
+`queue-auto-approve-dispatch` (`~/.claude/scheduled-tasks/queue-auto-approve-dispatch/SKILL.md`, outside the repo; Ben
+installs changes to it) uses two read-only listers:
 
-Detector: `python3 scripts/queue/unsent_approved.py --needs-ben`. Read-only on the queue. It lists the approved
-`needs_ben` emails with no `done` entry in the queue log and whose recipient address is not in
-`hub/outreach/send-log.csv`, including ones Ben edited after approving. It marks dry runs, send holds and expired items.
-Put ids Ben dropped in `~/.purplelink/queue/unsent-skip.txt` (one per line).
+| Step | Script | Lists |
+|---|---|---|
+| 1 | `unrouted_approved.py` | every approved, unexpired, not-done, not-routed item, as SEND, ROUTE, BEN or SUPERSEDED. Before routing a ROUTE item the task checks that it is not already on the default branch or live. |
+| 1b | `unsent_approved.py --needs-ben` | approved `needs_ben` emails that were never sent, for Ben. |
 
-## Text to add to the dispatch task (Ben applies it; the task file is outside the repo)
+Before 2027-01-02 step 1 re-listed approved emails only, so a `pr` item approved from the office page was sent to nobody
+(q-20261229-104).
 
-Insert after step 1 and before step 2:
-
-> 1b. Run `python3 scripts/queue/unsent_approved.py --needs-ben` (read-only) and keep its output for the final reply.
-> It is a list for Ben: do not send, approve, route or edit any of these, do not message a session about them, and do
-> not add their ids to dispatch-routed.txt.
-
-Add at the end of the FINAL REPLY paragraph:
-
-> Then, outside the 150-word limit, paste the step 1b output in full, warnings included (nothing when it is empty).
+## Rules built into the listers
+- `needs_ben: true` is never routed, whatever the kind.
+- Jobs that post or send their own approved items are skipped (`OWN_JOBS` in `unrouted_approved.py`). Add a new such job
+  there, or its items could be carried out twice.
+- An item that another approved or done item names in `replaces:` is not built.
+- Put ids Ben dropped from the 1b list in `~/.purplelink/queue/unsent-skip.txt` (one per line).
 
 ## Limits
-- An item counts as sent when its recipient address appears anywhere in the send log, so an unsent follow-up to an
-  address already written to is not listed.
-- It reads files with `email` in the name, and lists every matching item daily until it is done or in unsent-skip.txt.
-- A warning comes from the item's own text and `expires` date. No warning does not mean the facts in it are still right.
-- Items without `needs_ben` are not covered here. The task's own steps route them, except that step 1 drops expired ones.
+- `unsent_approved.py` counts an item as sent when its recipient address appears anywhere in the send log, and reads
+  only files with `email` in the name.
+- Neither script knows whether the facts in an item are still right.
+- Expired approved items are not listed.
