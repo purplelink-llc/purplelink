@@ -1,0 +1,98 @@
+{
+ "id": "howto-macbook-stops-charging-at-80",
+ "app": "batterymeter",
+ "title": "MacBook stops charging at 80%? Charge to Full Now, or change the limit",
+ "short_title": "MacBook stuck at 80%? Click Charge to Full Now",
+ "url": "purplelink.llc/batterymeter",
+ "page": "https://purplelink.llc/batterymeter/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://osxdaily.com/2026/07/30/why-macbook-stops-charging-at-80-and-how-to-fix-it/",
+  "https://discussions.apple.com/thread/256128472"
+ ],
+ "verify": {
+  "runs": [],
+  "docs": [
+   "https://support.apple.com/en-us/102338",
+   "https://support.apple.com/guide/mac-help/mchlfc3b7879/mac"
+  ],
+  "notes": "GUI-only fix, no Terminal output on screen. Read 2027-01-02. Apple's 'About Optimized Battery Charging and Charge Limit on Mac' (102338, published 2026-04-06): 'If \"Charging On Hold\" or \"Charged to [%] Limit\" appears in the battery status menu, your Mac is using Optimized Battery Charging or Charge Limit'; the feature 'can delay charging past 80% in certain situations, such as when it predicts that your Mac will be connected to power for an extended period of time'; for 100% sooner, choose 'Charge to Full Now' from the battery status menu, for both features. To change it: System Settings, Battery, the info button next to Charging (or Battery Health), turn Optimized Battery Charging off or on, Done; when turning it off you can choose only until tomorrow. Charge Limit needs macOS Tahoe 26.4 or later and Apple silicon, and is set between 80% and 100%. Apple's Mac User Guide 'Change Battery settings on a Mac laptop' (mchlfc3b7879, macOS 27 version) lists the same Charging options and the same Charge to Full Now command. Demand: OSXDaily's article of 2026-07-30 (read in full) says many MacBook owners notice the battery stops at 80% even overnight; Apple Community thread 256128472 'My MacBook Air is not charging past 80%' (title from search; Apple Community redirects automated fetches). BatteryMeter's page states: 'When the Mac is plugged in and the charge is not rising, the menu gives the likely reason, such as an adapter that is too weak or macOS holding the charge'; it also states the app cannot limit charging, so the video does not say it changes the hold. The app picture is the page's real reading of a MacBook charging at 61%, not of a held charge. The build Mac is a Mac mini (Mac17,16, macOS 27.3.1) without a battery, so no battery reading was taken, and nothing on it was changed."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Mac battery",
+   "title": "MacBook stuck at 80%",
+   "sub": "Plugged in all night, and still not full.",
+   "narration": "Your MacBook has been plugged in all night, and the battery is still at eighty percent. Usually nothing is broken. macOS is holding the charge."
+  },
+  {
+   "type": "cause",
+   "text": "macOS can pause at 80% to reduce battery wear. The battery menu says Charging On Hold, or Charged to a limit.",
+   "narration": "A battery wears faster when it sits fully charged, so macOS can pause at eighty percent when it expects you to stay plugged in. Click the battery icon in the menu bar. If it says Charging On Hold, or Charged to a limit, this is the reason."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Battery menu",
+   "lines": [
+    "Keep the charger plugged in",
+    "Click the battery in the menu bar",
+    "Click Charge to Full Now"
+   ],
+   "ui": "This works for a pause and for a charge limit.",
+   "narration": "To get a full charge today, keep the charger plugged in. Click the battery icon in the menu bar, then click Charge to Full Now. This works for a pause and for a charge limit."
+  },
+  {
+   "type": "steps",
+   "short": false,
+   "label": "System Settings",
+   "lines": [
+    "Open System Settings, then Battery",
+    "Click the info button next to Charging",
+    "Turn off Optimized Battery Charging",
+    "Set Charge Limit to 100%",
+    "Click Done"
+   ],
+   "ui": "Charge Limit needs macOS 26.4 or later and Apple silicon.",
+   "narration": "To stop it from pausing again, open System Settings and click Battery. Click the info button next to Charging. On older versions, it is next to Battery Health. Turn off Optimized Battery Charging, and if you see Charge Limit, set it to one hundred percent. Then click Done. If you are plugged in most days, leaving the pause on is easier on the battery."
+  },
+  {
+   "type": "app",
+   "name": "BatteryMeter",
+   "line": "When your Mac is plugged in and the charge is not rising, its menu gives the likely reason.",
+   "url": "purplelink.llc/batterymeter",
+   "img": "site/batterymeter/img/live-charging-1120.webp",
+   "icon": "site/assets/batterymeter-icon.webp",
+   "narration": "BatteryMeter is a free menu bar app for Apple silicon MacBooks. When your Mac is plugged in and the charge is not rising, its menu gives the likely reason, such as a weak adapter, or macOS holding the charge."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Stuck at 80%?",
+   "after": "Click Charge to Full Now",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "MacBook\nstuck at 80%",
+   "lines": [
+    "Battery menu",
+    "Charge to Full Now"
+   ],
+   "hl": "Charge to Full Now"
+  },
+  "C": {
+   "kind": "product",
+   "name": "BatteryMeter",
+   "line": "Mac battery details in one menu",
+   "img": "site/batterymeter/img/live-charging-1120.webp",
+   "icon": "site/assets/batterymeter-icon.webp",
+   "zoom": 1.0,
+   "pos": "0% 0%"
+  }
+ }
+}
