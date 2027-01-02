@@ -203,7 +203,7 @@ def listings(date: str) -> list[tuple[str, str, str, str, str]]:
          '                "url": "https://purplelink.llc/guides/check-mac-iphone-for-spyware/"\n              }',
          "".join(f',\n              {{\n                "@type": "ListItem",\n                "position": 0,\n                "name": "{t}",\n'
                  f'                "url": "https://purplelink.llc/guides/{s}/"\n              }}' for s, t, _ in GUIDES)),
-        ("site/guides/mac/index.html", '"numberOfItems": 20,', "replace", '"numberOfItems": 14,', '"numberOfItems": 20,'),
+        ("site/guides/mac/index.html", '"numberOfItems": 32,', "replace", '"numberOfItems": 14,', '"numberOfItems": 32,'),
         # the test's list of hidden pages keeps the two pages that stay hidden
         ("site-tests/test_m5_noindex_sitemap.py", "# porchlight: the buy and key pages stay out of search", "replace",
          '          # porchlight: held back until the sale opens (scripts/porchlight_launch.py takes the public ones off this list)\n'
